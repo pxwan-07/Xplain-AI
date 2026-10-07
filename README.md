@@ -49,6 +49,14 @@ Explain AI audits **existing** models; it never automatically trains models on t
 Supported extensions: `.pkl`, `.joblib`.
 Note: TensorFlow, PyTorch, and Keras models are not supported.
 
+## Audit Interpretation (Insights)
+
+The Insights Engine combines evidence from all available audit modules (Data Health, Fairness, Performance, Explainability) to generate decision-support findings.
+- Findings are entirely **evidence-based** and traceable to actual computed results.
+- **Cross-analysis** highlights relationships between modules (e.g., Data Quality issues linked to highly influential SHAP features).
+- The system generates **recommendations** for human review based on documented rule severity thresholds.
+- Insights identify potential concerns but do not establish causality or automatically modify models.
+
 ## Getting Started
 
 ### Backend
