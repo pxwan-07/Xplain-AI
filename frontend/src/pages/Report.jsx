@@ -3,7 +3,7 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 
 const Report = () => {
-  const { auditState } = useContext(AuditContext);
+  const { auditState, setReport } = useContext(AuditContext);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [reportData, setReportData] = useState(null);
@@ -22,7 +22,15 @@ const Report = () => {
     try {
       const response = await api.post('/report/generate', auditState);
       if (response.data.status === 'success') {
-        setReportData(response.data.data);
+        const generatedReport = response.data.data;
+        setReportData(generatedReport);
+        if (setReport) {
+          setReport({
+            reportId: generatedReport.report_id,
+            filename: generatedReport.filename,
+            generatedAt: new Date().toISOString()
+          });
+        }
       } else {
         setError(response.data.message || 'Failed to generate report.');
       }

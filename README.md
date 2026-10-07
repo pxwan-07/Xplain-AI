@@ -76,3 +76,10 @@ The Report Engine consumes the analysis results already available from the audit
 - Explanatory notes clarify that SHAP/LIME are explanatory, not causal.
 - Uncalculated sections are gracefully marked as unavailable without breaking the build or inventing values.
 - The report generation provides an aggregate artifact for human audit review.
+
+## Audit Lifecycle
+
+Xplain AI models analysis workflows as a coherent "Audit" entity.
+- **Audit ID & Status:** Each audit receives a unique ID. Status progresses from `draft` (initial), to `in_progress` (when analysis starts), and finally `completed` (when a final report is generated).
+- **Progress Tracking:** The system dynamically tracks progress and supports partial audits without requiring unrelated modules to complete.
+- **Current Limitation:** The audit state is currently held in application memory (frontend `AuditContext`) and is not yet persisted to a database.

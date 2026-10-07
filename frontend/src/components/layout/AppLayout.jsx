@@ -1,5 +1,35 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import Sidebar from './Sidebar';
+import { AuditContext } from '../../context/AuditContext';
+
+const AuditHeaderInfo = () => {
+  const { auditState } = useContext(AuditContext);
+
+  if (!auditState) return null;
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '15px', fontSize: '12px' }}>
+      <div style={{ color: 'var(--text-secondary)' }}>
+        <span style={{ fontWeight: 'bold' }}>Audit: </span>
+        {auditState.name}
+      </div>
+      <div style={{
+        padding: '4px 10px',
+        borderRadius: '12px',
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        backgroundColor: auditState.status === 'completed' ? 'rgba(46, 204, 113, 0.1)' :
+                         auditState.status === 'in_progress' ? 'rgba(52, 152, 219, 0.1)' :
+                         'rgba(149, 165, 166, 0.1)',
+        color: auditState.status === 'completed' ? '#2ecc71' :
+               auditState.status === 'in_progress' ? '#3498db' :
+               '#95a5a6'
+      }}>
+        {auditState.status.replace('_', ' ')}
+      </div>
+    </div>
+  );
+};
 
 const AppLayout = ({ children }) => {
   return (
@@ -25,6 +55,9 @@ const AppLayout = ({ children }) => {
           <span style={{ fontSize: '12px', fontWeight: 'normal', color: 'var(--text-secondary)', backgroundColor: 'rgba(0,0,0,0.05)', padding: '4px 8px', borderRadius: '12px' }}>
             AI Audit Platform
           </span>
+        </div>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '15px' }}>
+          <AuditHeaderInfo />
         </div>
       </header>
 
