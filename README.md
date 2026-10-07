@@ -69,3 +69,10 @@ The Insights Engine combines evidence from all available audit modules (Data Hea
 1. Navigate to the frontend directory: `cd frontend`
 2. Install dependencies: `npm install`
 3. Run the development server: `npm run dev`
+
+## Audit Report Generation
+
+The Report Engine consumes the analysis results already available from the audit state and aggregates them into a professional downloadable PDF.
+- Explanatory notes clarify that SHAP/LIME are explanatory, not causal.
+- Uncalculated sections are gracefully marked as unavailable without breaking the build or inventing values.
+- The report generation provides an aggregate artifact for human audit review.
