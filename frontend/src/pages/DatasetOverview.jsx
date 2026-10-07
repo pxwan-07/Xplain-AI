@@ -1,70 +1,87 @@
 import React, { useContext } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 
 const DatasetOverview = () => {
   const { auditState } = useContext(AuditContext);
   const { dataset } = auditState;
+  const navigate = useNavigate();
 
   if (!dataset) {
     return (
-      <div className="container">
-        <h1>Dataset Overview</h1>
-        <p>No dataset has been uploaded yet.</p>
-        <Link to="/upload" style={{
-          display: 'inline-block',
-          padding: '10px 20px',
-          backgroundColor: 'var(--primary-color)',
-          color: 'white',
-          textDecoration: 'none',
-          borderRadius: '4px'
-        }}>Go to Upload</Link>
+      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
+        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>No Dataset Found</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-lg)' }}>Please upload a dataset to begin the analysis.</p>
+        <Link to="/upload" className="btn btn-primary">Go to Upload</Link>
       </div>
     );
   }
 
   return (
-    <div className="container">
-      <h1>Dataset Overview</h1>
-      <div style={{ marginBottom: '20px', padding: '15px', backgroundColor: 'var(--background-dark)', borderRadius: '8px' }}>
-        <h3>Metadata</h3>
-        <p><strong>Filename:</strong> {dataset.filename}</p>
-        <p><strong>Rows:</strong> {dataset.num_rows}</p>
-        <p><strong>Columns:</strong> {dataset.num_columns}</p>
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-xl)' }}>
+        <div>
+          <h1 style={{ marginBottom: '4px' }}>Dataset Overview</h1>
+          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>{dataset.filename}</p>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--spacing-md)' }}>
+          <button onClick={() => navigate('/upload')} className="btn btn-secondary">Upload Different File</button>
+          <button onClick={() => navigate('/data-health')} className="btn btn-primary">Continue to Data Health</button>
+        </div>
       </div>
 
-      <div style={{ marginBottom: '20px' }}>
-        <h3>Data Types</h3>
-        <ul style={{ columnCount: 3 }}>
-          {Object.entries(dataset.data_types).map(([col, type]) => (
-            <li key={col}><strong>{col}:</strong> {type}</li>
-          ))}
-        </ul>
+      <div style={{ display: 'flex', gap: 'var(--spacing-lg)', marginBottom: 'var(--spacing-xl)', flexWrap: 'wrap' }}>
+        <div className="glass-card" style={{ flex: '1', minWidth: '200px' }}>
+          <h3 style={{ color: 'var(--text-secondary)', fontSize: '14px', textTransform: 'uppercase' }}>Rows</h3>
+          <p style={{ fontSize: '32px', fontWeight: 'bold', margin: 0, color: 'var(--primary-color)' }}>{dataset.num_rows}</p>
+        </div>
+        <div className="glass-card" style={{ flex: '1', minWidth: '200px' }}>
+          <h3 style={{ color: 'var(--text-secondary)', fontSize: '14px', textTransform: 'uppercase' }}>Columns</h3>
+          <p style={{ fontSize: '32px', fontWeight: 'bold', margin: 0, color: 'var(--primary-color)' }}>{dataset.num_columns}</p>
+        </div>
       </div>
 
-      <div>
-        <h3>Data Preview (First 5 Rows)</h3>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--primary-color)', color: 'white' }}>
-                {dataset.columns.map((col) => (
-                  <th key={col} style={{ padding: '10px', border: '1px solid #ddd' }}>{col}</th>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 'var(--spacing-xl)', alignItems: 'start' }}>
+        <div className="glass-card">
+          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Data Types</h3>
+          <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+            <table className="glass-table">
+              <tbody>
+                {Object.entries(dataset.data_types).map(([col, type]) => (
+                  <tr key={col}>
+                    <td style={{ fontWeight: '600' }}>{col}</td>
+                    <td><span style={{ backgroundColor: 'rgba(0,0,0,0.05)', padding: '2px 6px', borderRadius: '4px', fontSize: '12px' }}>{type}</span></td>
+                  </tr>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {dataset.preview.map((row, index) => (
-                <tr key={index} style={{ backgroundColor: index % 2 === 0 ? 'var(--background-light)' : 'white' }}>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="glass-card">
+          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Data Preview</h3>
+          <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+            <table className="glass-table">
+              <thead>
+                <tr>
                   {dataset.columns.map((col) => (
-                    <td key={col} style={{ padding: '10px', border: '1px solid #ddd' }}>
-                      {row[col] !== null ? String(row[col]) : 'N/A'}
-                    </td>
+                    <th key={col}>{col}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {dataset.preview.map((row, index) => (
+                  <tr key={index}>
+                    {dataset.columns.map((col) => (
+                      <td key={col}>
+                        {row[col] !== null ? String(row[col]) : <span style={{ color: 'var(--text-muted)' }}>N/A</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

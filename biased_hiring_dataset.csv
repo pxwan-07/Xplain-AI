@@ -1,0 +1,13 @@
+id,age,gender,race,experience_years,education_level,past_hires,interview_score,hired
+1,25,Female,Asian,2,Bachelor,1,85,1
+2,35,Male,White,10,Master,5,92,1
+3,42,Male,Black,15,PhD,8,88,1
+4,22,Male,Hispanic,0,HighSchool,0,75,0
+5,28,Female,White,4,Bachelor,2,78,0
+6,28,Female,White,4,Bachelor,2,78,0
+7,45,Male,White,20,Master,12,95,1
+8,31,Non-binary,Asian,7,Master,3,81,1
+9,50,Female,Black,25,PhD,15,89,1
+10,24,Male,White,1,Bachelor,0,60,0
+11,,Male,Hispanic,3,Master,1,,0
+12,100,Female,White,50,PhD,20,99,1

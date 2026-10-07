@@ -41,7 +41,8 @@ const Upload = () => {
       if (responseData.status === 'success') {
         setAuditState(prev => ({
           ...prev,
-          dataset: responseData.data
+          dataset: responseData.data,
+          quality: null // Reset quality when new dataset is uploaded
         }));
         navigate('/dataset');
       } else {
@@ -59,33 +60,45 @@ const Upload = () => {
   };
 
   return (
-    <div className="container">
-      <h1>Upload Dataset</h1>
-      <p>Upload your dataset (CSV or Excel) to begin the audit.</p>
+    <div style={{ maxWidth: '600px', margin: '0 auto', marginTop: 'var(--spacing-xl)' }}>
+      <h1 style={{ marginBottom: 'var(--spacing-sm)' }}>Upload Dataset</h1>
+      <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-xl)' }}>
+        Upload your dataset to begin the AI audit process.
+      </p>
       
-      <div style={{ marginTop: '20px', padding: '20px', border: '1px solid var(--primary-color)', borderRadius: '8px' }}>
-        <form onSubmit={handleUpload}>
-          <div style={{ marginBottom: '15px' }}>
+      <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
+        <form onSubmit={handleUpload} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
+          <div style={{ 
+            border: '2px dashed var(--glass-border)', 
+            borderRadius: 'var(--border-radius-md)', 
+            padding: 'var(--spacing-xl)', 
+            textAlign: 'center',
+            backgroundColor: 'rgba(255,255,255,0.3)'
+          }}>
+            <h3 style={{ marginBottom: 'var(--spacing-sm)' }}>Select CSV or Excel</h3>
             <input 
               type="file" 
               accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" 
-              onChange={handleFileChange} 
+              onChange={handleFileChange}
+              style={{ margin: '0 auto' }}
             />
           </div>
-          {error && <div style={{ color: 'red', marginBottom: '15px' }}>{error}</div>}
+
+          {file && (
+            <div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+              Selected file: <strong style={{ color: 'var(--text-primary)' }}>{file.name}</strong>
+            </div>
+          )}
+
+          {error && <div style={{ color: 'var(--danger-color)', backgroundColor: 'rgba(255,59,48,0.1)', padding: 'var(--spacing-sm)', borderRadius: 'var(--border-radius-sm)' }}>{error}</div>}
+          
           <button 
             type="submit" 
+            className="btn btn-primary"
             disabled={uploading}
-            style={{ 
-              padding: '10px 20px', 
-              backgroundColor: 'var(--primary-color)', 
-              color: 'white', 
-              border: 'none', 
-              borderRadius: '4px',
-              cursor: uploading ? 'not-allowed' : 'pointer'
-            }}
+            style={{ alignSelf: 'flex-start' }}
           >
-            {uploading ? 'Uploading...' : 'Upload'}
+            {uploading ? 'Uploading...' : 'Upload & Analyze'}
           </button>
         </form>
       </div>

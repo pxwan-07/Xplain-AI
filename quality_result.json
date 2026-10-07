@@ -1,0 +1,362 @@
+{
+  "data": {
+    "categorical_analysis": [
+      {
+        "category_count": 3,
+        "column": "gender",
+        "distribution": [
+          {
+            "count": 6,
+            "percentage": 50.0,
+            "value": "Male"
+          },
+          {
+            "count": 5,
+            "percentage": 41.66666666666667,
+            "value": "Female"
+          },
+          {
+            "count": 1,
+            "percentage": 8.333333333333332,
+            "value": "Non-binary"
+          }
+        ],
+        "most_frequent": "Male",
+        "most_frequent_count": 6,
+        "most_frequent_percentage": 50.0
+      },
+      {
+        "category_count": 4,
+        "column": "race",
+        "distribution": [
+          {
+            "count": 6,
+            "percentage": 50.0,
+            "value": "White"
+          },
+          {
+            "count": 2,
+            "percentage": 16.666666666666664,
+            "value": "Asian"
+          },
+          {
+            "count": 2,
+            "percentage": 16.666666666666664,
+            "value": "Black"
+          },
+          {
+            "count": 2,
+            "percentage": 16.666666666666664,
+            "value": "Hispanic"
+          }
+        ],
+        "most_frequent": "White",
+        "most_frequent_count": 6,
+        "most_frequent_percentage": 50.0
+      },
+      {
+        "category_count": 4,
+        "column": "education_level",
+        "distribution": [
+          {
+            "count": 4,
+            "percentage": 33.33333333333333,
+            "value": "Bachelor"
+          },
+          {
+            "count": 4,
+            "percentage": 33.33333333333333,
+            "value": "Master"
+          },
+          {
+            "count": 3,
+            "percentage": 25.0,
+            "value": "PhD"
+          },
+          {
+            "count": 1,
+            "percentage": 8.333333333333332,
+            "value": "HighSchool"
+          }
+        ],
+        "most_frequent": "Bachelor",
+        "most_frequent_count": 4,
+        "most_frequent_percentage": 33.33333333333333
+      }
+    ],
+    "column_profiles": [
+      {
+        "column": "id",
+        "data_type": "int64",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 12,
+        "unique_percentage": 100.0
+      },
+      {
+        "column": "age",
+        "data_type": "float64",
+        "missing_count": 1,
+        "non_null_count": 11,
+        "unique_count": 10,
+        "unique_percentage": 90.9090909090909
+      },
+      {
+        "column": "gender",
+        "data_type": "str",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 3,
+        "unique_percentage": 25.0
+      },
+      {
+        "column": "race",
+        "data_type": "str",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 4,
+        "unique_percentage": 33.33333333333333
+      },
+      {
+        "column": "experience_years",
+        "data_type": "int64",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 11,
+        "unique_percentage": 91.66666666666666
+      },
+      {
+        "column": "education_level",
+        "data_type": "str",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 4,
+        "unique_percentage": 33.33333333333333
+      },
+      {
+        "column": "past_hires",
+        "data_type": "int64",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 9,
+        "unique_percentage": 75.0
+      },
+      {
+        "column": "interview_score",
+        "data_type": "float64",
+        "missing_count": 1,
+        "non_null_count": 11,
+        "unique_count": 10,
+        "unique_percentage": 90.9090909090909
+      },
+      {
+        "column": "hired",
+        "data_type": "int64",
+        "missing_count": 0,
+        "non_null_count": 12,
+        "unique_count": 2,
+        "unique_percentage": 16.666666666666664
+      }
+    ],
+    "consistency_issues": [],
+    "constant_columns": [],
+    "dataset": {
+      "columns": 9,
+      "filename": "33ae82c5-e4bb-4494-b1bc-d770c44b533e_biased_hiring_dataset.csv",
+      "rows": 12
+    },
+    "issues": [
+      {
+        "column": "age",
+        "message": "Column contains 1 missing values.",
+        "severity": "warning",
+        "type": "missing_values"
+      },
+      {
+        "column": "age",
+        "message": "Potential statistical outliers detected.",
+        "severity": "info",
+        "type": "potential_outliers"
+      },
+      {
+        "column": "experience_years",
+        "message": "Potential statistical outliers detected.",
+        "severity": "info",
+        "type": "potential_outliers"
+      },
+      {
+        "column": "interview_score",
+        "message": "Column contains 1 missing values.",
+        "severity": "warning",
+        "type": "missing_values"
+      }
+    ],
+    "low_variation_columns": [],
+    "missing_analysis": [
+      {
+        "column": "id",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      },
+      {
+        "column": "age",
+        "missing_count": 1,
+        "missing_percentage": 8.333333333333332,
+        "non_missing_count": 11
+      },
+      {
+        "column": "gender",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      },
+      {
+        "column": "race",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      },
+      {
+        "column": "experience_years",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      },
+      {
+        "column": "education_level",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      },
+      {
+        "column": "past_hires",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      },
+      {
+        "column": "interview_score",
+        "missing_count": 1,
+        "missing_percentage": 8.333333333333332,
+        "non_missing_count": 11
+      },
+      {
+        "column": "hired",
+        "missing_count": 0,
+        "missing_percentage": 0.0,
+        "non_missing_count": 12
+      }
+    ],
+    "numerical_analysis": [
+      {
+        "column": "id",
+        "count": 12,
+        "iqr": 5.5,
+        "lower_bound": -4.5,
+        "max": 12.0,
+        "mean": 6.5,
+        "median": 6.5,
+        "min": 1.0,
+        "potential_outlier_count": 0,
+        "potential_outlier_percentage": 0.0,
+        "q1": 3.75,
+        "q3": 9.25,
+        "std_dev": 3.605551275463989,
+        "upper_bound": 17.5
+      },
+      {
+        "column": "age",
+        "count": 11,
+        "iqr": 17.0,
+        "lower_bound": 1.0,
+        "max": 100.0,
+        "mean": 39.09090909090909,
+        "median": 31.0,
+        "min": 22.0,
+        "potential_outlier_count": 1,
+        "potential_outlier_percentage": 9.090909090909092,
+        "q1": 26.5,
+        "q3": 43.5,
+        "std_dev": 22.17861377748639,
+        "upper_bound": 69.0
+      },
+      {
+        "column": "experience_years",
+        "count": 12,
+        "iqr": 13.5,
+        "lower_bound": -17.5,
+        "max": 50.0,
+        "mean": 11.75,
+        "median": 5.5,
+        "min": 0.0,
+        "potential_outlier_count": 1,
+        "potential_outlier_percentage": 8.333333333333332,
+        "q1": 2.75,
+        "q3": 16.25,
+        "std_dev": 14.422993006748886,
+        "upper_bound": 36.5
+      },
+      {
+        "column": "past_hires",
+        "count": 12,
+        "iqr": 8.0,
+        "lower_bound": -11.0,
+        "max": 20.0,
+        "mean": 5.75,
+        "median": 2.5,
+        "min": 0.0,
+        "potential_outlier_count": 0,
+        "potential_outlier_percentage": 0.0,
+        "q1": 1.0,
+        "q3": 9.0,
+        "std_dev": 6.607502622707834,
+        "upper_bound": 21.0
+      },
+      {
+        "column": "interview_score",
+        "count": 11,
+        "iqr": 12.5,
+        "lower_bound": 59.25,
+        "max": 99.0,
+        "mean": 83.63636363636364,
+        "median": 85.0,
+        "min": 60.0,
+        "potential_outlier_count": 0,
+        "potential_outlier_percentage": 0.0,
+        "q1": 78.0,
+        "q3": 90.5,
+        "std_dev": 10.902043177980238,
+        "upper_bound": 109.25
+      },
+      {
+        "column": "hired",
+        "count": 12,
+        "iqr": 1.0,
+        "lower_bound": -1.5,
+        "max": 1.0,
+        "mean": 0.5833333333333334,
+        "median": 1.0,
+        "min": 0.0,
+        "potential_outlier_count": 0,
+        "potential_outlier_percentage": 0.0,
+        "q1": 0.0,
+        "q3": 1.0,
+        "std_dev": 0.5149286505444373,
+        "upper_bound": 2.5
+      }
+    ],
+    "summary": {
+      "duplicate_percentage": 0.0,
+      "duplicate_rows": 0,
+      "missing_cells": 2,
+      "missing_percentage": 1.8518518518518516,
+      "status": "Needs Attention",
+      "total_cells": 108,
+      "total_issues": 4,
+      "total_warnings": 2
+    }
+  },
+  "message": "Dataset quality analysis successful.",
+  "status": "success"
+}

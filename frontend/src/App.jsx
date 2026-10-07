@@ -14,26 +14,30 @@ import Insights from './pages/Insights';
 import Report from './pages/Report';
 
 import { AuditProvider } from './context/AuditContext';
+import AppLayout from './components/layout/AppLayout';
 import './styles/design-system.css';
 
 function App() {
   return (
     <AuditProvider>
       <Router>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/upload" element={<Upload />} />
-          <Route path="/dataset" element={<DatasetOverview />} />
-          <Route path="/health" element={<DataHealth />} />
-          <Route path="/preprocessing" element={<Preprocessing />} />
-          <Route path="/fairness-config" element={<FairnessConfig />} />
-          <Route path="/fairness-audit" element={<FairnessAudit />} />
-          <Route path="/model-performance" element={<ModelPerformance />} />
-          <Route path="/shap" element={<SHAPAnalysis />} />
-          <Route path="/lime" element={<LIMEAnalysis />} />
-          <Route path="/insights" element={<Insights />} />
-          <Route path="/report" element={<Report />} />
-        </Routes>
+        <AppLayout>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/upload" element={<Upload />} />
+            <Route path="/dataset" element={<DatasetOverview />} />
+            <Route path="/health" element={<DataHealth />} />
+            <Route path="/data-health" element={<DataHealth />} />
+            <Route path="/preprocessing" element={<Preprocessing />} />
+            <Route path="/fairness-config" element={<FairnessConfig />} />
+            <Route path="/fairness-audit" element={<FairnessAudit />} />
+            <Route path="/model-performance" element={<ModelPerformance />} />
+            <Route path="/shap" element={<SHAPAnalysis />} />
+            <Route path="/lime" element={<LIMEAnalysis />} />
+            <Route path="/insights" element={<Insights />} />
+            <Route path="/report" element={<Report />} />
+          </Routes>
+        </AppLayout>
       </Router>
     </AuditProvider>
   );

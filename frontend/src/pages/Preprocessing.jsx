@@ -2,9 +2,9 @@ import React from 'react';
 
 const Preprocessing = () => {
   return (
-    <div className="container">
-      <h1>Preprocessing Page</h1>
-      <p>Placeholder for Preprocessing functionality.</p>
+    <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
+      <h1 style={{ marginBottom: 'var(--spacing-md)' }}>Preprocessing</h1>
+      <p style={{ color: 'var(--text-secondary)' }}>Coming in a future phase.</p>
     </div>
   );
 };
