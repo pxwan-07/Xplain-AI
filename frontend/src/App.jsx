@@ -1,0 +1,42 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Landing from './pages/Landing';
+import Upload from './pages/Upload';
+import DatasetOverview from './pages/DatasetOverview';
+import DataHealth from './pages/DataHealth';
+import Preprocessing from './pages/Preprocessing';
+import FairnessConfig from './pages/FairnessConfig';
+import FairnessAudit from './pages/FairnessAudit';
+import ModelPerformance from './pages/ModelPerformance';
+import SHAPAnalysis from './pages/SHAPAnalysis';
+import LIMEAnalysis from './pages/LIMEAnalysis';
+import Insights from './pages/Insights';
+import Report from './pages/Report';
+
+import { AuditProvider } from './context/AuditContext';
+import './styles/design-system.css';
+
+function App() {
+  return (
+    <AuditProvider>
+      <Router>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/upload" element={<Upload />} />
+          <Route path="/dataset" element={<DatasetOverview />} />
+          <Route path="/health" element={<DataHealth />} />
+          <Route path="/preprocessing" element={<Preprocessing />} />
+          <Route path="/fairness-config" element={<FairnessConfig />} />
+          <Route path="/fairness-audit" element={<FairnessAudit />} />
+          <Route path="/model-performance" element={<ModelPerformance />} />
+          <Route path="/shap" element={<SHAPAnalysis />} />
+          <Route path="/lime" element={<LIMEAnalysis />} />
+          <Route path="/insights" element={<Insights />} />
+          <Route path="/report" element={<Report />} />
+        </Routes>
+      </Router>
+    </AuditProvider>
+  );
+}
+
+export default App;

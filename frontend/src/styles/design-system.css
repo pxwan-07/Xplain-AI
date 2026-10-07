@@ -1,0 +1,27 @@
+:root {
+  --primary-color: #916953;
+  --secondary-color: #cf8e80;
+  --accent-color: #fcb5b5;
+  --background-light: #faf6f6;
+  --background-dark: #fcddf2;
+  --text-primary: #333333;
+  --text-secondary: #555555;
+  --font-family: 'Inter', sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  background-color: var(--background-light);
+  color: var(--text-primary);
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+h1, h2, h3 {
+  color: var(--primary-color);
+}
