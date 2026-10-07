@@ -30,6 +30,25 @@ The project follows a decoupled architecture with a React frontend and a Flask b
 5. **Explainability:** SHAP and LIME global/local analysis.
 6. **Reporting:** PDF and Excel report generation.
 
+## Model Explainability (SHAP & LIME)
+
+Explain AI audits **existing** models; it never automatically trains models on the user's behalf.
+
+**SHAP Workflow (Global/Local):**
+1. Upload a trained model (scikit-learn compatible, saved via `joblib` or `pickle`).
+2. Map the features the model expects to the columns in the active dataset.
+3. The system computes SHAP values (up to a 100-row sample limit for performance).
+4. View Global Feature Importance and Local Explanations for individual predictions.
+
+**LIME Workflow (Local):**
+1. Uses the same externally uploaded model.
+2. Select an individual data row to explain.
+3. View the LIME tabular explanation displaying positive and negative feature contributions.
+*Note: LIME explains local model behavior and should not be interpreted as causal evidence.*
+
+Supported extensions: `.pkl`, `.joblib`.
+Note: TensorFlow, PyTorch, and Keras models are not supported.
+
 ## Getting Started
 
 ### Backend

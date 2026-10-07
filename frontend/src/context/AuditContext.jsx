@@ -15,6 +15,7 @@ export const AuditProvider = ({ children }) => {
     fairnessConfig: null,
     fairnessResults: null,
     modelResults: null,
+    shapConfig: null,
     shapResults: null,
     limeResults: null,
     recommendations: null

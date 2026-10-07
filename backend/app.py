@@ -5,7 +5,8 @@ from routes.quality_routes import quality_bp
 from routes.preprocessing_routes import preprocessing_bp
 from routes.fairness_routes import fairness_bp
 from routes.model_routes import model_bp
-from routes.explainability_routes import explainability_bp
+from routes.shap_routes import shap_bp
+from routes.lime_routes import lime_bp
 from routes.report_routes import report_bp
 
 def create_app():
@@ -24,7 +25,8 @@ def create_app():
     app.register_blueprint(preprocessing_bp, url_prefix='/api/preprocessing')
     app.register_blueprint(fairness_bp, url_prefix='/api/fairness')
     app.register_blueprint(model_bp, url_prefix='/api/model')
-    app.register_blueprint(explainability_bp, url_prefix='/api/explainability')
+    app.register_blueprint(shap_bp, url_prefix='/api/shap')
+    app.register_blueprint(lime_bp, url_prefix='/api/lime')
     app.register_blueprint(report_bp, url_prefix='/api/report')
 
     return app
