@@ -89,7 +89,7 @@ const Upload = () => {
     <div className="animate-slide-up" style={{ maxWidth: '700px', margin: '0 auto' }}>
       <div className="page-header text-center">
         <h1 className="text-3xl font-bold tracking-tight mb-2 text-text">Upload Dataset</h1>
-        <p className="text-text-text-muted">
+        <p className="text-text-muted">
           Upload your dataset to begin the AI audit process.
         </p>
       </div>
@@ -107,7 +107,7 @@ const Upload = () => {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-              <div className={`w-16 h-16 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] mb-6 shadow-lg transition-transform duration-300 ${isDragging ? 'scale-[1.08]' : 'scale-100 group-hover:scale-[1.08]'}`}>
+              <div className={`w-16 h-16 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] mb-6  transition-transform duration-300 ${isDragging ? 'scale-[1.08]' : 'scale-100 group-hover:scale-[1.08]'}`}>
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="17 8 12 3 7 8"></polyline>

@@ -4,7 +4,7 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { motion } from 'framer-motion';
-import { Network, UploadCloud, RefreshCw, FileText, LayoutDashboard, Brain, Activity, Lightbulb, Play, AlertCircle } from 'lucide-react';
+import { Network, UploadCloud, RefreshCw, FileText, Brain, Lightbulb, AlertCircle, Play } from 'lucide-react';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -159,23 +159,102 @@ const SHAPAnalysis = () => {
 
   if (loading) {
     return (
-      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
-        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--accent)]">
-          <svg className="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="2" x2="12" y2="6"></line>
-            <line x1="12" y1="18" x2="12" y2="22"></line>
-            <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
-            <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
-            <line x1="2" y1="12" x2="6" y2="12"></line>
-            <line x1="18" y1="12" x2="22" y2="12"></line>
-            <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
-            <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
-          </svg>
+      <div className="glass p-12 text-center max-w-lg mx-auto mt-12">
+        <Brain className="mx-auto mb-4 text-[var(--accent)] animate-pulse" size={48} />
+        <h2 className="text-xl font-bold mb-2">Generating SHAP Explanations...</h2>
+        <p className="text-text-muted">This involves complex calculations and may take up to a minute.</p>
+      </div>
+    );
+  }
+  
+  if (!modelState || modelState.status === 'none') {
+    return (
+      <div className="glass p-12 text-center max-w-2xl mx-auto mt-12 border-t-4 border-[var(--accent)]">
+        <Lightbulb className="mx-auto mb-6 text-[var(--accent)]" size={48} />
+        <h1 className="text-3xl font-bold mb-4">SHAP Explainability</h1>
+        <p className="text-text-muted mb-8">
+          SHAP analysis requires a trained model to explain how features influence predictions. Your dataset is loaded, but no model has been evaluated yet.
+        </p>
+        <button className="btn btn-primary h-[44px] px-6" onClick={() => navigate('/model-performance')}>
+          Train Xplain Baseline Model
+        </button>
+      </div>
+    );
+  }
+
+  // STATE 1: No baseline model, and no uploaded model config
+  if (!shapConfig && (!modelState || modelState.status !== 'baseline')) {
+    return (
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[800px] mx-auto">
+        <motion.div variants={itemVariants} className="text-center mb-8 pt-8">
+          <div className="w-[80px] h-[80px] rounded-[24px] glass-strong flex items-center justify-center mx-auto mb-6 shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
+            <Network size={40} className="text-[var(--indigo)]" />
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight mb-4">SHAP Explainability</h1>
+          <p className="text-text-muted text-lg max-w-[600px] mx-auto">
+            Xplain audits an existing model. Train a baseline model first, or upload your trained sklearn model to generate SHAP explanations.
+          </p>
         </motion.div>
-        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">Processing...</motion.h2>
-        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Please wait while the model and dataset are processed.</motion.p>
+
+        {error && (
+          <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
+            <AlertCircle size={20} />
+            {error}
+          </motion.div>
+        )}
+
+        <motion.div variants={itemVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto">
+          <h3 className="text-xl font-bold mb-4">No Baseline Model Found</h3>
+          <p className="text-text-muted mb-8 max-w-[400px] leading-relaxed">
+            Please train a baseline model to enable SHAP analysis.
+          </p>
+          <button className="btn btn-primary h-[48px] px-8 cursor-pointer flex items-center gap-2 text-base" onClick={() => navigate('/model-performance')}>
+            Go to Model Performance
+          </button>
+        </motion.div>
       </motion.div>
     );
+  }
+
+  // Auto-run SHAP if baseline model exists and results are empty
+  if (modelState?.status === 'baseline' && !shapResults && !loading) {
+      const runBaselineSHAP = async () => {
+          setLoading(true);
+          try {
+              const response = await api.post('/shap/explain', {
+                  model_id: 'baseline', // Placeholder, using path natively
+                  model_path: modelState.data.model_path,
+                  dataset_path: activeDataset.saved_path,
+                  feature_columns: modelState.data.feature_columns
+              });
+              if (response.data.status === 'success') {
+                  if (!response.data.data.available) {
+                      setError(response.data.data.reason || "SHAP unavailable.");
+                  } else {
+                      setAuditState(prev => ({ ...prev, shapResults: response.data.data }));
+                      setActiveSampleIndex(0);
+                  }
+              } else {
+                  setError(response.data.message);
+              }
+          } catch (err) {
+              setError(err.message || 'Failed to analyze model.');
+          } finally {
+              setLoading(false);
+          }
+      };
+      
+      return (
+          <div className="glass p-12 text-center max-w-lg mx-auto mt-12">
+            <Brain className="mx-auto mb-4 text-[var(--accent)] animate-pulse" size={48} />
+            <h2 className="text-xl font-bold mb-4">Baseline Model Active</h2>
+            <p className="text-text-muted mb-6">Xplain Baseline Model is ready. Click below to generate feature explainability.</p>
+            {error && <div className="text-[var(--red)] mb-4">{error}</div>}
+            <button className="btn btn-primary px-8 h-[48px]" onClick={runBaselineSHAP}>
+                Run SHAP Analysis
+            </button>
+          </div>
+      );
   }
 
   // STATE 1: No Model Uploaded
@@ -404,7 +483,7 @@ const SHAPAnalysis = () => {
                         <select
                             value={activeSampleIndex}
                             onChange={(e) => setActiveSampleIndex(Number(e.target.value))}
-                            className="bg-[var(--hover-tonal)] border border-[var(--glass-border)] text-text rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--indigo)] text-sm transition-colors"
+                            className="bg-[var(--hover-tonal)] border border-[var(--glass-border)] text-text rounded-xl px-3 py-2 focus:outline-none focus:border-[var(--indigo)] text-sm transition-colors"
                         >
                             {local_samples.map((s, idx) => (
                                 <option key={idx} value={idx} className="bg-[var(--glass-bg-strong)]">Sample Row {s.row_index + 1}</option>
@@ -414,7 +493,7 @@ const SHAPAnalysis = () => {
 
                     <div className="flex-1 overflow-y-auto max-h-[400px]">
                         <table className="w-full text-left border-collapse min-w-[600px]">
-                            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+                            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
                                 <tr>
                                     <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Feature</th>
                                     <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Value</th>

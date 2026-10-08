@@ -245,7 +245,7 @@ const DataHealth = () => {
                   <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
                     <td className="px-6 py-[14px] font-medium">{col.column}</td>
                     <td className="px-6 py-[14px]">
-                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-md text-[13px] font-mono text-text-muted group-hover:text-text transition-colors">{col.data_type}</span>
+                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-lg text-[13px] font-mono text-text-muted group-hover:text-text transition-colors">{col.data_type}</span>
                     </td>
                     <td className="px-6 py-[14px] text-right font-medium">{col.missing_count.toLocaleString()}</td>
                     <td className="px-6 py-[14px] text-right text-text-muted">{missingData ? missingData.missing_percentage.toFixed(2) : 0}%</td>
@@ -313,11 +313,11 @@ const DataHealth = () => {
                 <div className="flex flex-col gap-3 text-sm">
                   <div className="flex justify-between items-center">
                     <span className="text-text-muted">Unique Categories:</span>
-                    <span className="font-bold text-text bg-[var(--hover-tonal)] px-2.5 py-1 rounded-md">{cat.category_count}</span>
+                    <span className="font-bold text-text bg-[var(--hover-tonal)] px-2.5 py-1 rounded-lg">{cat.category_count}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-text-muted">Most Frequent:</span>
-                    <span className="font-bold text-text bg-[rgba(88,86,214,0.1)] text-[var(--indigo)] px-2.5 py-1 rounded-md">{cat.most_frequent}</span>
+                    <span className="font-bold text-text bg-[rgba(88,86,214,0.1)] text-[var(--indigo)] px-2.5 py-1 rounded-lg">{cat.most_frequent}</span>
                   </div>
                   <div className="w-full bg-[var(--glass-border)] rounded-full h-1.5 mt-1 overflow-hidden">
                     <div className="bg-[var(--indigo)] h-1.5 rounded-full" style={{ width: `${cat.most_frequent_percentage}%` }}></div>
@@ -350,9 +350,9 @@ const DataHealth = () => {
                 <div className="font-bold text-text">Low Variation Columns:</div>
                 <div className="flex flex-col gap-2">
                   {low_variation_columns.map(c => (
-                    <div key={c.column} className="flex justify-between items-center bg-[var(--tile-bg)] p-3 rounded-lg text-sm border border-[var(--glass-border)]">
+                    <div key={c.column} className="flex justify-between items-center bg-[var(--tile-bg)] p-3 rounded-xl text-sm border border-[var(--glass-border)]">
                       <span className="font-medium">{c.column}</span>
-                      <span className="text-text-muted">Dominated by <strong className="text-text px-1">'{c.dominant_value}'</strong> <span className="bg-[rgba(255,159,10,0.1)] text-[var(--orange)] px-2 py-0.5 rounded-md ml-2">{c.dominant_percentage.toFixed(1)}%</span></span>
+                      <span className="text-text-muted">Dominated by <strong className="text-text px-1">'{c.dominant_value}'</strong> <span className="bg-[rgba(255,159,10,0.1)] text-[var(--orange)] px-2 py-0.5 rounded-lg ml-2">{c.dominant_percentage.toFixed(1)}%</span></span>
                     </div>
                   ))}
                 </div>

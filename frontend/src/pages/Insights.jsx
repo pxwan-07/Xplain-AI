@@ -84,7 +84,7 @@ const Insights = () => {
       case 'high': return { background: 'var(--danger-bg)', color: 'var(--danger)', borderBottom: '1px solid rgba(239, 68, 68, 0.2)' };
       case 'review': return { background: 'rgba(234, 179, 8, 0.1)', color: 'var(--warning)', borderBottom: '1px solid rgba(234, 179, 8, 0.2)' };
       case 'info': return { background: 'var(--info-bg)', color: 'var(--info)', borderBottom: '1px solid rgba(59, 130, 246, 0.2)' };
-      default: return { background: 'var(--glass p-4)', color: 'var(--text-text-text-muted)', borderBottom: '1px solid var(--border-glass)' };
+      default: return { background: 'var(--glass p-4)', color: 'var(--text-text-muted)', borderBottom: '1px solid var(--border-glass)' };
     }
   };
 
@@ -251,7 +251,7 @@ const Insights = () => {
                         </h4>
                         <ul className="list-none p-0 m-0 flex flex-col gap-2">
                           {insight.evidence.map((ev, i) => (
-                            <li key={i} className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-lg px-4 py-3 flex items-center gap-3">
+                            <li key={i} className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl px-4 py-3 flex items-center gap-3">
                                <div className="w-2 h-2 rounded-full bg-[var(--indigo)]" />
                                <div>
                                  <span className="font-semibold text-text mr-2">{ev.source}:</span>

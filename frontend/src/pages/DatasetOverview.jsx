@@ -107,7 +107,7 @@ const DatasetOverview = () => {
                   <tr key={col} className="hover:bg-[var(--hover-tonal)] transition-colors group">
                     <td className="px-6 py-[14px] font-medium">{col}</td>
                     <td className="px-6 py-[14px] text-right">
-                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-md text-[13px] font-mono text-text-muted group-hover:text-text transition-colors">{type}</span>
+                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-lg text-[13px] font-mono text-text-muted group-hover:text-text transition-colors">{type}</span>
                     </td>
                   </tr>
                 ))}
@@ -124,7 +124,7 @@ const DatasetOverview = () => {
           </div>
           <div className="max-h-[500px] overflow-auto">
             <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+              <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
                 <tr>
                   {dataset.columns.map((col) => (
                     <th key={col} className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider whitespace-nowrap">{col}</th>

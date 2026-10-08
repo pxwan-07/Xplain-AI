@@ -147,7 +147,7 @@ const Preprocessing = () => {
         <div className="page-header flex justify-between items-center">
           <div>
             <h1 className="text-3xl font-bold tracking-tight mb-2 text-text">Data Preprocessing</h1>
-            <p className="text-text-text-muted">Processed dataset created successfully.</p>
+            <p className="text-text-muted">Processed dataset created successfully.</p>
           </div>
           <div>
             <button onClick={() => navigate('/fairness-audit')} className="btn btn-primary">
@@ -169,13 +169,13 @@ const Preprocessing = () => {
             <h3 style={{ margin: 0 }}>Preprocessing Complete</h3>
           </div>
           <div className="glass p-4 mb-6">
-            <p className="mb-2"><strong>Filename:</strong> <span className="text-text-text-muted">{processedDataset.filename}</span></p>
-            <p className="mb-2"><strong>Rows:</strong> <span className="text-text-text-muted">{processedDataset.num_rows.toLocaleString()}</span></p>
-            <p className="mb-2"><strong>Columns:</strong> <span className="text-text-text-muted">{processedDataset.num_columns}</span></p>
+            <p className="mb-2"><strong>Filename:</strong> <span className="text-text-muted">{processedDataset.filename}</span></p>
+            <p className="mb-2"><strong>Rows:</strong> <span className="text-text-muted">{processedDataset.num_rows.toLocaleString()}</span></p>
+            <p className="mb-2"><strong>Columns:</strong> <span className="text-text-muted">{processedDataset.num_columns}</span></p>
             <p><strong>Operations Applied:</strong> <span className="badge badge-completed">{processedDataset.operations_applied.length}</span></p>
           </div>
           <h4 className="mb-4">Operations List:</h4>
-          <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--text-text-text-muted)' }}>
+          <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--text-text-muted)' }}>
             {processedDataset.operations_applied.map((op, idx) => (
               <li key={idx} className="mb-2">
                 <strong style={{ color: 'var(--text-text)' }}>{op.type}</strong> 
@@ -196,7 +196,7 @@ const Preprocessing = () => {
           <path d="M2 12h4l3-9 5 18 3-9h5"></path>
         </svg>
         <h2 className="mb-6">Analyzing Preprocessing Opportunities...</h2>
-        <p className="text-text-text-muted">Please wait while we review the dataset.</p>
+        <p className="text-text-muted">Please wait while we review the dataset.</p>
         <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
       </div>
     );
@@ -301,7 +301,7 @@ const Preprocessing = () => {
                 <div key={idx} className="glass p-4 mb-4">
                   <p className="mb-4">
                     <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> 
-                    <span className="text-text-text-muted ml-xs">({iss.missing_count} missing, {iss.missing_percentage.toFixed(1)}%)</span>
+                    <span className="text-text-muted ml-xs">({iss.missing_count} missing, {iss.missing_percentage.toFixed(1)}%)</span>
                   </p>
                   <div className="flex gap-6 flex-wrap">
                     {iss.recommended_strategies.map(strat => (
@@ -326,7 +326,7 @@ const Preprocessing = () => {
                         onChange={() => handleOperationChange(iss.column, 'missing_values', false)}
                         style={{ margin: 0 }}
                       /> 
-                      <span className="text-text-text-muted">Do nothing</span>
+                      <span className="text-text-muted">Do nothing</span>
                     </label>
                   </div>
                 </div>
@@ -342,7 +342,7 @@ const Preprocessing = () => {
               Duplicate Rows
             </h3>
             <div className="glass p-4 flex justify-between items-center">
-              <p className="text-text-text-muted m-0">Found <strong style={{ color: 'var(--text-text)' }}>{duplicates.duplicate_count}</strong> duplicate rows ({duplicates.duplicate_percentage.toFixed(1)}%).</p>
+              <p className="text-text-muted m-0">Found <strong style={{ color: 'var(--text-text)' }}>{duplicates.duplicate_count}</strong> duplicate rows ({duplicates.duplicate_percentage.toFixed(1)}%).</p>
               <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
@@ -365,7 +365,7 @@ const Preprocessing = () => {
             <div className="flex-col gap-4">
               {whitespace.map((iss, idx) => (
                 <div key={idx} className="glass p-4 flex justify-between items-center">
-                  <p className="text-text-text-muted m-0">
+                  <p className="text-text-muted m-0">
                     Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has {iss.affected_count} rows with leading/trailing whitespace.
                   </p>
                   <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
@@ -392,7 +392,7 @@ const Preprocessing = () => {
             <div className="flex-col gap-4">
               {constantCols.map((iss, idx) => (
                 <div key={idx} className="glass p-4 flex justify-between items-center">
-                  <p className="text-text-text-muted m-0">
+                  <p className="text-text-muted m-0">
                     Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has only one unique value: '{iss.unique_value}'.
                   </p>
                   <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
@@ -419,7 +419,7 @@ const Preprocessing = () => {
             <div className="flex-col gap-4">
               {identifierCols.map((iss, idx) => (
                 <div key={idx} className="glass p-4 flex justify-between items-center">
-                  <p className="text-text-text-muted m-0">
+                  <p className="text-text-muted m-0">
                     Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> appears to be an identifier ({iss.uniqueness_percentage.toFixed(1)}% unique).
                   </p>
                   <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
@@ -451,7 +451,7 @@ const Preprocessing = () => {
               ))}
               {catConsistency.map((iss, idx) => (
                 <div key={`cat-${idx}`} className="glass p-4">
-                  <p className="m-0"><span className="badge badge-neutral mr-sm">Consistency</span> Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has inconsistent capitalization: <span className="text-text-text-muted">{iss.detected_values.join(', ')}</span></p>
+                  <p className="m-0"><span className="badge badge-neutral mr-sm">Consistency</span> Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has inconsistent capitalization: <span className="text-text-muted">{iss.detected_values.join(', ')}</span></p>
                 </div>
               ))}
             </div>
@@ -512,7 +512,7 @@ const Preprocessing = () => {
             <h4 className="mb-4 font-bold">Missing Values Comparison</h4>
             <div className="max-h-[300px] overflow-y-auto rounded-xl border border-[var(--glass-border)]">
               <table className="w-full text-left border-collapse min-w-[600px]">
-                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
                   <tr>
                     <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
                     <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Before</th>

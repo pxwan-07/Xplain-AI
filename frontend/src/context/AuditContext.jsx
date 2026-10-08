@@ -21,6 +21,7 @@ const getInitialState = () => ({
   fairnessConfig: null,
   fairnessResults: null,
   modelResults: null,
+    modelState: { status: 'none', data: null },
   shapConfig: null,
   shapResults: null,
   limeResults: null,

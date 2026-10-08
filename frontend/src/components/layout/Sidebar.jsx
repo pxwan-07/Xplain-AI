@@ -24,25 +24,28 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
   return (
     <div 
       className={`
-        fixed inset-y-0 left-0 z-50 w-[272px] glass
+        fixed inset-y-0 left-0 z-50 w-[272px] glass-panel
         transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0
+        flex flex-col h-full
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
       `}
-      style={{ border: 'none' }}
     >
-      <div className="h-16 lg:h-20 flex items-center justify-between px-6 mb-2">
+      <div className="h-20 flex items-center justify-between px-6 shrink-0 border-b border-[var(--glass-border)]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[var(--accent-gradient)] flex items-center justify-center text-white shadow-md">
-            <Sparkles size={16} />
+          <div className="w-9 h-9 rounded-[10px] bg-[var(--accent-gradient)] flex items-center justify-center text-white shadow-[0_4px_12px_rgba(99,102,241,0.4)]">
+            <Sparkles size={18} />
           </div>
-          <span className="font-bold text-xl text-text tracking-tight">Xplain</span>
+          <span className="font-bold text-xl text-text tracking-tight">Xplain AI</span>
         </div>
-        <button onClick={() => setIsOpen(false)} className="lg:hidden text-text hover:text-[var(--accent)] p-1 rounded-lg">
+        <button 
+          onClick={() => setIsOpen(false)} 
+          className="lg:hidden text-text-muted hover:text-text p-2 rounded-full hover:bg-[var(--hover-tonal)] transition-colors"
+        >
           <XIcon size={20} />
         </button>
       </div>
 
-      <nav className="p-4 flex flex-col gap-1 overflow-y-auto h-[calc(100vh-80px)]">
+      <nav className="p-4 flex flex-col gap-1 overflow-y-auto flex-1 custom-scrollbar">
         {navItems.map(item => {
           const Icon = item.icon;
           return (
@@ -51,18 +54,24 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
               to={item.path}
               onClick={() => setIsOpen(false)}
               className={({ isActive }) => 
-                `relative px-4 h-[44px] flex items-center gap-3 rounded-full text-[14px] font-medium transition-all duration-300
+                `relative px-4 h-[44px] flex items-center gap-3 rounded-[12px] text-[14px] transition-all duration-200
                  ${isActive 
-                   ? 'text-[var(--pill-active-text)] bg-[var(--pill-active-bg)] font-bold shadow-sm' 
+                   ? 'text-[var(--pill-active-text)] bg-[var(--pill-active-bg)] font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.05)] border border-[rgba(255,255,255,0.05)]' 
                    : 'text-text-muted hover:text-text hover:bg-[var(--hover-tonal)] font-medium'}`
               }
             >
-              <Icon size={18} />
+              <Icon size={18} strokeWidth={2} />
               <span>{item.label}</span>
             </NavLink>
           );
         })}
       </nav>
+      
+      <div className="p-4 shrink-0 border-t border-[var(--glass-border)]">
+        <div className="px-4 py-3 rounded-[12px] bg-[var(--hover-tonal)] border border-[var(--glass-border)] flex items-center justify-center">
+            <span className="text-xs text-text-muted font-medium tracking-wide">v2.0 Beta</span>
+        </div>
+      </div>
     </div>
   );
 };

@@ -183,13 +183,13 @@ const Report = () => {
             </motion.div>
           ) : (
             <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-strong p-8 rounded-2xl border border-[rgba(48,209,88,0.3)] bg-[rgba(48,209,88,0.05)] text-center flex flex-col items-center">
-              <CheckCircle2 size={64} className="text-[var(--green)] mb-6 drop-shadow-md" />
+              <CheckCircle2 size={64} className="text-[var(--green)] mb-6 drop-" />
               <h3 className="text-2xl font-bold text-[var(--green)] mb-2">Report Generated Successfully</h3>
               <p className="text-text-muted mb-8 max-w-[400px]">
                 Your audit report is ready. Click the button below to download the PDF.
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-4 w-full sm:w-auto">
-                <button onClick={handleDownload} className="btn btn-primary h-[48px] px-8 text-base shadow-lg w-full sm:w-auto">
+                <button onClick={handleDownload} className="btn btn-primary h-[48px] px-8 text-base  w-full sm:w-auto">
                   <Download size={18} className="mr-2" /> Download PDF
                 </button>
                 <button onClick={() => setReportData(null)} className="btn btn-tonal h-[48px] px-8 text-base w-full sm:w-auto">

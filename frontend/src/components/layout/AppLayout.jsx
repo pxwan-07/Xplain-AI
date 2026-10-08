@@ -1,8 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import { AuditContext } from '../../context/AuditContext';
-import { Moon, Sun, Menu, X } from 'lucide-react';
-
+import { Moon, Sun, Menu } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
 const getPageTitle = (pathname) => {
@@ -30,18 +29,18 @@ const AuditHeaderInfo = () => {
   return (
     <div className="flex items-center gap-4">
       {persistence?.isSaving && (
-        <span className="text-text-muted text-xs">Saving...</span>
+        <span className="text-text-muted text-xs font-semibold tracking-wider uppercase">Saving...</span>
       )}
       {persistence?.saveError && (
-        <span className="text-danger text-xs">Save Error</span>
+        <span className="text-danger text-xs font-semibold tracking-wider uppercase">Save Error</span>
       )}
-      <div className="flex items-center gap-2 text-sm bg-[var(--hover-tonal)] px-3 sm:px-4 py-1.5 rounded-full border border-[var(--glass-border)]">
+      <div className="flex items-center gap-2 text-sm bg-[var(--hover-tonal)] px-3 sm:px-4 py-1.5 rounded-full border border-[var(--glass-border)] shadow-sm backdrop-blur-md">
         <span className="text-text-muted font-medium hidden sm:inline">Audit:</span>
         <span className="text-text font-semibold hidden sm:inline mr-2 truncate max-w-[120px]">{auditState.name}</span>
         <div className={`badge ${
-          auditState.status === 'completed' ? 'badge-completed' :
-          auditState.status === 'in_progress' ? 'badge-active' :
-          'badge-draft'
+          auditState.status === 'completed' ? 'badge-pass' :
+          auditState.status === 'in_progress' ? 'badge-warning' :
+          'badge-neutral'
         }`}>
           {auditState.status.replace('_', ' ')}
         </div>
@@ -70,29 +69,11 @@ const AppLayout = ({ children }) => {
   };
 
   return (
-    <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-4 lg:p-4 flex h-screen w-full overflow-hidden relative bg-bg">
-      <div className="bg-orbs" aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-        <div style={{
-          position: 'absolute', left: '-10%', bottom: '-10%', width: '60vw', height: '60vw', borderRadius: '50%',
-          background: theme === 'dark' ? 'rgba(47, 123, 255, 0.55)' : 'rgba(122, 169, 255, 0.55)',
-          filter: 'blur(80px)', animation: 'blob-drift 40s infinite alternate ease-in-out'
-        }} />
-        <div style={{
-          position: 'absolute', right: '-10%', top: '-10%', width: '50vw', height: '50vw', borderRadius: '50%',
-          background: theme === 'dark' ? 'rgba(31, 91, 255, 0.45)' : 'rgba(168, 212, 255, 0.55)',
-          filter: 'blur(80px)', animation: 'blob-drift 40s infinite alternate-reverse ease-in-out'
-        }} />
-        <div style={{
-          position: 'absolute', left: '40%', top: '30%', width: '40vw', height: '40vw', borderRadius: '50%',
-          background: theme === 'dark' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(191, 230, 255, 0.55)',
-          filter: 'blur(80px)', animation: 'blob-drift 30s infinite alternate ease-in-out', animationDelay: '-10s'
-        }} />
-      </div>
-
+    <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-6 lg:p-6 flex h-screen w-full overflow-hidden relative">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden transition-all duration-300"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -103,10 +84,10 @@ const AppLayout = ({ children }) => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative z-10">
         {/* Header */}
-        <header className="h-16 flex items-center justify-between px-4 lg:px-8 glass z-30 shrink-0 sticky top-0 lg:rounded-[28px] lg:mb-4 lg:h-[72px]">
+        <header className="h-16 flex items-center justify-between px-4 lg:px-6 glass-subtle z-30 shrink-0 sticky top-0 lg:rounded-[24px] lg:mb-6 lg:h-[72px]">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <button 
-              className="lg:hidden p-2 text-text hover:bg-[var(--hover-tonal)] rounded-lg shrink-0"
+              className="lg:hidden p-2 text-text hover:bg-[var(--hover-tonal)] rounded-lg shrink-0 transition-colors"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu size={24} />
@@ -120,7 +101,7 @@ const AppLayout = ({ children }) => {
             <AuditHeaderInfo />
             <button 
               onClick={toggleTheme}
-              className="p-2 w-10 h-10 flex items-center justify-center rounded-full btn-tonal transition-colors"
+              className="p-2 w-10 h-10 flex items-center justify-center rounded-full btn-tonal transition-colors hover:scale-105 active:scale-95"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
@@ -129,8 +110,8 @@ const AppLayout = ({ children }) => {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-4 relative min-w-0 w-full" style={{ scrollBehavior: 'smooth' }}>
-          <div className="w-full max-w-[1280px] mx-auto animate-fade-in relative z-10">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-0 relative min-w-0 w-full" style={{ scrollBehavior: 'smooth' }}>
+          <div className="w-full max-w-[1440px] mx-auto animate-fade-in relative z-10 pb-16">
             {children}
           </div>
         </main>

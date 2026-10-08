@@ -102,7 +102,7 @@ const FairnessAudit = () => {
 
   if (!fairnessResults) return null;
 
-  const { group_stats, disparities, prediction_metrics, status, sensitive_column, reference_group, target_column, positive_label } = fairnessResults;
+  const { group_stats, disparities, prediction_metrics, status, sensitive_column, reference_group, target_column, positive_label, intersectional, protected_columns, minimum_group_size } = fairnessResults;
 
   // Prepare chart data
   const chartData = group_stats.map(g => ({
@@ -120,7 +120,7 @@ const FairnessAudit = () => {
   const getStatusColor = (s) => {
     if (s === 'no_major_disparity_detected') return 'var(--success)';
     if (s === 'review_required') return 'var(--warning)';
-    return 'var(--text-text-text-muted)';
+    return 'var(--text-text-muted)';
   };
   
   const getStatusBg = (s) => {
@@ -138,8 +138,12 @@ const FairnessAudit = () => {
             <Scale size={24} />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Fairness Audit Results</h1>
-            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Outcome and Disparity analysis for <strong className="text-text">{sensitive_column}</strong></p>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">
+              {intersectional ? 'Intersectional Fairness Results' : 'Fairness Audit Results'}
+            </h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-2">
+              Outcome and Disparity analysis for <strong className="text-text">{protected_columns ? protected_columns.join(' × ') : sensitive_column}</strong>
+            </p>
           </div>
         </div>
         <div className="flex gap-4 w-full sm:w-auto">
@@ -161,8 +165,8 @@ const FairnessAudit = () => {
           </div>
         </div>
         <div className="glass p-6 flex flex-col justify-center hover:bg-[var(--glass-bg-strong)] transition-colors">
-          <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Sensitive Attribute</span>
-          <span className="text-xl font-bold text-text truncate">{sensitive_column}</span>
+          <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">{intersectional ? 'Protected Attributes' : 'Sensitive Attribute'}</span>
+          <span className="text-xl font-bold text-text truncate">{protected_columns ? protected_columns.join(' × ') : sensitive_column}</span>
         </div>
         <div className="glass p-6 flex flex-col justify-center hover:bg-[var(--glass-bg-strong)] transition-colors">
           <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Positive Outcome</span>
@@ -181,7 +185,7 @@ const FairnessAudit = () => {
         </div>
         <div className="max-h-[400px] overflow-y-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
-            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
               <tr>
                 <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
                 <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Count (Total)</th>
@@ -200,7 +204,9 @@ const FairnessAudit = () => {
                   <td className="px-6 py-[14px] text-right">{g.count.toLocaleString()}</td>
                   <td className="px-6 py-[14px] text-right text-text-muted">{g.percentage.toFixed(1)}%</td>
                   <td className="px-6 py-[14px] text-right">{g.positive_count.toLocaleString()}</td>
-                  <td className="px-6 py-[14px] text-right font-semibold text-[var(--indigo)]">{g.positive_rate.toFixed(1)}%</td>
+                  <td className="px-6 py-[14px] text-right font-semibold text-[var(--indigo)]">
+                    {g.insufficient_data ? <span className="text-text-muted text-sm font-normal">N/A</span> : `${g.positive_rate.toFixed(1)}%`}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -243,7 +249,7 @@ const FairnessAudit = () => {
         
         <div className="max-h-[400px] overflow-y-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
-            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
               <tr>
                 <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
                 <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Demographic Parity Diff</th>
@@ -253,39 +259,60 @@ const FairnessAudit = () => {
             </thead>
             <tbody className="divide-y divide-[var(--glass-border)]">
               {disparities.map((d, idx) => {
-                const dpd = d.demographic_parity_difference.toFixed(3);
-                const di = d.disparate_impact.value !== null ? d.disparate_impact.value.toFixed(3) : 'N/A';
+                const dpdObj = d.demographic_parity_difference;
+                const diObj = d.disparate_impact;
                 
-                const isWarning = d.disparate_impact.value !== null && (d.disparate_impact.value < 0.8 || d.disparate_impact.value > 1.25);
+                const dpdValue = dpdObj.value !== null && dpdObj.value !== undefined ? dpdObj.value.toFixed(3) : 'N/A';
+                const diValue = diObj.value !== null && diObj.value !== undefined ? diObj.value.toFixed(3) : 'N/A';
                 
-                let interp = "Equal outcome rates.";
-                let statusClass = "badge-neutral";
-                
-                if (d.disparate_impact.value !== null) {
-                  if (d.disparate_impact.value < 0.8) {
-                    interp = "Group receives positive outcomes at < 80% the rate of the reference group (Review recommended).";
-                    statusClass = "badge-active";
-                  }
-                  else if (d.disparate_impact.value > 1.25) {
-                    interp = "Group receives positive outcomes at > 125% the rate of the reference group.";
-                    statusClass = "badge-neutral";
-                  } else {
-                    statusClass = "badge-completed";
-                  }
-                } else {
-                  interp = d.disparate_impact.reason;
-                }
+                const getStatusClass = (status) => {
+                  if (status === 'WARNING') return 'badge-active';
+                  if (status === 'PASS') return 'badge-completed';
+                  if (status === 'INSUFFICIENT_DATA') return 'badge-neutral bg-[rgba(255,255,255,0.1)] text-text-muted';
+                  return 'badge-neutral';
+                };
+
+                const isInsufficient = dpdObj.status === 'INSUFFICIENT_DATA';
 
                 return (
                   <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
-                    <td className="px-6 py-[14px] font-medium">{d.group}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm">{dpd}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm">
-                      <div className="flex justify-end items-center gap-2">
-                        {di !== 'N/A' ? <span className={`badge ${statusClass}`}>{di}</span> : <span className="text-text-muted opacity-50">N/A</span>}
-                      </div>
+                    <td className="px-6 py-[14px] font-medium align-top">{d.group}</td>
+                    <td className="px-6 py-[14px] text-right align-top">
+                      {isInsufficient ? (
+                        <span className="text-text-muted text-sm italic">Insufficient data</span>
+                      ) : (
+                        <div className="flex flex-col items-end gap-1">
+                          <div className="flex items-center gap-2">
+                            <span className={`badge ${getStatusClass(dpdObj.status)} px-1.5 py-0.5 text-[10px]`}>{dpdObj.status}</span>
+                            <span className="font-mono text-sm">{dpdValue}</span>
+                          </div>
+                          <div className="text-[11px] text-text-muted mt-1">Threshold: {dpdObj.threshold}</div>
+                        </div>
+                      )}
                     </td>
-                    <td className="px-6 py-[14px] text-sm text-text-muted">{interp}</td>
+                    <td className="px-6 py-[14px] text-right align-top">
+                      {isInsufficient ? (
+                        <span className="text-text-muted text-sm italic">Insufficient data</span>
+                      ) : (
+                        <div className="flex flex-col items-end gap-1">
+                          <div className="flex items-center gap-2">
+                            {diObj.status !== 'UNDEFINED' && <span className={`badge ${getStatusClass(diObj.status)} px-1.5 py-0.5 text-[10px]`}>{diObj.status}</span>}
+                            {diValue !== 'N/A' ? <span className="font-mono text-sm">{diValue}</span> : <span className="text-text-muted opacity-50 text-sm font-mono">N/A</span>}
+                          </div>
+                          {diObj.status !== 'UNDEFINED' && <div className="text-[11px] text-text-muted mt-1">Threshold: {diObj.threshold}</div>}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-[14px] text-sm text-text-muted max-w-[250px] align-top leading-relaxed">
+                      {isInsufficient ? (
+                         <div><strong className="text-text font-medium opacity-80">Excluded:</strong> {diObj.interpretation}</div>
+                      ) : (
+                         <>
+                           <div className="mb-2"><strong className="text-text font-medium opacity-80">DI:</strong> {diObj.interpretation}</div>
+                           <div><strong className="text-text font-medium opacity-80">DPD:</strong> {dpdObj.interpretation}</div>
+                         </>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -323,7 +350,7 @@ const FairnessAudit = () => {
           <div>
             <div className="max-h-[400px] overflow-y-auto border-b border-[var(--glass-border)]">
               <table className="w-full text-left border-collapse min-w-[600px]">
-                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
                   <tr>
                     <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
                     <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Precision</th>
