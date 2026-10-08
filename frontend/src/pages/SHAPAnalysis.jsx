@@ -3,6 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { motion } from 'framer-motion';
+import { Network, UploadCloud, RefreshCw, FileText, LayoutDashboard, Brain, Activity, Lightbulb, Play, AlertCircle } from 'lucide-react';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  },
+  exit: { opacity: 0, transition: { duration: 0.2 } }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
+};
 
 const SHAPAnalysis = () => {
   const { auditState, setAuditState } = useContext(AuditContext);
@@ -19,13 +35,16 @@ const SHAPAnalysis = () => {
 
   if (!activeDataset) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2>Dataset Required</h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-lg)' }}>
-          Please upload a dataset before running SHAP analysis.
-        </p>
-        <button className="btn btn-primary" onClick={() => navigate('/upload')}>Go to Upload</button>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--text-muted)]">
+          <FileText size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-2xl font-bold mb-4">Dataset Required</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted mb-8 max-w-[400px]">Please upload a dataset before running SHAP analysis.</motion.p>
+        <motion.button variants={itemVariants} className="btn btn-primary h-[44px] px-6" onClick={() => navigate('/upload')}>
+          Go to Upload
+        </motion.button>
+      </motion.div>
     );
   }
 
@@ -54,9 +73,10 @@ const SHAPAnalysis = () => {
 
         // Auto-map columns if feature_names exist
         const initialMapping = {};
-        if (metadata.feature_names && activeDataset.columns) {
+        const availableCols = (activeDataset && activeDataset.columns) || (activeDataset && Object.keys(activeDataset.data_types || {})) || [];
+        if (metadata.feature_names && availableCols.length > 0) {
             for (const feat of metadata.feature_names) {
-                if (activeDataset.columns.includes(feat)) {
+                if (availableCols.includes(feat)) {
                     initialMapping[feat] = feat;
                 }
             }
@@ -139,32 +159,53 @@ const SHAPAnalysis = () => {
 
   if (loading) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>Processing...</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Please wait while the model and dataset are processed.</p>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--accent)]">
+          <svg className="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+            <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+            <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+          </svg>
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">Processing...</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Please wait while the model and dataset are processed.</motion.p>
+      </motion.div>
     );
   }
 
   // STATE 1: No Model Uploaded
   if (!shapConfig) {
     return (
-      <div style={{ maxWidth: '800px', margin: '0 auto', marginTop: 'var(--spacing-xl)' }}>
-        <h1 style={{ marginBottom: '4px' }}>SHAP Explainability</h1>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-xl)' }}>
-          Explain AI audits an existing model. Upload your trained sklearn model (.pkl or .joblib) to generate SHAP explanations.
-        </p>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[800px] mx-auto">
+        <motion.div variants={itemVariants} className="text-center mb-8 pt-8">
+          <div className="w-[80px] h-[80px] rounded-[24px] glass-strong flex items-center justify-center mx-auto mb-6 shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
+            <Network size={40} className="text-[var(--indigo)]" />
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight mb-4">SHAP Explainability</h1>
+          <p className="text-text-muted text-lg max-w-[600px] mx-auto">
+            Xplain audits an existing model. Upload your trained sklearn model to generate SHAP explanations.
+          </p>
+        </motion.div>
 
         {error && (
-          <div style={{ color: 'var(--danger-color)', backgroundColor: 'rgba(255,59,48,0.1)', padding: 'var(--spacing-md)', borderRadius: 'var(--border-radius-sm)', marginBottom: 'var(--spacing-lg)' }}>
+          <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
+            <AlertCircle size={20} />
             {error}
-          </div>
+          </motion.div>
         )}
 
-        <div className="glass-card" style={{ textAlign: 'center', padding: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Upload Existing Model</h3>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-lg)' }}>
-            Supported formats: <strong>.pkl</strong>, <strong>.joblib</strong> (Max 100 MB).<br/>
+        <motion.div variants={itemVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto">
+          <div className="w-[64px] h-[64px] rounded-full bg-[rgba(10,132,255,0.1)] flex items-center justify-center mb-6 text-[var(--blue)]">
+            <UploadCloud size={32} />
+          </div>
+          <h3 className="text-xl font-bold mb-4">Upload Existing Model</h3>
+          <p className="text-text-muted mb-8 max-w-[400px] leading-relaxed">
+            Supported formats: <strong className="text-text font-bold">.pkl</strong>, <strong className="text-text font-bold">.joblib</strong> (Max 100 MB).<br/>
             Model must be a trained scikit-learn compatible estimator.
           </p>
           <input
@@ -172,92 +213,101 @@ const SHAPAnalysis = () => {
             accept=".pkl,.joblib"
             ref={fileInputRef}
             onChange={handleFileUpload}
-            style={{ display: 'none' }}
+            className="hidden"
             id="model-upload"
           />
-          <label htmlFor="model-upload" className="btn btn-primary" style={{ cursor: 'pointer' }}>
-            Select Model File
+          <label htmlFor="model-upload" className="btn btn-primary h-[48px] px-8 cursor-pointer flex items-center gap-2 text-base">
+            <UploadCloud size={18} /> Select Model File
           </label>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     );
   }
 
   // STATE 2: Model Uploaded, configuration needed
   if (shapConfig && !shapResults) {
-    // Generate mapping UI
     const modelFeatures = shapConfig.feature_names || Array.from({length: shapConfig.n_features || 1}, (_, i) => `Feature_${i}`);
 
     return (
-      <div style={{ maxWidth: '800px', margin: '0 auto', marginTop: 'var(--spacing-xl)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-xl)' }}>
-            <div>
-                <h1 style={{ marginBottom: '4px' }}>Map Model Features</h1>
-                <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Map the expected model features to your dataset columns.</p>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[800px] mx-auto pb-32">
+        {/* Header Block */}
+        <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+              <Network size={24} />
             </div>
-            <button className="btn btn-secondary" onClick={handleReset}>Upload Different Model</button>
-        </div>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Map Model Features</h1>
+              <p className="text-text-muted font-medium max-w-[60ch] mt-2">Map the expected model features to your dataset columns.</p>
+            </div>
+          </div>
+          <div className="flex gap-4 w-full sm:w-auto">
+            <button className="btn btn-tonal flex-1 sm:flex-none" onClick={handleReset}>
+              <RefreshCw size={16} /> Upload Different
+            </button>
+          </div>
+        </motion.div>
 
         {error && (
-          <div style={{ color: 'var(--danger-color)', backgroundColor: 'rgba(255,59,48,0.1)', padding: 'var(--spacing-md)', borderRadius: 'var(--border-radius-sm)', marginBottom: 'var(--spacing-lg)' }}>
+          <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
+            <AlertCircle size={20} />
             {error}
-          </div>
+          </motion.div>
         )}
 
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Model Information</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--spacing-md)' }}>
-              <div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Model Type</div>
-                  <div style={{ fontWeight: 'bold' }}>{shapConfig.model_type}</div>
-              </div>
-              <div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Filename</div>
-                  <div style={{ fontWeight: 'bold' }}>{shapConfig.filename}</div>
-              </div>
-              <div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Predict Capability</div>
-                  <div style={{ fontWeight: 'bold' }}>{shapConfig.has_predict ? 'Yes' : 'No'}</div>
-              </div>
-              <div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Predict Proba</div>
-                  <div style={{ fontWeight: 'bold' }}>{shapConfig.has_predict_proba ? 'Yes' : 'No'}</div>
-              </div>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
+          <h3 className="text-lg font-bold mb-6">Model Information</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="flex flex-col gap-1">
+              <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Model Type</span>
+              <span className="font-bold text-text truncate">{shapConfig.model_type}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Filename</span>
+              <span className="font-bold text-text truncate" title={shapConfig.filename}>{shapConfig.filename}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Predict Capability</span>
+              <span className={`font-bold ${shapConfig.has_predict ? 'text-[var(--green)]' : 'text-[var(--red)]'}`}>{shapConfig.has_predict ? 'Yes' : 'No'}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Predict Proba</span>
+              <span className={`font-bold ${shapConfig.has_predict_proba ? 'text-[var(--green)]' : 'text-[var(--red)]'}`}>{shapConfig.has_predict_proba ? 'Yes' : 'No'}</span>
+            </div>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Feature Mapping</h3>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-md)' }}>
-              Select the corresponding dataset column for each feature the model expects.
-          </p>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
+          <h3 className="text-lg font-bold mb-2">Feature Mapping</h3>
+          <p className="text-text-muted mb-8 text-sm">Select the corresponding dataset column for each feature the model expects.</p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
+          <div className="flex flex-col gap-4">
             {modelFeatures.map((feat, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
-                    <div style={{ flex: 1, fontWeight: '500' }}>{feat}</div>
-                    <div style={{ flex: 2 }}>
+                <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 bg-[var(--tile-bg)] p-4 rounded-xl border border-[var(--glass-border)]">
+                    <div className="flex-1 font-semibold text-text">{feat}</div>
+                    <div className="flex-[2]">
                         <select
-                            className="form-control"
-                            style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid var(--glass-border)' }}
+                            className="w-full px-4 py-3 rounded-xl bg-[var(--hover-tonal)] border border-[var(--glass-border)] focus:outline-none focus:border-[var(--indigo)] text-text transition-all"
                             value={selectedColumns[feat] || ''}
                             onChange={e => setSelectedColumns({...selectedColumns, [feat]: e.target.value})}
                         >
-                            <option value="">-- Select Dataset Column --</option>
-                            {activeDataset.columns.map(col => (
-                                <option key={col} value={col}>{col}</option>
+                            <option value="" className="bg-[var(--glass-bg-strong)] text-text">-- Select Dataset Column --</option>
+                            {((activeDataset && activeDataset.columns) || (activeDataset && Object.keys(activeDataset.data_types || {})) || []).map(col => (
+                                <option key={col} value={col} className="bg-[var(--glass-bg-strong)] text-text">{col}</option>
                             ))}
                         </select>
                     </div>
                 </div>
             ))}
           </div>
-        </div>
+        </motion.div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--spacing-xl)' }}>
-          <button onClick={handleRunSHAP} className="btn btn-primary">Run SHAP Analysis</button>
-        </div>
-      </div>
+        <motion.div variants={itemVariants} className="sticky bottom-[20px] z-10 flex justify-end">
+          <button onClick={handleRunSHAP} className="btn btn-primary h-[56px] px-8 text-lg shadow-[0_8px_32px_rgba(88,86,214,0.4)]">
+            <Play size={20} /> Run SHAP Analysis
+          </button>
+        </motion.div>
+      </motion.div>
     );
   }
 
@@ -267,101 +317,122 @@ const SHAPAnalysis = () => {
       const activeSample = local_samples[activeSampleIndex];
 
       return (
-        <div style={{ paddingBottom: 'var(--spacing-xl)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-xl)' }}>
-                <div>
-                    <h1 style={{ marginBottom: '4px' }}>SHAP Explainability</h1>
-                    <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Understanding feature contributions to model predictions.</p>
+        <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32">
+            {/* Header Block */}
+            <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+                <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+                        <Brain size={24} />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">SHAP Explainability</h1>
+                        <p className="text-text-muted font-medium max-w-[60ch] mt-2">Understanding feature contributions to model predictions.</p>
+                    </div>
                 </div>
-                <button className="btn btn-secondary" onClick={handleReset}>Reconfigure Model</button>
-            </div>
+                <div className="flex gap-4 w-full sm:w-auto">
+                    <button onClick={handleReset} className="btn btn-tonal flex-1 sm:flex-none">
+                        <RefreshCw size={16} /> Reconfigure Model
+                    </button>
+                </div>
+            </motion.div>
 
-            <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)', borderLeft: '4px solid var(--primary-color)' }}>
-                <p style={{ margin: 0 }}>
-                    <strong>Educational Note:</strong> SHAP values show how individual features contributed to the model's prediction.
-                    Larger absolute values indicate greater influence. Positive values push the prediction higher, while negative values push it lower.
+            <motion.div variants={itemVariants} className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--indigo)] flex gap-4 items-center">
+                <Lightbulb size={24} className="text-[var(--indigo)] shrink-0" />
+                <p className="m-0 text-text leading-relaxed">
+                    <strong className="text-text font-bold">Educational Note:</strong> SHAP values show how individual features contributed to the model's prediction. Larger absolute values indicate greater influence. <span className="text-[var(--green)] font-bold">Positive values</span> push the prediction higher, while <span className="text-[var(--red)] font-bold">negative values</span> push it lower.
                 </p>
-            </div>
+            </motion.div>
 
-            <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-                <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Analysis Summary</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--spacing-md)' }}>
-                    <div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Model Type</div>
-                        <div style={{ fontWeight: 'bold' }}>{summary.model_type}</div>
+            {/* Audit Summary Grid */}
+            <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
+                <h3 className="text-lg font-bold mb-6">Analysis Summary</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div className="flex flex-col gap-1">
+                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Model Type</span>
+                        <span className="font-bold text-text truncate">{summary.model_type}</span>
                     </div>
-                    <div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>SHAP Explainer</div>
-                        <div style={{ fontWeight: 'bold' }}>{explainer_type}</div>
+                    <div className="flex flex-col gap-1">
+                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">SHAP Explainer</span>
+                        <span className="font-bold text-[var(--indigo)] truncate">{explainer_type}</span>
                     </div>
-                    <div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Features Explained</div>
-                        <div style={{ fontWeight: 'bold' }}>{summary.n_features}</div>
+                    <div className="flex flex-col gap-1">
+                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Features Explained</span>
+                        <span className="font-bold text-text truncate">{summary.n_features}</span>
                     </div>
-                    <div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Rows Evaluated</div>
-                        <div style={{ fontWeight: 'bold' }}>{summary.explained_rows} / {summary.original_rows}</div>
-                        {summary.sampled && <div style={{ fontSize: '12px', color: 'var(--warning-color)' }}>Sampled to max {summary.max_display} rows</div>}
+                    <div className="flex flex-col gap-1">
+                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Rows Evaluated</span>
+                        <span className="font-bold text-text truncate">{summary.explained_rows.toLocaleString()} / {summary.original_rows.toLocaleString()}</span>
+                        {summary.sampled && <span className="text-[11px] text-[var(--orange)] font-medium mt-1">Sampled to max {summary.max_display.toLocaleString()} rows</span>}
                     </div>
                 </div>
-            </div>
+            </motion.div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-xl)' }}>
-
-                <div className="glass-card" style={{ flex: '1 1 500px' }}>
-                    <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Global Feature Importance</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: 'var(--spacing-lg)' }}>
-                        Top features by mean absolute SHAP value across the evaluated dataset.
-                    </p>
-                    <div style={{ height: '400px' }}>
+            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                {/* Global Importance */}
+                <div className="glass rounded-[24px] overflow-hidden flex flex-col">
+                    <div className="px-6 py-5 border-b border-[var(--glass-border)]">
+                        <h3 className="text-lg font-bold mb-2">Global Feature Importance</h3>
+                        <p className="text-sm text-text-muted m-0">Top features by mean absolute SHAP value across the evaluated dataset.</p>
+                    </div>
+                    <div className="h-[400px] p-6">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={global_importance} layout="vertical" margin={{ top: 5, right: 30, left: 100, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" opacity={0.3} horizontal={false} />
-                                <XAxis type="number" label={{ value: 'Mean |SHAP Value|', position: 'bottom', offset: -5 }} />
-                                <YAxis dataKey="feature" type="category" width={90} />
-                                <Tooltip formatter={(val) => val.toFixed(4)} />
-                                <Bar dataKey="mean_abs_shap" fill="var(--primary-color)" radius={[0, 4, 4, 0]} />
+                            <BarChart data={global_importance} layout="vertical" margin={{ top: 5, right: 30, left: 80, bottom: 5 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
+                                <XAxis type="number" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} />
+                                <YAxis dataKey="feature" type="category" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} width={80} />
+                                <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ backgroundColor: 'var(--surface-glass)', borderRadius: '12px', border: '1px solid var(--border-glass)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', backdropFilter: 'var(--blur-md)' }} formatter={(val) => val.toFixed(4)} />
+                                <Bar dataKey="mean_abs_shap" fill="url(#colorShapGlob)" radius={[0, 4, 4, 0]} />
+                                <defs>
+                                    <linearGradient id="colorShapGlob" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stopColor="var(--indigo)" stopOpacity={0.7}/>
+                                        <stop offset="100%" stopColor="var(--blue)" stopOpacity={1}/>
+                                    </linearGradient>
+                                </defs>
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
-                <div className="glass-card" style={{ flex: '1 1 500px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-md)' }}>
-                        <h3 style={{ margin: 0 }}>Local Explanation</h3>
+                {/* Local Explanation */}
+                <div className="glass rounded-[24px] overflow-hidden flex flex-col">
+                    <div className="px-6 py-5 border-b border-[var(--glass-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 className="text-lg font-bold mb-2">Local Explanation</h3>
+                            <p className="text-sm text-text-muted m-0">Feature contributions for the selected individual row.</p>
+                        </div>
                         <select
                             value={activeSampleIndex}
                             onChange={(e) => setActiveSampleIndex(Number(e.target.value))}
-                            style={{ padding: '6px', borderRadius: '4px', border: '1px solid var(--glass-border)' }}
+                            className="bg-[var(--hover-tonal)] border border-[var(--glass-border)] text-text rounded-lg px-3 py-2 focus:outline-none focus:border-[var(--indigo)] text-sm transition-colors"
                         >
                             {local_samples.map((s, idx) => (
-                                <option key={idx} value={idx}>Sample Row {s.row_index + 1}</option>
+                                <option key={idx} value={idx} className="bg-[var(--glass-bg-strong)]">Sample Row {s.row_index + 1}</option>
                             ))}
                         </select>
                     </div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: 'var(--spacing-lg)' }}>
-                        Feature contributions for the selected individual row.
-                    </p>
 
-                    <div className="table-responsive">
-                        <table className="glass-table">
-                            <thead>
+                    <div className="flex-1 overflow-y-auto max-h-[400px]">
+                        <table className="w-full text-left border-collapse min-w-[600px]">
+                            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
                                 <tr>
-                                    <th>Feature</th>
-                                    <th>Value</th>
-                                    <th>SHAP Contribution</th>
+                                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Feature</th>
+                                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Value</th>
+                                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">SHAP Contribution</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-[var(--glass-border)]">
                                 {activeSample.explanations.map((exp, idx) => {
                                     const isPos = exp.shap_contribution > 0;
                                     const isZero = exp.shap_contribution === 0;
                                     return (
-                                        <tr key={idx}>
-                                            <td>{exp.feature}</td>
-                                            <td>{exp.value !== null ? String(exp.value) : 'N/A'}</td>
-                                            <td style={{ color: isPos ? 'var(--success-color)' : (isZero ? 'inherit' : 'var(--danger-color)'), fontWeight: '500' }}>
-                                                {isPos ? '+' : ''}{exp.shap_contribution.toFixed(4)}
+                                        <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
+                                            <td className="px-6 py-[14px] font-medium">{exp.feature}</td>
+                                            <td className="px-6 py-[14px] text-text-muted font-mono text-sm">{exp.value !== null ? String(exp.value) : 'N/A'}</td>
+                                            <td className="px-6 py-[14px] text-right">
+                                                <span className={`font-mono font-bold text-sm ${isPos ? 'text-[var(--green)]' : (isZero ? 'text-text-muted' : 'text-[var(--red)]')}`}>
+                                                    {isPos ? '+' : ''}{exp.shap_contribution.toFixed(4)}
+                                                </span>
                                             </td>
                                         </tr>
                                     );
@@ -371,8 +442,8 @@ const SHAPAnalysis = () => {
                     </div>
                 </div>
 
-            </div>
-        </div>
+            </motion.div>
+        </motion.div>
       );
   }
 

@@ -2,6 +2,22 @@ import React, { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
+import { motion } from 'framer-motion';
+import { Wand2, ArrowRight, Database, AlertTriangle, ShieldCheck } from 'lucide-react';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  },
+  exit: { opacity: 0, transition: { duration: 0.2 } }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
+};
 
 const Preprocessing = () => {
   const { auditState, setAuditState } = useContext(AuditContext);
@@ -112,37 +128,59 @@ const Preprocessing = () => {
 
   if (!dataset) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>No Dataset Found</h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-lg)' }}>Please upload a dataset first.</p>
-        <Link to="/upload" className="btn btn-primary">Go to Upload</Link>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(88,86,214,0.3)] text-[var(--indigo)]">
+          <Wand2 size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">No Dataset Found</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted mb-6 max-w-[420px] mx-auto leading-relaxed">Please upload a dataset first.</motion.p>
+        <motion.div variants={itemVariants}>
+          <Link to="/upload" className="btn btn-primary">Go to Upload</Link>
+        </motion.div>
+      </motion.div>
     );
   }
 
   if (processedDataset) {
     return (
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-xl)' }}>
+      <div className="animate-slide-up">
+        <div className="page-header flex justify-between items-center">
           <div>
-            <h1 style={{ marginBottom: '4px' }}>Data Preprocessing</h1>
-            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Processed dataset created successfully.</p>
+            <h1 className="text-3xl font-bold tracking-tight mb-2 text-text">Data Preprocessing</h1>
+            <p className="text-text-text-muted">Processed dataset created successfully.</p>
           </div>
           <div>
-            <button onClick={() => navigate('/fairness-audit')} className="btn btn-primary">Continue to Fairness</button>
+            <button onClick={() => navigate('/fairness-audit')} className="btn btn-primary">
+              Continue to Fairness
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
           </div>
         </div>
         
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ color: 'var(--success-color)', marginBottom: 'var(--spacing-md)' }}>Success</h3>
-          <p><strong>Filename:</strong> {processedDataset.filename}</p>
-          <p><strong>Rows:</strong> {processedDataset.num_rows}</p>
-          <p><strong>Columns:</strong> {processedDataset.num_columns}</p>
-          <p><strong>Operations Applied:</strong> {processedDataset.operations_applied.length}</p>
-          <ul style={{ marginTop: '10px' }}>
+        <div className="glass p-6 animate-slide-up stagger-1" style={{ borderLeft: '4px solid var(--success)' }}>
+          <div className="flex items-center gap-4 mb-6">
+            <svg style={{ color: 'var(--success)' }} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <h3 style={{ margin: 0 }}>Preprocessing Complete</h3>
+          </div>
+          <div className="glass p-4 mb-6">
+            <p className="mb-2"><strong>Filename:</strong> <span className="text-text-text-muted">{processedDataset.filename}</span></p>
+            <p className="mb-2"><strong>Rows:</strong> <span className="text-text-text-muted">{processedDataset.num_rows.toLocaleString()}</span></p>
+            <p className="mb-2"><strong>Columns:</strong> <span className="text-text-text-muted">{processedDataset.num_columns}</span></p>
+            <p><strong>Operations Applied:</strong> <span className="badge badge-completed">{processedDataset.operations_applied.length}</span></p>
+          </div>
+          <h4 className="mb-4">Operations List:</h4>
+          <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--text-text-text-muted)' }}>
             {processedDataset.operations_applied.map((op, idx) => (
-              <li key={idx}>
-                {op.type} {op.column ? `on column '${op.column}'` : ''} {op.strategy ? `using strategy '${op.strategy}'` : ''}
+              <li key={idx} className="mb-2">
+                <strong style={{ color: 'var(--text-text)' }}>{op.type}</strong> 
+                {op.column ? <span> on column <strong style={{ color: 'var(--text-text)' }}>'{op.column}'</strong></span> : ''} 
+                {op.strategy ? <span> using strategy <strong style={{ color: 'var(--text-text)' }}>'{op.strategy}'</strong></span> : ''}
               </li>
             ))}
           </ul>
@@ -153,18 +191,27 @@ const Preprocessing = () => {
 
   if (loading) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>Analyzing Preprocessing Opportunities...</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Please wait while we review the dataset.</p>
+      <div className="glass p-6 text-center animate-slide-up" style={{ maxWidth: '600px', margin: 'var(--spacing-2xl) auto', padding: 'var(--spacing-2xl)' }}>
+        <svg className="animate-spin mb-6" style={{ margin: '0 auto', color: 'var(--accent)' }} width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 12h4l3-9 5 18 3-9h5"></path>
+        </svg>
+        <h2 className="mb-6">Analyzing Preprocessing Opportunities...</h2>
+        <p className="text-text-text-muted">Please wait while we review the dataset.</p>
+        <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
 
   if (error && !preprocessingAnalysis) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>Analysis Error</h2>
-        <div style={{ color: 'var(--danger-color)', backgroundColor: 'rgba(255,59,48,0.1)', padding: 'var(--spacing-md)', borderRadius: 'var(--border-radius-sm)', marginBottom: 'var(--spacing-lg)' }}>
+      <div className="glass p-6 text-center animate-slide-up" style={{ maxWidth: '600px', margin: 'var(--spacing-2xl) auto', padding: 'var(--spacing-2xl)' }}>
+        <svg style={{ margin: '0 auto 1.5rem', color: 'var(--danger)' }} width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <h2 className="mb-6">Analysis Error</h2>
+        <div style={{ color: 'var(--danger)', background: 'var(--danger-bg)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
           {error}
         </div>
         <button onClick={fetchAnalysis} className="btn btn-primary">Try Again</button>
@@ -186,61 +233,100 @@ const Preprocessing = () => {
   const catConsistency = issues.filter(i => i.type === 'categorical_consistency');
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-xl)' }}>
-        <div>
-          <h1 style={{ marginBottom: '4px' }}>Data Preprocessing</h1>
-          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Review and apply transparent preprocessing operations to prepare your dataset.</p>
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32">
+      {/* Header Block */}
+      <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+            <Wand2 size={24} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Data Preprocessing</h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Review and apply transparent preprocessing operations.</p>
+          </div>
         </div>
-        <div>
-          <button onClick={() => navigate('/fairness-audit')} className="btn btn-secondary" style={{ marginRight: '10px' }}>Skip</button>
+        <div className="flex gap-4 w-full sm:w-auto">
+          <button onClick={() => navigate('/fairness-audit')} className="btn btn-tonal flex-1 sm:flex-none">
+            Skip Preprocessing
+          </button>
         </div>
-      </div>
+      </motion.div>
       
       {/* Dataset Summary */}
-      <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-        <h3>Dataset Information</h3>
-        <p><strong>Filename:</strong> {dataset.filename}</p>
-        <p><strong>Rows:</strong> {dataset.num_rows}</p>
-        <p><strong>Columns:</strong> {dataset.num_columns}</p>
-      </div>
+      {/* Dataset Summary Grid */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
+          <div className="w-14 h-14 rounded-2xl bg-[rgba(94,92,230,0.15)] text-[var(--indigo)] flex items-center justify-center shrink-0">
+            <Database size={28} />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Dataset</span>
+            <span className="text-xl font-bold text-text tracking-tight truncate max-w-[300px]">{dataset.filename}</span>
+          </div>
+        </div>
+        
+        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
+          <div className="w-14 h-14 rounded-2xl bg-[rgba(10,132,255,0.15)] text-[var(--blue)] flex items-center justify-center shrink-0">
+            <ShieldCheck size={28} />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Size</span>
+            <span className="text-3xl font-bold text-text tracking-tight">
+              {dataset.num_rows.toLocaleString()} <span className="text-sm font-medium text-text-muted mr-2">rows</span> 
+              &times; {dataset.num_columns} <span className="text-sm font-medium text-text-muted ml-2">cols</span>
+            </span>
+          </div>
+        </div>
+      </motion.div>
 
       {error && (
-        <div style={{ color: 'var(--danger-color)', backgroundColor: 'rgba(255,59,48,0.1)', padding: 'var(--spacing-md)', borderRadius: 'var(--border-radius-sm)', marginBottom: 'var(--spacing-lg)' }}>
+        <div style={{ color: 'var(--danger)', background: 'var(--danger-bg)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
           {error}
         </div>
       )}
 
       {/* Issues list */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)', marginBottom: 'var(--spacing-xl)' }}>
+      <div className="flex-col gap-8 mb-12 animate-slide-up stagger-2">
         
         {missingValues.length > 0 && (
-          <div className="glass-card">
-            <h3>Missing Values</h3>
+          <div className="glass p-6">
+            <h3 className="mb-6 flex items-center gap-4">
+              <svg style={{ color: 'var(--warning)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              Missing Values
+            </h3>
             {missingValues.map((iss, idx) => {
               const key = `missing_values_${iss.column}`;
               const selectedStrat = selectedOperations[key]?.strategy || null;
               return (
-                <div key={idx} style={{ padding: '10px 0', borderBottom: '1px solid var(--glass-border)' }}>
-                  <p><strong>Column:</strong> {iss.column} ({iss.missing_count} missing, {iss.missing_percentage.toFixed(1)}%)</p>
-                  <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
+                <div key={idx} className="glass p-4 mb-4">
+                  <p className="mb-4">
+                    <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> 
+                    <span className="text-text-text-muted ml-xs">({iss.missing_count} missing, {iss.missing_percentage.toFixed(1)}%)</span>
+                  </p>
+                  <div className="flex gap-6 flex-wrap">
                     {iss.recommended_strategies.map(strat => (
-                      <label key={strat} style={{ cursor: 'pointer' }}>
+                      <label key={strat} className="flex items-center gap-2" style={{ cursor: 'pointer', padding: '8px 12px', background: selectedStrat === strat ? 'var(--primary-light)' : 'var(--tile-bg)', borderRadius: 'var(--radius-sm)', border: selectedStrat === strat ? '1px solid var(--accent)' : '1px solid transparent', transition: 'all var(--transition-fast)' }}>
                         <input 
                           type="radio" 
                           name={`missing_${iss.column}`} 
                           checked={selectedStrat === strat}
                           onChange={() => handleOperationChange(iss.column, 'missing_values', strat)}
-                        /> {strat.charAt(0).toUpperCase() + strat.slice(1)}
+                          style={{ margin: 0 }}
+                        /> 
+                        <span style={{ color: selectedStrat === strat ? 'var(--accent)' : 'var(--text-text)', fontWeight: selectedStrat === strat ? '600' : '500' }}>
+                          {strat.charAt(0).toUpperCase() + strat.slice(1).replace('_', ' ')}
+                        </span>
                       </label>
                     ))}
-                    <label style={{ cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                    <label className="flex items-center gap-2" style={{ cursor: 'pointer', padding: '8px 12px', background: !selectedStrat ? 'var(--hover-tonal)' : 'var(--tile-bg)', borderRadius: 'var(--radius-sm)', border: '1px solid transparent', transition: 'all var(--transition-fast)' }}>
                       <input 
                         type="radio" 
                         name={`missing_${iss.column}`} 
                         checked={!selectedStrat}
                         onChange={() => handleOperationChange(iss.column, 'missing_values', false)}
-                      /> Do nothing
+                        style={{ margin: 0 }}
+                      /> 
+                      <span className="text-text-text-muted">Do nothing</span>
                     </label>
                   </div>
                 </div>
@@ -250,157 +336,212 @@ const Preprocessing = () => {
         )}
 
         {duplicates && (
-          <div className="glass-card">
-            <h3>Duplicate Rows</h3>
-            <p>Found {duplicates.duplicate_count} duplicate rows ({duplicates.duplicate_percentage.toFixed(1)}%).</p>
-            <label style={{ cursor: 'pointer', marginTop: '10px', display: 'block' }}>
-              <input 
-                type="checkbox" 
-                checked={!!selectedOperations['remove_duplicates']}
-                onChange={(e) => handleOperationChange(null, 'remove_duplicates', e.target.checked)}
-              /> Remove duplicate rows
-            </label>
+          <div className="glass p-6">
+            <h3 className="mb-6 flex items-center gap-4">
+              <svg style={{ color: 'var(--warning)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Duplicate Rows
+            </h3>
+            <div className="glass p-4 flex justify-between items-center">
+              <p className="text-text-text-muted m-0">Found <strong style={{ color: 'var(--text-text)' }}>{duplicates.duplicate_count}</strong> duplicate rows ({duplicates.duplicate_percentage.toFixed(1)}%).</p>
+              <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={!!selectedOperations['remove_duplicates']}
+                  onChange={(e) => handleOperationChange(null, 'remove_duplicates', e.target.checked)}
+                  style={{ width: '16px', height: '16px' }}
+                /> 
+                <span style={{ fontWeight: '500' }}>Remove duplicates</span>
+              </label>
+            </div>
           </div>
         )}
 
         {whitespace.length > 0 && (
-          <div className="glass-card">
-            <h3>Whitespace Issues</h3>
-            {whitespace.map((iss, idx) => (
-              <div key={idx} style={{ padding: '10px 0' }}>
-                <p>Column <strong>{iss.column}</strong> has {iss.affected_count} rows with leading/trailing whitespace.</p>
-                <label style={{ cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
-                    checked={!!selectedOperations[`trim_whitespace_${iss.column}`]}
-                    onChange={(e) => handleOperationChange(iss.column, 'trim_whitespace', e.target.checked)}
-                  /> Trim whitespace
-                </label>
-              </div>
-            ))}
+          <div className="glass p-6">
+            <h3 className="mb-6 flex items-center gap-4">
+              <svg style={{ color: 'var(--accent)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a2 2 0 0 1 2 2v14"></path><path d="M2 19h20"></path><path d="M6 5v14"></path><path d="M10 5v14"></path><path d="M14 5v14"></path><path d="M18 5v14"></path></svg>
+              Whitespace Issues
+            </h3>
+            <div className="flex-col gap-4">
+              {whitespace.map((iss, idx) => (
+                <div key={idx} className="glass p-4 flex justify-between items-center">
+                  <p className="text-text-text-muted m-0">
+                    Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has {iss.affected_count} rows with leading/trailing whitespace.
+                  </p>
+                  <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
+                    <input 
+                      type="checkbox" 
+                      checked={!!selectedOperations[`trim_whitespace_${iss.column}`]}
+                      onChange={(e) => handleOperationChange(iss.column, 'trim_whitespace', e.target.checked)}
+                      style={{ width: '16px', height: '16px' }}
+                    /> 
+                    <span style={{ fontWeight: '500' }}>Trim whitespace</span>
+                  </label>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
         {constantCols.length > 0 && (
-          <div className="glass-card">
-            <h3>Constant Columns</h3>
-            {constantCols.map((iss, idx) => (
-              <div key={idx} style={{ padding: '10px 0' }}>
-                <p>Column <strong>{iss.column}</strong> has only one unique value: '{iss.unique_value}'.</p>
-                <label style={{ cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
-                    checked={!!selectedOperations[`remove_constant_column_${iss.column}`]}
-                    onChange={(e) => handleOperationChange(iss.column, 'remove_constant_column', e.target.checked)}
-                  /> Remove constant column
-                </label>
-              </div>
-            ))}
+          <div className="glass p-6">
+            <h3 className="mb-6 flex items-center gap-4">
+              <svg style={{ color: 'var(--danger)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+              Constant Columns
+            </h3>
+            <div className="flex-col gap-4">
+              {constantCols.map((iss, idx) => (
+                <div key={idx} className="glass p-4 flex justify-between items-center">
+                  <p className="text-text-text-muted m-0">
+                    Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has only one unique value: '{iss.unique_value}'.
+                  </p>
+                  <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
+                    <input 
+                      type="checkbox" 
+                      checked={!!selectedOperations[`remove_constant_column_${iss.column}`]}
+                      onChange={(e) => handleOperationChange(iss.column, 'remove_constant_column', e.target.checked)}
+                      style={{ width: '16px', height: '16px' }}
+                    /> 
+                    <span style={{ fontWeight: '500', color: 'var(--danger)' }}>Remove column</span>
+                  </label>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
         {identifierCols.length > 0 && (
-          <div className="glass-card">
-            <h3>Identifier Columns</h3>
-            {identifierCols.map((iss, idx) => (
-              <div key={idx} style={{ padding: '10px 0' }}>
-                <p>Column <strong>{iss.column}</strong> appears to be an identifier ({iss.uniqueness_percentage.toFixed(1)}% unique).</p>
-                <label style={{ cursor: 'pointer' }}>
-                  <input 
-                    type="checkbox" 
-                    checked={!!selectedOperations[`exclude_from_model_features_${iss.column}`]}
-                    onChange={(e) => handleOperationChange(iss.column, 'exclude_from_model_features', e.target.checked)}
-                  /> Exclude from model features
-                </label>
-              </div>
-            ))}
+          <div className="glass p-6">
+            <h3 className="mb-6 flex items-center gap-4">
+              <svg style={{ color: 'var(--warning)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              Identifier Columns
+            </h3>
+            <div className="flex-col gap-4">
+              {identifierCols.map((iss, idx) => (
+                <div key={idx} className="glass p-4 flex justify-between items-center">
+                  <p className="text-text-text-muted m-0">
+                    Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> appears to be an identifier ({iss.uniqueness_percentage.toFixed(1)}% unique).
+                  </p>
+                  <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
+                    <input 
+                      type="checkbox" 
+                      checked={!!selectedOperations[`exclude_from_model_features_${iss.column}`]}
+                      onChange={(e) => handleOperationChange(iss.column, 'exclude_from_model_features', e.target.checked)}
+                      style={{ width: '16px', height: '16px' }}
+                    /> 
+                    <span style={{ fontWeight: '500' }}>Exclude from features</span>
+                  </label>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {outliers.length > 0 && (
-          <div className="glass-card">
-            <h3>Numerical Outliers</h3>
-            {outliers.map((iss, idx) => (
-              <div key={idx} style={{ padding: '10px 0' }}>
-                <p>Column <strong>{iss.column}</strong> has {iss.potential_outlier_count} potential outliers.</p>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Review recommended — outliers are not automatically removed.</p>
-              </div>
-            ))}
+        {(outliers.length > 0 || catConsistency.length > 0) && (
+          <div className="glass p-6">
+            <h3 className="mb-6 flex items-center gap-4">
+              <svg style={{ color: 'var(--secondary)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              For Your Review (Manual Action Recommended)
+            </h3>
+            <div className="flex-col gap-4">
+              {outliers.map((iss, idx) => (
+                <div key={`outlier-${idx}`} className="glass p-4">
+                  <p className="m-0"><span className="badge badge-neutral mr-sm">Outliers</span> Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has {iss.potential_outlier_count} potential outliers.</p>
+                </div>
+              ))}
+              {catConsistency.map((iss, idx) => (
+                <div key={`cat-${idx}`} className="glass p-4">
+                  <p className="m-0"><span className="badge badge-neutral mr-sm">Consistency</span> Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has inconsistent capitalization: <span className="text-text-text-muted">{iss.detected_values.join(', ')}</span></p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
-        
-        {catConsistency.length > 0 && (
-          <div className="glass-card">
-            <h3>Categorical Consistency</h3>
-            {catConsistency.map((iss, idx) => (
-              <div key={idx} style={{ padding: '10px 0' }}>
-                <p>Column <strong>{iss.column}</strong> has inconsistent capitalization. Detected values: {iss.detected_values.join(', ')}.</p>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Review recommended — categories are not automatically merged.</p>
-              </div>
-            ))}
-          </div>
-        )}
-
       </div>
 
-      <div style={{ display: 'flex', gap: 'var(--spacing-md)', marginBottom: 'var(--spacing-xl)' }}>
-        <button onClick={generatePreview} className="btn btn-secondary" disabled={previewLoading}>
-          {previewLoading ? 'Generating Preview...' : 'Preview Changes'}
-        </button>
-        <button onClick={applyPreprocessing} className="btn btn-primary" disabled={applyLoading || Object.keys(selectedOperations).length === 0}>
-          {applyLoading ? 'Applying...' : 'Apply Preprocessing'}
-        </button>
-      </div>
+      {/* Sticky Action Bar */}
+      <motion.div variants={itemVariants} className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-[800px] z-50 px-4">
+        <div className="glass-strong p-4 flex gap-6 items-center justify-between rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.2)] border border-[var(--glass-border)] backdrop-blur-xl">
+          <span className="text-text font-semibold ml-4">
+            <span className="text-[var(--accent)]">{Object.keys(selectedOperations).length}</span> operations selected
+          </span>
+          <div className="flex gap-4">
+            <button onClick={generatePreview} className="btn btn-tonal" disabled={previewLoading || Object.keys(selectedOperations).length === 0}>
+              {previewLoading ? 'Generating Preview...' : 'Preview Changes'}
+            </button>
+            <button onClick={applyPreprocessing} className="btn btn-primary" disabled={applyLoading || Object.keys(selectedOperations).length === 0}>
+              {applyLoading ? 'Applying...' : 'Apply Preprocessing'}
+              {!applyLoading && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+      </motion.div>
       
       {/* Preview Section */}
       {previewData && (
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)', border: '2px solid var(--primary-color)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Preview Changes</h3>
-          <p style={{ color: 'var(--warning-color)', marginBottom: 'var(--spacing-md)', fontWeight: 'bold' }}>Preview only — no changes have been saved.</p>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--spacing-lg)' }}>
-            <div>
-              <h4>Before</h4>
-              <p><strong>Rows:</strong> {previewData.rows_before}</p>
-              <p><strong>Duplicates:</strong> {previewData.duplicates_before}</p>
-              <p><strong>Columns:</strong> {previewData.columns_before.length}</p>
-            </div>
-            <div>
-              <h4>After</h4>
-              <p><strong>Rows:</strong> {previewData.rows_after}</p>
-              <p><strong>Duplicates:</strong> {previewData.duplicates_after}</p>
-              <p><strong>Columns:</strong> {previewData.columns_after.length}</p>
-            </div>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden border border-[var(--indigo)] shadow-[0_0_20px_rgba(88,86,214,0.15)]">
+          <div className="px-6 py-5 border-b border-[var(--glass-border)] flex justify-between items-center bg-[rgba(88,86,214,0.05)]">
+            <h3 className="text-lg font-bold text-[var(--indigo)]">Preview Changes</h3>
+            <span className="text-[var(--orange)] text-sm font-semibold flex items-center gap-2"><AlertTriangle size={16}/> Preview only — no changes have been saved yet.</span>
           </div>
           
-          <h4 style={{ marginTop: 'var(--spacing-lg)' }}>Missing Values</h4>
-          <table className="glass-table">
-            <thead>
-              <tr>
-                <th>Column</th>
-                <th>Before</th>
-                <th>After</th>
-              </tr>
-            </thead>
-            <tbody>
-              {previewData.columns_before.map(col => {
-                const b = previewData.missing_before[col];
-                const a = previewData.missing_after[col];
-                if (b === 0 && (a === 0 || a === undefined)) return null;
-                return (
-                  <tr key={col}>
-                    <td>{col}</td>
-                    <td>{b}</td>
-                    <td>{a !== undefined ? a : 'N/A (removed)'}</td>
+          <div className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <div className="glass-strong p-5 rounded-xl border border-[var(--glass-border)]">
+                <h4 className="mb-4 text-text-muted uppercase text-xs font-bold tracking-wider">Before</h4>
+                <div className="flex flex-col gap-2 text-sm">
+                  <div className="flex justify-between"><span className="text-text-muted">Rows:</span> <span className="font-semibold">{previewData.rows_before.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-text-muted">Duplicates:</span> <span className="font-semibold">{previewData.duplicates_before.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-text-muted">Columns:</span> <span className="font-semibold">{previewData.columns_before.length}</span></div>
+                </div>
+              </div>
+              <div className="glass-strong p-5 rounded-xl border border-[var(--indigo)] bg-[rgba(88,86,214,0.05)]">
+                <h4 className="mb-4 text-[var(--indigo)] uppercase text-xs font-bold tracking-wider">After</h4>
+                <div className="flex flex-col gap-2 text-sm">
+                  <div className="flex justify-between"><span className="text-text-muted">Rows:</span> <span className="font-semibold text-text">{previewData.rows_after.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-text-muted">Duplicates:</span> <span className="font-semibold text-text">{previewData.duplicates_after.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-text-muted">Columns:</span> <span className="font-semibold text-text">{previewData.columns_after.length}</span></div>
+                </div>
+              </div>
+            </div>
+            
+            <h4 className="mb-4 font-bold">Missing Values Comparison</h4>
+            <div className="max-h-[300px] overflow-y-auto rounded-xl border border-[var(--glass-border)]">
+              <table className="w-full text-left border-collapse min-w-[600px]">
+                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 shadow-sm">
+                  <tr>
+                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
+                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Before</th>
+                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">After</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--glass-border)]">
+                  {previewData.columns_before.map(col => {
+                    const b = previewData.missing_before[col];
+                    const a = previewData.missing_after[col];
+                    if (b === 0 && (a === 0 || a === undefined)) return null;
+                    return (
+                      <tr key={col} className="hover:bg-[var(--hover-tonal)] transition-colors">
+                        <td className="px-6 py-[14px] font-medium">{col}</td>
+                        <td className={`px-6 py-[14px] text-right font-mono text-sm ${b > 0 ? 'text-[var(--orange)]' : 'text-text'}`}>{b}</td>
+                        <td className={`px-6 py-[14px] text-right font-mono text-sm font-semibold ${a === 0 ? 'text-[var(--green)]' : a === undefined ? 'text-text-muted opacity-50' : 'text-text'}`}>
+                          {a !== undefined ? a : 'N/A (removed)'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </motion.div>
       )}
 
-    </div>
+    </motion.div>
   );
 };
 

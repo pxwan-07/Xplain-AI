@@ -1,6 +1,22 @@
 import React, { useContext, useState } from 'react';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
+import { motion, AnimatePresence } from 'framer-motion';
+import { FileText, FolderOpen, CheckCircle2, XCircle, Download, RefreshCw, AlertCircle } from 'lucide-react';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  },
+  exit: { opacity: 0, transition: { duration: 0.2 } }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
+};
 
 const Report = () => {
   const { auditState, setReport } = useContext(AuditContext);
@@ -63,88 +79,128 @@ const Report = () => {
 
   if (!hasAnyResults) {
     return (
-      <div className="bg-gray-800 p-8 rounded-lg shadow-lg border border-gray-700 text-center">
-        <div className="text-gray-500 mb-4">
-          <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-        </div>
-        <h2 className="text-2xl font-bold text-white mb-2">No Audit Data Available</h2>
-        <p className="text-gray-400 max-w-md mx-auto">
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--text-muted)]">
+          <FolderOpen size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-2xl font-bold mb-4">No Audit Data Available</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted mb-8 max-w-[400px]">
           You need to complete at least one phase of the audit (e.g., Data Health, Fairness) before generating a report.
-        </p>
-      </div>
+        </motion.p>
+      </motion.div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="bg-gray-800 p-6 rounded shadow border border-gray-700">
-        <h1 className="text-2xl font-bold text-white mb-2">Audit Report Generation</h1>
-        <p className="text-gray-400">
-          Generate a comprehensive PDF report summarizing all available audit evidence, insights, and recommendations.
-        </p>
-      </div>
-
-      <div className="bg-gray-800 p-6 rounded shadow border border-gray-700">
-        <h2 className="text-xl font-bold text-white mb-4">Available Sections</h2>
-        <ul className="list-disc pl-5 text-gray-300 space-y-2 mb-6">
-          <li>Dataset Overview <span className="text-green-400 text-sm ml-2">✓ Ready</span></li>
-          <li>Data Quality <span className={auditState.quality ? "text-green-400 text-sm ml-2" : "text-gray-500 text-sm ml-2"}>{auditState.quality ? "✓ Ready" : "Missing"}</span></li>
-          <li>Fairness Analysis <span className={auditState.fairnessResults ? "text-green-400 text-sm ml-2" : "text-gray-500 text-sm ml-2"}>{auditState.fairnessResults ? "✓ Ready" : "Missing"}</span></li>
-          <li>Model Performance <span className={auditState.modelResults ? "text-green-400 text-sm ml-2" : "text-gray-500 text-sm ml-2"}>{auditState.modelResults ? "✓ Ready" : "Missing"}</span></li>
-          <li>Explainability (SHAP & LIME) <span className={auditState.shapResults || auditState.limeResults ? "text-green-400 text-sm ml-2" : "text-gray-500 text-sm ml-2"}>{auditState.shapResults || auditState.limeResults ? "✓ Ready" : "Missing"}</span></li>
-          <li>Insights & Recommendations <span className={auditState.insights ? "text-green-400 text-sm ml-2" : "text-gray-500 text-sm ml-2"}>{auditState.insights ? "✓ Ready" : "Missing"}</span></li>
-        </ul>
-
-        {error && (
-          <div className="mb-4 p-4 bg-red-900/50 border border-red-500 rounded text-red-200">
-            {error}
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32 max-w-[800px] mx-auto">
+      <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+            <FileText size={24} />
           </div>
-        )}
-
-        {!reportData ? (
-          <button
-            onClick={handleGenerateReport}
-            disabled={loading}
-            className={`px-6 py-2 rounded font-bold text-white ${
-              loading
-                ? 'bg-gray-600 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700'
-            }`}
-          >
-            {loading ? 'Generating Report...' : 'Generate PDF Report'}
-          </button>
-        ) : (
-          <div className="p-6 bg-green-900/20 border border-green-800 rounded flex flex-col items-center">
-            <svg className="w-16 h-16 text-green-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <h3 className="text-xl font-bold text-green-400 mb-2">Report Generated Successfully</h3>
-            <p className="text-gray-300 mb-6 text-center">
-              Your audit report is ready. Click the button below to download the PDF.
-            </p>
-            <div className="flex gap-4">
-              <button
-                onClick={handleDownload}
-                className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded flex items-center gap-2"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                Download PDF
-              </button>
-              <button
-                onClick={() => setReportData(null)}
-                className="px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded"
-              >
-                Regenerate
-              </button>
-            </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Audit Report Generation</h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Generate a comprehensive PDF report summarizing all available audit evidence, insights, and recommendations.</p>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </motion.div>
+
+      <motion.div variants={itemVariants} className="glass rounded-[24px] overflow-hidden p-8 flex flex-col gap-6">
+        <h2 className="text-xl font-bold">Available Sections</h2>
+        
+        <div className="flex flex-col gap-3 mb-8">
+          <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
+            <span className="font-semibold text-text">Dataset Overview</span>
+            <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]">
+              <CheckCircle2 size={16} /> Ready
+            </span>
+          </div>
+          <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
+            <span className="font-semibold text-text">Data Quality</span>
+            {auditState.quality ? (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--orange)]"><XCircle size={16} /> Missing</span>
+            )}
+          </div>
+          <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
+            <span className="font-semibold text-text">Fairness Analysis</span>
+            {auditState.fairnessResults ? (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--orange)]"><XCircle size={16} /> Missing</span>
+            )}
+          </div>
+          <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
+            <span className="font-semibold text-text">Model Performance</span>
+            {auditState.modelResults ? (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--orange)]"><XCircle size={16} /> Missing</span>
+            )}
+          </div>
+          <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
+            <span className="font-semibold text-text">Explainability (SHAP & LIME)</span>
+            {auditState.shapResults || auditState.limeResults ? (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--orange)]"><XCircle size={16} /> Missing</span>
+            )}
+          </div>
+          <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
+            <span className="font-semibold text-text">Insights & Recommendations</span>
+            {auditState.insights ? (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--orange)]"><XCircle size={16} /> Missing</span>
+            )}
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {error && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
+              <AlertCircle size={20} />
+              {error}
+            </motion.div>
+          )}
+          {!reportData ? (
+            <motion.div key="generate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex justify-center mt-4">
+              <button
+                onClick={handleGenerateReport}
+                disabled={loading}
+                className="btn btn-primary h-[56px] px-8 text-lg shadow-[0_8px_32px_rgba(88,86,214,0.4)] w-full sm:w-auto"
+              >
+                {loading ? (
+                  <>
+                  <svg className="animate-spin mr-3 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                  Generating Report...
+                  </>
+                ) : (
+                  <><FileText size={20} className="mr-2" /> Generate PDF Report</>
+                )}
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-strong p-8 rounded-2xl border border-[rgba(48,209,88,0.3)] bg-[rgba(48,209,88,0.05)] text-center flex flex-col items-center">
+              <CheckCircle2 size={64} className="text-[var(--green)] mb-6 drop-shadow-md" />
+              <h3 className="text-2xl font-bold text-[var(--green)] mb-2">Report Generated Successfully</h3>
+              <p className="text-text-muted mb-8 max-w-[400px]">
+                Your audit report is ready. Click the button below to download the PDF.
+              </p>
+              <div className="flex flex-col sm:flex-row justify-center gap-4 w-full sm:w-auto">
+                <button onClick={handleDownload} className="btn btn-primary h-[48px] px-8 text-base shadow-lg w-full sm:w-auto">
+                  <Download size={18} className="mr-2" /> Download PDF
+                </button>
+                <button onClick={() => setReportData(null)} className="btn btn-tonal h-[48px] px-8 text-base w-full sm:w-auto">
+                  <RefreshCw size={18} className="mr-2" /> Regenerate
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
   );
 };
 

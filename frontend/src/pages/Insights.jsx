@@ -1,6 +1,22 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
+import { motion, AnimatePresence } from 'framer-motion';
+import { FileText, Lightbulb, AlertCircle, AlertTriangle, Info, ListFilter, ShieldAlert, Sparkles, FolderOpen } from 'lucide-react';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  },
+  exit: { opacity: 0, transition: { duration: 0.2 } }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
+};
 
 const Insights = () => {
   const { auditState } = useContext(AuditContext);
@@ -50,36 +66,34 @@ const Insights = () => {
 
   if (!insightsData && !loading && !error) {
     return (
-      <div className="bg-gray-800 p-8 rounded-lg shadow-lg border border-gray-700 text-center">
-        <div className="text-gray-500 mb-4">
-          <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <h2 className="text-2xl font-bold text-white mb-2">No audit evidence is available yet.</h2>
-        <p className="text-gray-400 max-w-md mx-auto">
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--text-muted)]">
+          <FolderOpen size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-2xl font-bold mb-4">No audit evidence is available yet</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted mb-8 max-w-[400px]">
           Complete dataset analysis, fairness evaluation, model evaluation, or explainability analysis to generate insights.
           The Insights Engine requires evidence from other phases to provide interpretations.
-        </p>
-      </div>
+        </motion.p>
+      </motion.div>
     );
   }
 
-  const getSeverityColor = (severity) => {
+  const getSeverityStyle = (severity) => {
     switch(severity) {
-      case 'high': return 'bg-red-900/50 text-red-400 border-red-800';
-      case 'review': return 'bg-yellow-900/50 text-yellow-400 border-yellow-800';
-      case 'info': return 'bg-blue-900/50 text-blue-400 border-blue-800';
-      default: return 'bg-gray-800 text-gray-400 border-gray-700';
+      case 'high': return { background: 'var(--danger-bg)', color: 'var(--danger)', borderBottom: '1px solid rgba(239, 68, 68, 0.2)' };
+      case 'review': return { background: 'rgba(234, 179, 8, 0.1)', color: 'var(--warning)', borderBottom: '1px solid rgba(234, 179, 8, 0.2)' };
+      case 'info': return { background: 'var(--info-bg)', color: 'var(--info)', borderBottom: '1px solid rgba(59, 130, 246, 0.2)' };
+      default: return { background: 'var(--glass p-4)', color: 'var(--text-text-text-muted)', borderBottom: '1px solid var(--border-glass)' };
     }
   };
 
   const getSeverityIcon = (severity) => {
     switch(severity) {
-      case 'high': return '🔴';
-      case 'review': return '⚠️';
-      case 'info': return 'ℹ️';
-      default: return '•';
+      case 'high': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>;
+      case 'review': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>;
+      case 'info': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
+      default: return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle></svg>;
     }
   };
 
@@ -92,140 +106,179 @@ const Insights = () => {
   });
 
   return (
-    <div className="space-y-6">
-
-      {/* Header and Educational Note */}
-      <div className="bg-gray-800 p-6 rounded shadow border border-gray-700">
-        <h1 className="text-2xl font-bold text-white mb-2">Audit Insights Engine</h1>
-        <div className="bg-blue-900/20 border border-blue-800 rounded p-4 text-blue-200 text-sm mt-4">
-          <h4 className="font-bold text-blue-300 mb-1">Educational Note</h4>
-          <p>
-            Insights summarize evidence produced by the audit modules. They are decision-support findings, not proof of causation or a substitute for human review.
-            Explain AI does not automatically modify models or data.
-          </p>
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32 max-w-[1000px] mx-auto">
+      
+      {/* Header Block */}
+      <motion.div variants={itemVariants} className="glass p-8 md:p-10 flex flex-col gap-6">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+            <Sparkles size={24} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Audit Insights Engine</h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Automated synthesis of evidence produced by audit modules.</p>
+          </div>
         </div>
-      </div>
+        <div className="glass-strong p-4 rounded-xl border border-[rgba(50,173,230,0.3)] bg-[rgba(50,173,230,0.05)] flex gap-3 items-start w-fit">
+          <Info size={20} className="text-[var(--teal)] shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-[var(--teal)] mb-1 font-bold text-sm">Educational Note</h4>
+            <p className="text-text-muted text-xs leading-relaxed m-0">
+              Insights are decision-support findings, not proof of causation or a substitute for human review. Xplain does not automatically modify models or data.
+            </p>
+          </div>
+        </div>
+      </motion.div>
 
+      <AnimatePresence>
       {loading && (
-        <div className="text-center p-12 bg-gray-800 rounded border border-gray-700">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-          <p className="text-gray-400">Synthesizing audit evidence...</p>
-        </div>
+        <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+          <div className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--accent)]">
+            <svg className="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="2" x2="12" y2="6"></line>
+              <line x1="12" y1="18" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+              <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="6" y2="12"></line>
+              <line x1="18" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+              <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+            </svg>
+          </div>
+          <h2 className="text-xl font-bold mb-2">Synthesizing Evidence...</h2>
+          <p className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Generating AI insights from audit data.</p>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {error && (
-        <div className="p-4 bg-red-900/50 border border-red-500 rounded text-red-200">
+        <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
+          <AlertCircle size={20} />
           {error}
-        </div>
+        </motion.div>
       )}
 
       {insightsData && !loading && !error && (
         <>
           {/* Summary Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-gray-800 p-4 rounded shadow border border-gray-700 flex flex-col items-center justify-center">
-              <span className="text-3xl font-bold text-white">{insightsData.counts.total}</span>
-              <span className="text-sm text-gray-400 mt-1">Total Findings</span>
+          <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="glass p-6 flex flex-col items-center justify-center text-center rounded-[20px]">
+              <span className="text-4xl font-bold text-text leading-none">{insightsData.counts.total}</span>
+              <span className="text-text-muted text-[11px] font-bold uppercase tracking-wider mt-3">Total Findings</span>
             </div>
-            <div className="bg-gray-800 p-4 rounded shadow border border-red-900/50 flex flex-col items-center justify-center">
-              <span className="text-3xl font-bold text-red-400">{insightsData.counts.high}</span>
-              <span className="text-sm text-gray-400 mt-1">High Priority</span>
+            <div className="glass p-6 flex flex-col items-center justify-center text-center rounded-[20px] bg-[rgba(255,69,58,0.05)] border border-[rgba(255,69,58,0.2)]">
+              <span className="text-4xl font-bold text-[var(--red)] leading-none">{insightsData.counts.high}</span>
+              <span className="text-text-muted text-[11px] font-bold uppercase tracking-wider mt-3">High Priority</span>
             </div>
-            <div className="bg-gray-800 p-4 rounded shadow border border-yellow-900/50 flex flex-col items-center justify-center">
-              <span className="text-3xl font-bold text-yellow-400">{insightsData.counts.review}</span>
-              <span className="text-sm text-gray-400 mt-1">Review Required</span>
+            <div className="glass p-6 flex flex-col items-center justify-center text-center rounded-[20px] bg-[rgba(255,159,10,0.05)] border border-[rgba(255,159,10,0.2)]">
+              <span className="text-4xl font-bold text-[var(--orange)] leading-none">{insightsData.counts.review}</span>
+              <span className="text-text-muted text-[11px] font-bold uppercase tracking-wider mt-3">Review Required</span>
             </div>
-            <div className="bg-gray-800 p-4 rounded shadow border border-blue-900/50 flex flex-col items-center justify-center">
-              <span className="text-3xl font-bold text-blue-400">{insightsData.counts.info}</span>
-              <span className="text-sm text-gray-400 mt-1">Informational</span>
+            <div className="glass p-6 flex flex-col items-center justify-center text-center rounded-[20px] bg-[rgba(10,132,255,0.05)] border border-[rgba(10,132,255,0.2)]">
+              <span className="text-4xl font-bold text-[var(--blue)] leading-none">{insightsData.counts.info}</span>
+              <span className="text-text-muted text-[11px] font-bold uppercase tracking-wider mt-3">Informational</span>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-gray-800 p-4 rounded shadow border border-gray-700 flex flex-wrap gap-2 text-sm text-gray-400">
-            <strong>Evidence Sources Available:</strong>
-            {insightsData.sources_available.length === 0 ? "None" : insightsData.sources_available.join(', ')}
-          </div>
+          <motion.div variants={itemVariants} className="glass py-4 px-6 rounded-[16px] text-text-muted flex flex-wrap items-center gap-3">
+            <FileText size={18} className="text-text" />
+            <strong className="text-text">Evidence Sources Available:</strong>
+            <span className="font-mono text-sm">{insightsData.sources_available.length === 0 ? "None" : insightsData.sources_available.join(', ')}</span>
+          </motion.div>
 
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-4 bg-gray-800 p-4 rounded shadow border border-gray-700">
-            <div className="flex-1">
-              <label className="block text-gray-400 text-xs uppercase font-bold mb-2">Category Filter</label>
+          <motion.div variants={itemVariants} className="glass rounded-[24px] p-6 flex flex-col sm:flex-row gap-6">
+            <div className="flex-1 flex flex-col gap-2">
+              <label className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-2">
+                <ListFilter size={14} className="text-[var(--indigo)]" /> Category Filter
+              </label>
               <select
-                className="w-full bg-gray-900 text-white border border-gray-700 rounded p-2 focus:outline-none focus:border-blue-500"
+                className="bg-[var(--hover-tonal)] border border-[var(--glass-border)] text-text rounded-xl px-4 py-3 focus:outline-none focus:border-[var(--indigo)] transition-colors w-full appearance-none"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
               >
-                <option value="All">All Categories</option>
-                <option value="Data Quality">Data Quality</option>
-                <option value="Fairness">Fairness</option>
-                <option value="Performance">Performance</option>
-                <option value="Explainability">Explainability</option>
+                <option value="All" className="bg-[var(--glass-bg-strong)] text-text">All Categories</option>
+                <option value="Data Quality" className="bg-[var(--glass-bg-strong)] text-text">Data Quality</option>
+                <option value="Fairness" className="bg-[var(--glass-bg-strong)] text-text">Fairness</option>
+                <option value="Performance" className="bg-[var(--glass-bg-strong)] text-text">Performance</option>
+                <option value="Explainability" className="bg-[var(--glass-bg-strong)] text-text">Explainability</option>
               </select>
             </div>
-            <div className="flex-1">
-              <label className="block text-gray-400 text-xs uppercase font-bold mb-2">Severity Filter</label>
+            <div className="flex-1 flex flex-col gap-2">
+              <label className="text-xs font-bold text-text uppercase tracking-wider flex items-center gap-2">
+                <ShieldAlert size={14} className="text-[var(--indigo)]" /> Severity Filter
+              </label>
               <select
-                className="w-full bg-gray-900 text-white border border-gray-700 rounded p-2 focus:outline-none focus:border-blue-500"
+                className="bg-[var(--hover-tonal)] border border-[var(--glass-border)] text-text rounded-xl px-4 py-3 focus:outline-none focus:border-[var(--indigo)] transition-colors w-full appearance-none"
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
               >
-                <option value="All">All Severities</option>
-                <option value="High">High</option>
-                <option value="Review">Review</option>
-                <option value="Info">Info</option>
+                <option value="All" className="bg-[var(--glass-bg-strong)] text-text">All Severities</option>
+                <option value="High" className="bg-[var(--glass-bg-strong)] text-text">High</option>
+                <option value="Review" className="bg-[var(--glass-bg-strong)] text-text">Review</option>
+                <option value="Info" className="bg-[var(--glass-bg-strong)] text-text">Info</option>
               </select>
             </div>
-          </div>
+          </motion.div>
 
           {/* Insights List */}
-          <div className="space-y-4">
-            {filteredInsights.length === 0 ? (
-              <div className="p-8 text-center text-gray-500 bg-gray-800 rounded border border-gray-700">
-                No findings match the selected filters.
-              </div>
-            ) : (
-              filteredInsights.map(insight => (
-                <div key={insight.id} className="bg-gray-800 rounded-lg shadow border border-gray-700 overflow-hidden">
-                  <div className={`px-4 py-2 border-b flex justify-between items-center ${getSeverityColor(insight.severity)}`}>
-                    <div className="flex items-center gap-2">
-                      <span>{getSeverityIcon(insight.severity)}</span>
-                      <span className="font-bold uppercase tracking-wider text-xs">
-                        {insight.severity}
+          <motion.div variants={itemVariants} className="flex flex-col gap-6">
+            <AnimatePresence>
+              {filteredInsights.length === 0 ? (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="glass rounded-[24px] p-12 text-center text-text-muted">
+                  No findings match the selected filters.
+                </motion.div>
+              ) : (
+                filteredInsights.map((insight, index) => (
+                  <motion.div key={insight.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }} className="glass rounded-[24px] overflow-hidden flex flex-col border border-[var(--glass-border)]">
+                    <div className={`px-6 py-4 flex justify-between items-center ${insight.severity === 'high' ? 'bg-[rgba(255,69,58,0.15)] border-b border-[rgba(255,69,58,0.2)] text-[var(--red)]' : insight.severity === 'review' ? 'bg-[rgba(255,159,10,0.15)] border-b border-[rgba(255,159,10,0.2)] text-[var(--orange)]' : 'bg-[rgba(10,132,255,0.15)] border-b border-[rgba(10,132,255,0.2)] text-[var(--blue)]'}`}>
+                      <div className="flex items-center gap-3">
+                        {insight.severity === 'high' ? <AlertTriangle size={20} /> : insight.severity === 'review' ? <AlertCircle size={20} /> : <Info size={20} />}
+                        <span className="font-bold text-xs uppercase tracking-widest">{insight.severity}</span>
+                      </div>
+                      <span className="text-[10px] font-bold px-3 py-1 bg-[rgba(0,0,0,0.2)] rounded-full uppercase tracking-wider text-text">
+                        {insight.category}
                       </span>
                     </div>
-                    <span className="text-xs font-semibold px-2 py-1 bg-black/20 rounded">
-                      {insight.category}
-                    </span>
-                  </div>
 
-                  <div className="p-5">
-                    <h3 className="text-lg font-bold text-white mb-2">{insight.title}</h3>
-                    <p className="text-gray-300 mb-4">{insight.description}</p>
+                    <div className="p-6 md:p-8">
+                      <h3 className="text-xl font-bold mb-3">{insight.title}</h3>
+                      <p className="text-text-muted mb-8 leading-relaxed">{insight.description}</p>
 
-                    <div className="mb-4">
-                      <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Why was this flagged? (Evidence)</h4>
-                      <ul className="list-disc pl-5 text-sm text-gray-400 space-y-1">
-                        {insight.evidence.map((ev, i) => (
-                          <li key={i}>
-                            <span className="font-mono text-gray-300">{ev.source}:</span> {ev.metric} = {typeof ev.value === 'number' ? ev.value.toFixed(4) : String(ev.value)}
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="mb-8">
+                        <h4 className="text-text-muted text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
+                          <FileText size={14} /> Why was this flagged? (Evidence)
+                        </h4>
+                        <ul className="list-none p-0 m-0 flex flex-col gap-2">
+                          {insight.evidence.map((ev, i) => (
+                            <li key={i} className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-lg px-4 py-3 flex items-center gap-3">
+                               <div className="w-2 h-2 rounded-full bg-[var(--indigo)]" />
+                               <div>
+                                 <span className="font-semibold text-text mr-2">{ev.source}:</span>
+                                 <span className="font-mono text-sm text-text-muted">{ev.metric} = {typeof ev.value === 'number' ? ev.value.toFixed(4) : String(ev.value)}</span>
+                               </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="glass-strong p-6 rounded-xl border border-[rgba(10,132,255,0.3)] bg-[rgba(10,132,255,0.05)] relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-1 h-full bg-[var(--blue)]" />
+                        <h4 className="text-[var(--blue)] text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-2">
+                          <Lightbulb size={14} /> Recommendation
+                        </h4>
+                        <p className="m-0 text-text leading-relaxed font-medium">{insight.recommendation}</p>
+                      </div>
                     </div>
-
-                    <div className="bg-gray-900 p-4 rounded border border-gray-700">
-                      <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">Recommendation</h4>
-                      <p className="text-gray-300 text-sm">{insight.recommendation}</p>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+                  </motion.div>
+                ))
+              )}
+            </AnimatePresence>
+          </motion.div>
         </>
       )}
 
-    </div>
+    </motion.div>
   );
 };
 

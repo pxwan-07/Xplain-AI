@@ -3,6 +3,22 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { motion } from 'framer-motion';
+import { Activity, ArrowRight, ShieldCheck, AlertTriangle, Layers } from 'lucide-react';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  },
+  exit: { opacity: 0, transition: { duration: 0.2 } }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
+};
 
 const DataHealth = () => {
   const { auditState, setAuditState } = useContext(AuditContext);
@@ -42,32 +58,54 @@ const DataHealth = () => {
 
   if (!dataset) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>No Dataset Found</h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--spacing-lg)' }}>Please upload a dataset to view its health analysis.</p>
-        <Link to="/upload" className="btn btn-primary">Go to Upload</Link>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(88,86,214,0.3)] text-[var(--indigo)]">
+          <Activity size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">No Dataset Found</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted mb-6 max-w-[420px] mx-auto leading-relaxed">Please upload a dataset to view its health analysis.</motion.p>
+        <motion.div variants={itemVariants}>
+          <Link to="/upload" className="btn btn-primary">Go to Upload</Link>
+        </motion.div>
+      </motion.div>
     );
   }
 
   if (loading) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>Analyzing Dataset Health...</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Please wait while we process the dataset.</p>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--accent)]">
+          <svg className="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+            <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+            <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+          </svg>
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">Analyzing Dataset Health...</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Please wait while we process the dataset.</motion.p>
+      </motion.div>
     );
   }
 
   if (error) {
     return (
-      <div className="glass-card" style={{ maxWidth: '600px', margin: 'var(--spacing-xl) auto', textAlign: 'center' }}>
-        <h2 style={{ marginBottom: 'var(--spacing-md)' }}>Analysis Error</h2>
-        <div style={{ color: 'var(--danger-color)', backgroundColor: 'rgba(255,59,48,0.1)', padding: 'var(--spacing-md)', borderRadius: 'var(--border-radius-sm)', marginBottom: 'var(--spacing-lg)' }}>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--red)]">
+          <AlertTriangle size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-4">Analysis Error</motion.h2>
+        <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6">
           {error}
-        </div>
-        <button onClick={fetchHealthData} className="btn btn-primary">Try Again</button>
-      </div>
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <button onClick={fetchHealthData} className="btn btn-primary">Try Again</button>
+        </motion.div>
+      </motion.div>
     );
   }
 
@@ -77,194 +115,253 @@ const DataHealth = () => {
   const isHealthy = summary.status === 'Healthy';
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-xl)' }}>
-        <div>
-          <h1 style={{ marginBottom: '4px' }}>Data Health Analysis</h1>
-          <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Review the quality and structure of your dataset.</p>
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8">
+      {/* Header Block */}
+      <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+            <Activity size={24} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Data Health Analysis</h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Review the quality and structure of your dataset.</p>
+          </div>
         </div>
-        <div>
-          <button onClick={() => navigate('/preprocessing')} className="btn btn-primary">Continue to Preprocessing</button>
+        <div className="flex gap-4 w-full sm:w-auto">
+          <button onClick={() => navigate('/preprocessing')} className="btn btn-primary flex-1 sm:flex-none">
+            Preprocessing <ArrowRight size={16} />
+          </button>
         </div>
-      </div>
+      </motion.div>
       
-      {/* Dataset Summary */}
-      <div style={{ display: 'flex', gap: 'var(--spacing-lg)', flexWrap: 'wrap', marginBottom: 'var(--spacing-xl)' }}>
-        <div className="glass-card" style={{ flex: '1', minWidth: '200px' }}>
-          <h3 style={{ color: 'var(--text-secondary)', fontSize: '14px', textTransform: 'uppercase' }}>Status</h3>
-          <p style={{ fontSize: '24px', fontWeight: 'bold', margin: 0, color: isHealthy ? 'var(--success-color)' : 'var(--warning-color)' }}>
-            <span className={`status-badge ${isHealthy ? 'status-healthy' : 'status-warning'}`} style={{ fontSize: '16px' }}>{summary.status}</span>
-          </p>
+      {/* Dataset Summary Grid */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${isHealthy ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]' : 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)]'}`}>
+            <ShieldCheck size={28} />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Status</span>
+            <span className={`text-3xl font-bold tracking-tight ${isHealthy ? 'text-[var(--green)]' : 'text-[var(--orange)]'}`}>{summary.status}</span>
+          </div>
         </div>
-        <div className="glass-card" style={{ flex: '1', minWidth: '200px' }}>
-          <h3 style={{ color: 'var(--text-secondary)', fontSize: '14px', textTransform: 'uppercase' }}>Missing Values</h3>
-          <p style={{ fontSize: '28px', fontWeight: 'bold', margin: 0, color: summary.missing_cells > 0 ? 'var(--warning-color)' : 'var(--text-primary)' }}>
-            {summary.missing_cells} <span style={{ fontSize: '16px', fontWeight: 'normal', color: 'var(--text-secondary)' }}>({summary.missing_percentage.toFixed(2)}%)</span>
-          </p>
+        
+        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${summary.missing_cells > 0 ? 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)]' : 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]'}`}>
+            <AlertTriangle size={28} />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Missing Values</span>
+            <span className={`text-3xl font-bold tracking-tight ${summary.missing_cells > 0 ? 'text-[var(--orange)]' : 'text-[var(--text)]'}`}>
+              {summary.missing_cells.toLocaleString()} <span className="text-sm font-medium text-text-muted">({summary.missing_percentage.toFixed(2)}%)</span>
+            </span>
+          </div>
         </div>
-        <div className="glass-card" style={{ flex: '1', minWidth: '200px' }}>
-          <h3 style={{ color: 'var(--text-secondary)', fontSize: '14px', textTransform: 'uppercase' }}>Duplicate Rows</h3>
-          <p style={{ fontSize: '28px', fontWeight: 'bold', margin: 0, color: summary.duplicate_rows > 0 ? 'var(--warning-color)' : 'var(--text-primary)' }}>
-            {summary.duplicate_rows} <span style={{ fontSize: '16px', fontWeight: 'normal', color: 'var(--text-secondary)' }}>({summary.duplicate_percentage.toFixed(2)}%)</span>
-          </p>
+
+        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${summary.duplicate_rows > 0 ? 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)]' : 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]'}`}>
+            <Layers size={28} />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Duplicate Rows</span>
+            <span className={`text-3xl font-bold tracking-tight ${summary.duplicate_rows > 0 ? 'text-[var(--orange)]' : 'text-[var(--text)]'}`}>
+              {summary.duplicate_rows.toLocaleString()} <span className="text-sm font-medium text-text-muted">({summary.duplicate_percentage.toFixed(2)}%)</span>
+            </span>
+          </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Issues list */}
       {issues.length > 0 && (
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Detected Issues</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
+          <div className="px-6 py-5 border-b border-[var(--glass-border)]">
+            <h3 className="text-lg font-bold">Detected Issues</h3>
+          </div>
+          <div className="p-6 flex flex-col gap-4">
             {issues.map((iss, idx) => (
-              <div key={idx} style={{ 
-                padding: 'var(--spacing-md)', 
-                borderRadius: 'var(--border-radius-sm)',
-                borderLeft: `4px solid ${iss.severity === 'warning' ? 'var(--warning-color)' : 'var(--primary-color)'}`,
-                backgroundColor: iss.severity === 'warning' ? 'rgba(255,149,0,0.05)' : 'rgba(0,122,255,0.05)',
-                display: 'flex',
-                gap: '10px'
-              }}>
-                <strong style={{ color: iss.severity === 'warning' ? 'var(--warning-color)' : 'var(--primary-color)' }}>
-                  [{iss.severity.toUpperCase()}]
-                </strong>
-                <span>
-                  {iss.column && <strong>({iss.column})</strong>} {iss.type}: {iss.message}
-                </span>
+              <div key={idx} className={`glass-strong p-4 rounded-xl flex items-start gap-4 border-l-4 ${iss.severity === 'warning' ? 'border-[var(--orange)] bg-[rgba(255,159,10,0.05)]' : 'border-[var(--indigo)] bg-[rgba(88,86,214,0.05)]'}`}>
+                <div className={`mt-0.5 ${iss.severity === 'warning' ? 'text-[var(--orange)]' : 'text-[var(--indigo)]'}`}>
+                  {iss.severity === 'warning' ? <AlertTriangle size={20} /> : <ShieldCheck size={20} />}
+                </div>
+                <div>
+                  <div className="font-semibold text-text mb-1">
+                    {iss.column && `${iss.column} `}{iss.type}
+                  </div>
+                  <div className="text-text-muted text-sm leading-relaxed">{iss.message}</div>
+                </div>
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* Missing Value Analysis Chart */}
       {missing_analysis.length > 0 && missing_analysis.some(m => m.missing_count > 0) && (
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-lg)' }}>Missing Value Percentages</h3>
-          <div style={{ height: '300px', width: '100%' }}>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
+          <div className="px-6 py-5 border-b border-[var(--glass-border)]">
+            <h3 className="text-lg font-bold">Missing Value Percentages</h3>
+          </div>
+          <div className="p-6 h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={missing_analysis.filter(m => m.missing_count > 0)} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.1)" />
-                <XAxis dataKey="column" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: 'rgba(0,0,0,0.05)' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: 'var(--glass-shadow)' }} />
-                <Bar dataKey="missing_percentage" fill="var(--primary-color)" name="Missing %" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--glass-border)" />
+                <XAxis dataKey="column" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} />
+                <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ borderRadius: '12px', border: '1px solid var(--border-glass)', background: 'var(--surface-glass)', backdropFilter: 'var(--blur-md)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)' }} />
+                <Bar dataKey="missing_percentage" fill="url(#colorMissing)" name="Missing %" radius={[4, 4, 0, 0]} />
+                <defs>
+                  <linearGradient id="colorMissing" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--indigo)" stopOpacity={1}/>
+                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={0.6}/>
+                  </linearGradient>
+                </defs>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </motion.div>
       )}
 
-      {/* Column Health */}
-      <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-        <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Column Profiles</h3>
-        <div className="table-responsive">
-          <table className="glass-table">
-            <thead>
+      {/* Column Health Table */}
+      <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[var(--glass-border)]">
+          <h3 className="text-lg font-bold">Column Profiles</h3>
+        </div>
+        <div className="max-h-[500px] overflow-y-auto">
+          <table className="w-full text-left border-collapse min-w-[600px]">
+            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
               <tr>
-                <th>Column</th>
-                <th>Data Type</th>
-                <th>Missing</th>
-                <th>Missing %</th>
-                <th>Unique</th>
-                <th>Unique %</th>
+                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
+                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Data Type</th>
+                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Missing</th>
+                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Missing %</th>
+                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Unique</th>
+                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Unique %</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[var(--glass-border)]">
               {column_profiles.map((col, idx) => {
                 const missingData = missing_analysis.find(m => m.column === col.column);
                 return (
-                  <tr key={idx}>
-                    <td style={{ fontWeight: '500' }}>{col.column}</td>
-                    <td><span style={{ backgroundColor: 'rgba(0,0,0,0.05)', padding: '2px 6px', borderRadius: '4px', fontSize: '12px' }}>{col.data_type}</span></td>
-                    <td>{col.missing_count}</td>
-                    <td>{missingData ? missingData.missing_percentage.toFixed(2) : 0}%</td>
-                    <td>{col.unique_count}</td>
-                    <td>{col.unique_percentage.toFixed(2)}%</td>
+                  <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
+                    <td className="px-6 py-[14px] font-medium">{col.column}</td>
+                    <td className="px-6 py-[14px]">
+                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-md text-[13px] font-mono text-text-muted group-hover:text-text transition-colors">{col.data_type}</span>
+                    </td>
+                    <td className="px-6 py-[14px] text-right font-medium">{col.missing_count.toLocaleString()}</td>
+                    <td className="px-6 py-[14px] text-right text-text-muted">{missingData ? missingData.missing_percentage.toFixed(2) : 0}%</td>
+                    <td className="px-6 py-[14px] text-right font-medium">{col.unique_count.toLocaleString()}</td>
+                    <td className="px-6 py-[14px] text-right text-text-muted">{col.unique_percentage.toFixed(2)}%</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-      </div>
+      </motion.div>
 
       {/* Numerical Analysis */}
       {numerical_analysis.length > 0 && (
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Numerical Analysis</h3>
-          <div className="table-responsive">
-            <table className="glass-table">
-              <thead>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
+          <div className="px-6 py-5 border-b border-[var(--glass-border)]">
+            <h3 className="text-lg font-bold">Numerical Analysis</h3>
+          </div>
+          <div className="max-h-[500px] overflow-y-auto">
+            <table className="w-full text-left border-collapse min-w-[600px]">
+              <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
                 <tr>
-                  <th>Column</th>
-                  <th>Mean</th>
-                  <th>Median</th>
-                  <th>Std Dev</th>
-                  <th>Min</th>
-                  <th>Max</th>
-                  <th>Potential Outliers</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Mean</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Median</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Std Dev</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Min</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Max</th>
+                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-center">Outliers</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[var(--glass-border)]">
                 {numerical_analysis.map((col, idx) => (
-                  <tr key={idx}>
-                    <td style={{ fontWeight: '500' }}>{col.column}</td>
-                    <td>{col.mean !== null ? col.mean.toFixed(2) : 'N/A'}</td>
-                    <td>{col.median !== null ? col.median.toFixed(2) : 'N/A'}</td>
-                    <td>{col.std_dev !== null ? col.std_dev.toFixed(2) : 'N/A'}</td>
-                    <td>{col.min !== null ? col.min.toFixed(2) : 'N/A'}</td>
-                    <td>{col.max !== null ? col.max.toFixed(2) : 'N/A'}</td>
-                    <td style={{ color: col.potential_outlier_count > 0 ? 'var(--warning-color)' : 'inherit', fontWeight: col.potential_outlier_count > 0 ? '600' : 'normal' }}>
-                      {col.potential_outlier_count}
+                  <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
+                    <td className="px-6 py-[14px] font-medium">{col.column}</td>
+                    <td className="px-6 py-[14px] text-right font-mono text-sm">{col.mean !== null ? col.mean.toFixed(2) : 'N/A'}</td>
+                    <td className="px-6 py-[14px] text-right font-mono text-sm">{col.median !== null ? col.median.toFixed(2) : 'N/A'}</td>
+                    <td className="px-6 py-[14px] text-right font-mono text-sm text-text-muted">{col.std_dev !== null ? col.std_dev.toFixed(2) : 'N/A'}</td>
+                    <td className="px-6 py-[14px] text-right font-mono text-sm text-text-muted">{col.min !== null ? col.min.toFixed(2) : 'N/A'}</td>
+                    <td className="px-6 py-[14px] text-right font-mono text-sm text-text-muted">{col.max !== null ? col.max.toFixed(2) : 'N/A'}</td>
+                    <td className="px-6 py-[14px] text-center">
+                      {col.potential_outlier_count > 0 ? (
+                        <span className="badge badge-active">{col.potential_outlier_count}</span>
+                      ) : (
+                        <span className="text-text-muted opacity-50">-</span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* Categorical Analysis */}
       {categorical_analysis.length > 0 && (
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Categorical Analysis</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 'var(--spacing-lg)' }}>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
+          <h3 className="text-lg font-bold mb-6">Categorical Analysis</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {categorical_analysis.map((cat, idx) => (
-              <div key={idx} style={{ padding: 'var(--spacing-md)', backgroundColor: 'rgba(0,0,0,0.03)', borderRadius: 'var(--border-radius-sm)' }}>
-                <h4 style={{ margin: '0 0 var(--spacing-sm) 0' }}>{cat.column}</h4>
-                <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: 'var(--spacing-sm)' }}>
-                  Categories: {cat.category_count} | Most Frequent: <strong>{cat.most_frequent}</strong> ({cat.most_frequent_percentage.toFixed(2)}%)
+              <div key={idx} className="glass-strong p-5 rounded-xl border border-[var(--glass-border)] flex flex-col hover:border-[var(--indigo)] transition-colors">
+                <h4 className="font-semibold text-text mb-4 pb-3 border-b border-[var(--glass-border)]">{cat.column}</h4>
+                <div className="flex flex-col gap-3 text-sm">
+                  <div className="flex justify-between items-center">
+                    <span className="text-text-muted">Unique Categories:</span>
+                    <span className="font-bold text-text bg-[var(--hover-tonal)] px-2.5 py-1 rounded-md">{cat.category_count}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-text-muted">Most Frequent:</span>
+                    <span className="font-bold text-text bg-[rgba(88,86,214,0.1)] text-[var(--indigo)] px-2.5 py-1 rounded-md">{cat.most_frequent}</span>
+                  </div>
+                  <div className="w-full bg-[var(--glass-border)] rounded-full h-1.5 mt-1 overflow-hidden">
+                    <div className="bg-[var(--indigo)] h-1.5 rounded-full" style={{ width: `${cat.most_frequent_percentage}%` }}></div>
+                  </div>
+                  <div className="text-right text-xs text-text-muted">{cat.most_frequent_percentage.toFixed(1)}% of rows</div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
       
       {/* Constant & Low Variation */}
       {(constant_columns.length > 0 || low_variation_columns.length > 0) && (
-        <div className="glass-card" style={{ marginBottom: 'var(--spacing-xl)' }}>
-          <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Constant & Low Variation Columns</h3>
-          {constant_columns.length > 0 && (
-            <div style={{ marginBottom: 'var(--spacing-md)' }}>
-              <strong>Constant Columns (Single Value):</strong> 
-              <span style={{ marginLeft: '10px', color: 'var(--text-secondary)' }}>{constant_columns.join(', ')}</span>
-            </div>
-          )}
-          {low_variation_columns.length > 0 && (
-            <div>
-              <strong>Low Variation Columns:</strong>
-              <ul style={{ margin: '10px 0 0 0', paddingLeft: '20px', color: 'var(--text-secondary)' }}>
-                {low_variation_columns.map(c => (
-                  <li key={c.column}>{c.column}: dominated by '{c.dominant_value}' ({c.dominant_percentage.toFixed(2)}%)</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
+          <h3 className="text-lg font-bold mb-6">Constant & Low Variation Columns</h3>
+          <div className="flex flex-col gap-4">
+            {constant_columns.length > 0 && (
+              <div className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--orange)] flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="font-bold text-text shrink-0">Constant Columns:</div> 
+                <div className="flex flex-wrap gap-2">
+                  {constant_columns.map(c => (
+                    <span key={c} className="bg-[rgba(255,159,10,0.1)] text-[var(--orange)] px-3 py-1 rounded-full text-sm font-medium">{c}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {low_variation_columns.length > 0 && (
+              <div className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--orange)] flex flex-col gap-4">
+                <div className="font-bold text-text">Low Variation Columns:</div>
+                <div className="flex flex-col gap-2">
+                  {low_variation_columns.map(c => (
+                    <div key={c.column} className="flex justify-between items-center bg-[var(--tile-bg)] p-3 rounded-lg text-sm border border-[var(--glass-border)]">
+                      <span className="font-medium">{c.column}</span>
+                      <span className="text-text-muted">Dominated by <strong className="text-text px-1">'{c.dominant_value}'</strong> <span className="bg-[rgba(255,159,10,0.1)] text-[var(--orange)] px-2 py-0.5 rounded-md ml-2">{c.dominant_percentage.toFixed(1)}%</span></span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 };
 

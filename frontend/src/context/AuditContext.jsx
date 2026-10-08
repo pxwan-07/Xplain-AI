@@ -29,6 +29,8 @@ const getInitialState = () => ({
   report: null,
 });
 
+
+
 export const AuditProvider = ({ children }) => {
   const [auditState, setAuditState] = useState(getInitialState());
   const [isInitializing, setIsInitializing] = useState(true);
