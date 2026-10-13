@@ -4,7 +4,14 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { motion } from 'framer-motion';
-import { Network, UploadCloud, RefreshCw, FileText, Brain, Lightbulb, AlertCircle, Play, ArrowRight, Sparkles } from 'lucide-react';
+import { Network, UploadCloud, RefreshCw, FileText, Brain, AlertCircle, Play, ArrowRight, Sparkles } from 'lucide-react';
+import {
+  WhatIsThisCard,
+  FindingCard,
+  WhyItMattersCard,
+  BottomLineCard,
+  TechnicalDetails
+} from '../components/explanations';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -437,11 +444,19 @@ const SHAPAnalysis = () => {
 
   // STATE 4: Results
   if (shapResults) {
-      const { summary, explainer_type, global_importance, local_samples } = shapResults;
-      const activeSample = local_samples[activeSampleIndex];
+      const { summary, explainer_type, global_importance = [], local_samples = [] } = shapResults;
+      const activeSample = local_samples[activeSampleIndex] || local_samples[0] || { explanations: [] };
+      const topFeature = global_importance[0]?.feature || 'Unknown';
+      const secondFeature = global_importance[1]?.feature;
+
+      const factualSummary = secondFeature
+        ? `"${topFeature}" had the strongest overall influence on model predictions across the dataset, followed by "${secondFeature}".`
+        : `"${topFeature}" was the primary driver of model predictions across the dataset.`;
+
+      const bottomLineText = `Model predictions are primarily guided by ${topFeature}${secondFeature ? ` and ${secondFeature}` : ''}. Review these top attributes to verify they represent legitimate, non-discriminatory decision factors.`;
 
       return (
-        <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32">
+        <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32 max-w-5xl mx-auto">
             {/* Header Block */}
             <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
                 <div className="flex items-center gap-4">
@@ -449,126 +464,175 @@ const SHAPAnalysis = () => {
                         <Brain size={24} />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">SHAP Explainability</h1>
-                        <p className="text-text-muted font-medium max-w-[60ch] mt-2">Understanding feature contributions to model predictions.</p>
+                        <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
+                                Phase 6 — Global Explainability
+                            </span>
+                        </div>
+                        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Feature Influence (SHAP)</h1>
+                        <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
+                            Revealing which features drive model decisions across the dataset.
+                        </p>
                     </div>
                 </div>
                 <div className="flex gap-4 w-full sm:w-auto">
                     <button onClick={handleReset} className="btn btn-tonal flex-1 sm:flex-none">
-                        <RefreshCw size={16} /> Reconfigure Model
+                        <RefreshCw size={16} /> Reconfigure
                     </button>
-                    <button onClick={() => navigate('/lime')} className="btn btn-primary flex-1 sm:flex-none">
+                    <button onClick={() => navigate('/lime')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
                         Continue to LIME <ArrowRight size={16} />
                     </button>
                 </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--indigo)] flex gap-4 items-center">
-                <Lightbulb size={24} className="text-[var(--indigo)] shrink-0" />
-                <p className="m-0 text-text leading-relaxed">
-                    <strong className="text-text font-bold">Educational Note:</strong> SHAP values show how individual features contributed to the model's prediction. Larger absolute values indicate greater influence. <span className="text-[var(--green)] font-bold">Positive values</span> push the prediction higher, while <span className="text-[var(--red)] font-bold">negative values</span> push it lower.
-                </p>
+            {/* Layer 1: What is this? & Why does it matter? */}
+            <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <WhatIsThisCard
+                    title="What is SHAP?"
+                    badge="Global Attribution"
+                    description="SHAP (SHapley Additive exPlanations) evaluates every feature's impact on model predictions across the entire dataset to reveal which attributes have the highest leverage."
+                />
+                <WhyItMattersCard
+                    title="Why does it matter?"
+                    text="Auditing feature influence ensures the model makes decisions based on legitimate business factors rather than relying on demographic proxies, sensitive attributes, or statistical noise."
+                    recommendation="If sensitive demographic columns or their close proxies appear among the top drivers, investigate potential disparate impact."
+                />
             </motion.div>
 
-            {/* Audit Summary Grid */}
-            <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
-                <h3 className="text-lg font-bold mb-6">Analysis Summary</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    <div className="flex flex-col gap-1">
-                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Model Type</span>
-                        <span className="font-bold text-text truncate">{summary.model_type}</span>
+            {/* Layer 2: What did we find? (Finding Card) */}
+            <motion.div variants={itemVariants}>
+                <FindingCard
+                    title="What did we find? — Overall Feature Influence"
+                    headline={`Top Influencer: ${topFeature}`}
+                    summary={factualSummary}
+                    status="pass"
+                    badge="Factual Driver"
+                />
+            </motion.div>
+
+            {/* Overall Feature Influence Chart */}
+            <motion.div variants={itemVariants} className="glass rounded-[24px] overflow-hidden flex flex-col p-6 sm:p-7 space-y-4">
+                <div className="border-b border-[var(--glass-border)] pb-4 flex justify-between items-center flex-wrap gap-2">
+                    <div>
+                        <h3 className="text-xl font-bold text-text">Overall Feature Influence</h3>
+                        <p className="text-xs sm:text-sm text-text-muted mt-0.5">
+                            Features at the top had the strongest influence on model predictions across the evaluated dataset.
+                        </p>
                     </div>
-                    <div className="flex flex-col gap-1">
-                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">SHAP Explainer</span>
-                        <span className="font-bold text-[var(--indigo)] truncate">{explainer_type}</span>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Features Explained</span>
-                        <span className="font-bold text-text truncate">{summary.n_features}</span>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <span className="text-text-muted text-xs font-semibold uppercase tracking-wider">Rows Evaluated</span>
-                        <span className="font-bold text-text truncate">{summary.explained_rows.toLocaleString()} / {summary.original_rows.toLocaleString()}</span>
-                        {summary.sampled && <span className="text-[11px] text-[var(--orange)] font-medium mt-1">Sampled to max {summary.max_display.toLocaleString()} rows</span>}
-                    </div>
+                    <span className="badge badge-neutral text-xs">Top {global_importance.length} Features</span>
+                </div>
+                <div className="h-[360px] w-full pt-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={global_importance} layout="vertical" margin={{ top: 5, right: 30, left: 90, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
+                            <XAxis type="number" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 11}} />
+                            <YAxis dataKey="feature" type="category" axisLine={false} tickLine={false} tick={{fill: 'var(--text)', fontSize: 12, fontWeight: 600}} width={90} />
+                            <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ backgroundColor: 'var(--surface-glass)', borderRadius: '12px', border: '1px solid var(--border-glass)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', backdropFilter: 'var(--blur-md)' }} formatter={(val) => [`${val.toFixed(4)} influence`, 'Importance']} />
+                            <Bar dataKey="mean_abs_shap" fill="url(#colorShapGlob)" radius={[0, 6, 6, 0]} />
+                            <defs>
+                                <linearGradient id="colorShapGlob" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stopColor="var(--indigo)" stopOpacity={0.7}/>
+                                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={1}/>
+                                </linearGradient>
+                            </defs>
+                        </BarChart>
+                    </ResponsiveContainer>
                 </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                
-                {/* Global Importance */}
-                <div className="glass rounded-[24px] overflow-hidden flex flex-col">
-                    <div className="px-6 py-5 border-b border-[var(--glass-border)]">
-                        <h3 className="text-lg font-bold mb-2">Global Feature Importance</h3>
-                        <p className="text-sm text-text-muted m-0">Top features by mean absolute SHAP value across the evaluated dataset.</p>
-                    </div>
-                    <div className="h-[400px] p-6">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={global_importance} layout="vertical" margin={{ top: 5, right: 30, left: 80, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
-                                <XAxis type="number" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} />
-                                <YAxis dataKey="feature" type="category" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} width={80} />
-                                <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ backgroundColor: 'var(--surface-glass)', borderRadius: '12px', border: '1px solid var(--border-glass)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', backdropFilter: 'var(--blur-md)' }} formatter={(val) => val.toFixed(4)} />
-                                <Bar dataKey="mean_abs_shap" fill="url(#colorShapGlob)" radius={[0, 4, 4, 0]} />
-                                <defs>
-                                    <linearGradient id="colorShapGlob" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stopColor="var(--indigo)" stopOpacity={0.7}/>
-                                        <stop offset="100%" stopColor="var(--blue)" stopOpacity={1}/>
-                                    </linearGradient>
-                                </defs>
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Local Explanation */}
-                <div className="glass rounded-[24px] overflow-hidden flex flex-col">
-                    <div className="px-6 py-5 border-b border-[var(--glass-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h3 className="text-lg font-bold mb-2">Local Explanation</h3>
-                            <p className="text-sm text-text-muted m-0">Feature contributions for the selected individual row.</p>
-                        </div>
-                        <select
-                            value={activeSampleIndex}
-                            onChange={(e) => setActiveSampleIndex(Number(e.target.value))}
-                            className="bg-[var(--hover-tonal)] border border-[var(--glass-border)] text-text rounded-xl px-3 py-2 focus:outline-none focus:border-[var(--indigo)] text-sm transition-colors"
+            {/* Layer 3: Bottom Line Card */}
+            <motion.div variants={itemVariants}>
+                <BottomLineCard
+                    title="Bottom Line"
+                    headline={`Predictions Primarily Driven by ${topFeature}`}
+                    text={bottomLineText}
+                    status="pass"
+                    actionButton={
+                        <button 
+                            onClick={() => navigate('/lime')}
+                            className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
                         >
-                            {local_samples.map((s, idx) => (
-                                <option key={idx} value={idx} className="bg-[var(--glass-bg-strong)]">Sample Row {s.row_index + 1}</option>
-                            ))}
-                        </select>
+                            Inspect Single Predictions (LIME) <ArrowRight size={16} />
+                        </button>
+                    }
+                />
+            </motion.div>
+
+            {/* Layer 4: Technical Details Progressive Disclosure */}
+            <motion.div variants={itemVariants}>
+                <TechnicalDetails
+                    title="Technical Details — SHAP Mathematical Attributions"
+                    subtitle="Exact mean |SHAP| values, explainer type, and individual sample feature contribution tables"
+                >
+                    {/* Summary Metadata */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                        <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                            <span className="text-text-muted uppercase block mb-1">Explainer Type</span>
+                            <strong className="text-text font-mono">{explainer_type}</strong>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                            <span className="text-text-muted uppercase block mb-1">Model Architecture</span>
+                            <strong className="text-text font-mono">{summary.model_type}</strong>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                            <span className="text-text-muted uppercase block mb-1">Features Evaluated</span>
+                            <strong className="text-text font-mono">{summary.n_features}</strong>
+                        </div>
+                        <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                            <span className="text-text-muted uppercase block mb-1">Sample Count</span>
+                            <strong className="text-text font-mono">{summary.explained_rows} / {summary.original_rows}</strong>
+                        </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto max-h-[400px]">
-                        <table className="w-full text-left border-collapse min-w-[600px]">
-                            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
-                                <tr>
-                                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Feature</th>
-                                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Value</th>
-                                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">SHAP Contribution</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[var(--glass-border)]">
-                                {activeSample.explanations.map((exp, idx) => {
-                                    const isPos = exp.shap_contribution > 0;
-                                    const isZero = exp.shap_contribution === 0;
-                                    return (
-                                        <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
-                                            <td className="px-6 py-[14px] font-medium">{exp.feature}</td>
-                                            <td className="px-6 py-[14px] text-text-muted font-mono text-sm">{exp.value !== null ? String(exp.value) : 'N/A'}</td>
-                                            <td className="px-6 py-[14px] text-right">
-                                                <span className={`font-mono font-bold text-sm ${isPos ? 'text-[var(--green)]' : (isZero ? 'text-text-muted' : 'text-[var(--red)]')}`}>
-                                                    {isPos ? '+' : ''}{exp.shap_contribution.toFixed(4)}
-                                                </span>
-                                            </td>
+                    {/* Local Sample Inspection within Technical Details */}
+                    {activeSample?.explanations?.length > 0 && (
+                        <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-3">
+                            <div className="flex justify-between items-center flex-wrap gap-2">
+                                <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                                    Raw SHAP Values for Individual Test Record
+                                </h4>
+                                <select
+                                    value={activeSampleIndex}
+                                    onChange={(e) => setActiveSampleIndex(Number(e.target.value))}
+                                    className="bg-[var(--glass-bg-strong)] border border-[var(--glass-border)] text-text rounded-lg px-2.5 py-1 text-xs font-mono"
+                                >
+                                    {local_samples.map((s, idx) => (
+                                        <option key={idx} value={idx}>Record Row #{s.row_index + 1}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="overflow-x-auto max-h-[280px]">
+                                <table className="w-full text-left border-collapse text-xs">
+                                    <thead className="bg-[var(--glass-bg-strong)] text-text-muted">
+                                        <tr>
+                                            <th className="px-3 py-2 font-semibold uppercase">Feature</th>
+                                            <th className="px-3 py-2 font-semibold uppercase">Observed Value</th>
+                                            <th className="px-3 py-2 font-semibold uppercase text-right">SHAP Value</th>
                                         </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
+                                    </thead>
+                                    <tbody className="divide-y divide-[var(--glass-border)]">
+                                        {activeSample.explanations.map((exp, idx) => {
+                                            const isPos = exp.shap_contribution > 0;
+                                            const isZero = exp.shap_contribution === 0;
+                                            return (
+                                                <tr key={idx} className="hover:bg-[var(--hover-tonal)]">
+                                                    <td className="px-3 py-1.5 font-mono font-medium text-text">{exp.feature}</td>
+                                                    <td className="px-3 py-1.5 font-mono text-text-muted">{exp.value !== null ? String(exp.value) : 'N/A'}</td>
+                                                    <td className="px-3 py-1.5 text-right font-mono font-bold">
+                                                        <span className={isPos ? 'text-[var(--green)]' : (isZero ? 'text-text-muted' : 'text-[var(--red)]')}>
+                                                            {isPos ? '+' : ''}{exp.shap_contribution.toFixed(4)}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                </TechnicalDetails>
             </motion.div>
         </motion.div>
       );
@@ -578,3 +642,4 @@ const SHAPAnalysis = () => {
 };
 
 export default SHAPAnalysis;
+

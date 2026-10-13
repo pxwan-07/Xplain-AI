@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { motion } from 'framer-motion';
-import { Wand2, ArrowRight, Database, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Wand2, Database, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { WhatIsThisCard, WhyItMattersCard, BottomLineCard, TechnicalDetails } from '../components/explanations';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -279,6 +280,19 @@ const Preprocessing = () => {
         </div>
       </motion.div>
 
+      {/* Explanation Layer: What is this & Why it matters */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <WhatIsThisCard
+          badge="Data Preparation"
+          title="What is Data Preprocessing?"
+          description="The preprocessing pipeline prepares raw data for model training — by handling missing values, encoding categories, and scaling numbers. Machine learning models do not clean or fix data on their own; they train strictly on prepared data."
+        />
+        <WhyItMattersCard
+          title="Why Preprocessing Matters"
+          description="Raw datasets often contain missing values, inconsistent text, or duplicate rows that prevent models from training properly or skew predictions. Transparent, auditable preprocessing ensures reliable, consistent model inputs without hidden data distortion."
+        />
+      </motion.div>
+
       {error && (
         <div style={{ color: 'var(--danger)', background: 'var(--danger-bg)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
           {error}
@@ -540,6 +554,42 @@ const Preprocessing = () => {
           </div>
         </motion.div>
       )}
+
+      {/* Bottom Line */}
+      <BottomLineCard
+        status={Object.keys(selectedOperations).length > 0 ? 'info' : 'neutral'}
+        text={
+          Object.keys(selectedOperations).length > 0
+            ? `${Object.keys(selectedOperations).length} preprocessing operation(s) configured. Review the preview above and click 'Apply Preprocessing' to create your prepared dataset.`
+            : "No preprocessing operations selected yet. If your dataset contains missing values or formatting inconsistencies, select the recommended strategies above or click 'Skip Preprocessing' to proceed directly with your raw dataset."
+        }
+        actionLabel="Continue to Fairness"
+        onAction={() => navigate('/fairness-audit')}
+      />
+
+      {/* Technical Details: Progressive Disclosure */}
+      <TechnicalDetails title="Technical Details — Preprocessing Pipeline Architecture">
+        <div className="space-y-4 text-xs font-mono">
+          <div className="p-3 bg-[var(--tile-bg)] rounded-lg">
+            <span className="text-[var(--indigo)] font-bold">Pipeline Architecture:</span>
+            <div className="text-text-muted mt-1">
+              Raw Dataset &rarr; Data Health Inspection &rarr; Preprocessing Pipeline (Imputation / Encoding / Scaling) &rarr; Prepared Dataset &rarr; Model Training &rarr; Fairness &amp; Explainability
+            </div>
+          </div>
+          <div>
+            <span className="text-text-muted">Active Plan (Configured Operations):</span>
+            <pre className="mt-1 p-3 bg-[var(--tile-bg)] rounded-lg overflow-x-auto text-text">
+              {JSON.stringify(Object.values(selectedOperations), null, 2)}
+            </pre>
+          </div>
+          <div>
+            <span className="text-text-muted">Detected Data Health Issues:</span>
+            <pre className="mt-1 p-3 bg-[var(--tile-bg)] rounded-lg overflow-x-auto text-text">
+              {JSON.stringify(issues, null, 2)}
+            </pre>
+          </div>
+        </div>
+      </TechnicalDetails>
 
     </motion.div>
   );

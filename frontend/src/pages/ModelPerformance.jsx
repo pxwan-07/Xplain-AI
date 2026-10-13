@@ -2,7 +2,16 @@ import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
-import { Target, Brain, ArrowRight, ShieldCheck, Play, AlertCircle, CheckCircle2, AlertTriangle, Layers, Sparkles, ChevronRight } from 'lucide-react';
+import { Target, Brain, ArrowRight, ShieldCheck, Play, AlertCircle, CheckCircle2, AlertTriangle, Layers, Sparkles, ChevronRight, HelpCircle } from 'lucide-react';
+import {
+  WhatIsThisCard,
+  FindingCard,
+  WhyItMattersCard,
+  BottomLineCard,
+  TechnicalDetails,
+  MetricExplanation
+} from '../components/explanations';
+import { getModelPerformanceInterpretation } from '../utils/interpretation';
 
 const ModelPerformance = () => {
   const { auditState, setAuditState } = useContext(AuditContext);
@@ -37,13 +46,11 @@ const ModelPerformance = () => {
         const data = response.data.data;
         setOptions(data);
 
-        // Auto-select recommended target if available
         const recTarget = data.recommended_target || (data.target_candidates && data.target_candidates[0]);
         if (recTarget) {
           setTargetColumn(recTarget);
           const classes = data.target_classes && data.target_classes[recTarget];
           if (classes && classes.length > 0) {
-            // Find likely positive class from target_candidate_details or default to classes[0]
             const targetDetail = data.target_candidate_details?.find(t => t.column === recTarget);
             const likelyPos = targetDetail?.likely_positive != null ? String(targetDetail.likely_positive) : String(classes[0]);
             setPositiveLabel(likelyPos);
@@ -83,7 +90,6 @@ const ModelPerformance = () => {
         positive_label: positiveLabel,
         audit_id: auditState?.auditId
       };
-      // Send profiled feature columns if available
       if (options?.feature_columns && options.feature_columns.length > 0) {
         payload.feature_columns = options.feature_columns.filter(f => f !== targetColumn);
       }
@@ -103,32 +109,11 @@ const ModelPerformance = () => {
           },
           modelResults: data.metrics
         }));
-
-        // If fairness audit was already configured, automatically update it with the new test predictions
-        if (auditState.fairnessConfig) {
-          const updatedFairnessConfig = {
-            ...auditState.fairnessConfig,
-            test_predictions_path: data.test_predictions_path,
-            prediction_column: data.prediction_column
-          };
-          api.post('/fairness/audit', updatedFairnessConfig).then(fRes => {
-            if (fRes.data.status === 'success') {
-              setAuditState(prev => ({
-                ...prev,
-                fairnessConfig: updatedFairnessConfig,
-                fairnessResults: fRes.data.data
-              }));
-            }
-          }).catch(err => {
-            console.warn("Could not auto-update prediction fairness:", err);
-          });
-        }
       } else {
         setError(response.data.message || 'Failed to train baseline model.');
       }
     } catch (err) {
-      const serverMsg = err.response?.data?.message || err.response?.data?.error?.message;
-      setError(serverMsg || err.message || 'Server error during training.');
+      setError(err.response?.data?.message || 'Server error while training model.');
     } finally {
       setLoading(false);
     }
@@ -136,75 +121,69 @@ const ModelPerformance = () => {
 
   if (!activeDataset) return null;
 
-  if (loading) {
-    return (
-      <div className="glass text-center p-12 max-w-lg mx-auto mt-12 animate-fade-in">
-        <Brain size={48} className="mx-auto mb-4 text-[var(--accent)] animate-pulse" />
-        <h2 className="text-xl font-bold mb-2">Training Baseline Model...</h2>
-        <p className="text-text-muted">Evaluating cross-validation splits and feature encodings.</p>
-      </div>
-    );
-  }
-
-  // NO MODEL VIEW: Build baseline with automatic dataset profiling
-  if (!modelState || modelState.status === 'none') {
+  // STATE: NO MODEL YET (TRAINING SETUP VIEW)
+  if (modelState?.status === 'none') {
     const recommendedTarget = options?.recommended_target;
-    const targetDetails = options?.target_candidate_details || [];
-    const selectedTargetInfo = targetDetails.find(t => t.column === targetColumn);
     const includedFeatures = options?.feature_columns?.filter(f => f !== targetColumn) || [];
     const excludedColumns = options?.excluded_columns || [];
 
     return (
-      <div className="space-y-8 animate-slide-up max-w-4xl mx-auto pb-16">
-        <div className="text-center pt-4">
-          <div className="w-16 h-16 rounded-2xl glass-strong flex items-center justify-center mx-auto mb-4 text-[var(--accent)] shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
-            <Brain size={32} />
+      <div className="space-y-8 animate-slide-up pb-16 max-w-4xl mx-auto">
+        <div className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+              <Brain size={24} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
+                  Phase 5 — Model Training
+                </span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Model Performance Setup</h1>
+              <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
+                Train a clean baseline Logistic Regression classifier on your data in seconds to evaluate accuracy and fairness.
+              </p>
+            </div>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight mb-2">Build Baseline Model</h1>
-          <p className="text-text-muted max-w-xl mx-auto text-sm leading-relaxed">
-            Xplain automatically inspects your dataset schema, validates candidate target outcomes, and trains a transparent baseline classifier.
-          </p>
+          <div className="flex gap-4 w-full sm:w-auto">
+            <button onClick={() => navigate('/fairness-config')} className="btn btn-tonal flex-1 sm:flex-none">
+              Fairness Setup
+            </button>
+          </div>
         </div>
-        
+
+        {/* Layer 1: Orientation */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <WhatIsThisCard
+            title="What is this?"
+            badge="Baseline Model"
+            description="Xplain trains an interpretable baseline classifier directly on your prepared dataset without requiring external Python exports or ML code."
+          />
+          <WhyItMattersCard
+            title="Why does it matter?"
+            text="Having a trained model unlocks held-out test evaluations, prediction parity metrics (Equalized Odds), and feature explainability (SHAP & LIME)."
+          />
+        </div>
+
         {error && (
-          <div className="bg-[rgba(255,69,58,0.1)] text-[var(--red)] p-4 rounded-xl flex items-center gap-3 text-left border border-[rgba(255,69,58,0.2)]">
-            <AlertCircle size={20} className="shrink-0" />
-            <span className="text-sm font-medium">{error}</span>
+          <div className="p-4 rounded-xl bg-[rgba(255,69,58,0.15)] border border-[rgba(255,69,58,0.3)] text-[var(--red)] text-sm font-semibold flex items-center gap-3">
+            <AlertTriangle size={18} />
+            {error}
           </div>
         )}
 
-        {/* Target Outcome Card */}
-        <div className="glass p-7 rounded-2xl space-y-6">
-          <div className="flex items-center justify-between border-b border-[var(--glass-border)] pb-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">Step 1 — Target Selection</span>
-              <h3 className="text-lg font-bold text-text mt-0.5">Recommended Target Outcome</h3>
-            </div>
-            {targetColumn === recommendedTarget && (
-              <span className="badge badge-pass flex items-center gap-1.5 py-1 px-3">
-                <Sparkles size={13} /> Recommended by Xplain
-              </span>
-            )}
+        {/* Step 1: Target Outcome */}
+        <div className="glass p-6 sm:p-8 rounded-2xl space-y-6">
+          <div className="border-b border-[var(--glass-border)] pb-4">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">Step 1 — Target Objective</span>
+            <h3 className="text-xl font-bold text-text mt-0.5">Select Target Column & Positive Outcome</h3>
           </div>
 
-          {/* Recommended rationale banner */}
-          {selectedTargetInfo && (
-            <div className="glass-strong p-4 rounded-xl border border-[rgba(88,86,214,0.2)] bg-[rgba(88,86,214,0.04)] space-y-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
-                <CheckCircle2 size={16} /> Why this target?
-              </div>
-              <ul className="text-xs text-text-muted space-y-1 list-disc list-inside">
-                {selectedTargetInfo.reasons?.map((r, idx) => (
-                  <li key={idx}>{r}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-2">
-                Target Column (Override allowed)
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text">
+                Target Column (Outcome to Predict)
               </label>
               <select 
                 className="w-full p-3.5 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] outline-none text-sm font-medium"
@@ -220,13 +199,13 @@ const ModelPerformance = () => {
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-2">
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text">
                 Positive Outcome Class
               </label>
               {targetColumn && options?.target_classes && options.target_classes[targetColumn] ? (
                 <select 
-                  className="w-full p-3.5 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] outline-none text-sm font-medium"
+                  className="w-full p-3.5 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] outline-none text-sm font-medium font-mono"
                   value={positiveLabel}
                   onChange={e => setPositiveLabel(e.target.value)}
                 >
@@ -244,174 +223,224 @@ const ModelPerformance = () => {
           </div>
         </div>
 
-        {/* Feature Profiling Card */}
-        <div className="glass p-7 rounded-2xl space-y-6">
+        {/* Step 2: Feature Architecture */}
+        <div className="glass p-6 sm:p-8 rounded-2xl space-y-6">
           <div className="border-b border-[var(--glass-border)] pb-4">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">Step 2 — Feature Architecture</span>
-            <h3 className="text-lg font-bold text-text mt-0.5">How Xplain Will Build The Model</h3>
+            <h3 className="text-xl font-bold text-text mt-0.5">Automated Feature Selection</h3>
             <p className="text-xs text-text-muted mt-1">
-              Xplain automatically retains clean predictors and excludes identifiers, constants, and leakage columns.
+              Xplain automatically retains clean predictors and excludes identifiers, constants, and target leakage.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Included Features */}
             <div className="glass-strong p-4 rounded-xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--green)] flex items-center gap-1.5">
-                  <CheckCircle2 size={14} /> Features Model Will Use ({includedFeatures.length})
-                </span>
-              </div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--green)] flex items-center gap-1.5">
+                <CheckCircle2 size={14} /> Features Model Will Use ({includedFeatures.length})
+              </span>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-2">
-                {includedFeatures.length > 0 ? (
-                  includedFeatures.map(feat => (
-                    <div key={feat} className="text-xs py-1 px-2.5 rounded-lg bg-[rgba(52,211,153,0.08)] text-text flex items-center gap-2">
-                      <span className="text-[var(--green)]">✓</span>
-                      <span className="font-mono font-medium">{feat}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-text-muted italic">No usable features identified.</p>
-                )}
+                {includedFeatures.map(feat => (
+                  <div key={feat} className="text-xs py-1.5 px-2.5 rounded-lg bg-[rgba(52,211,153,0.08)] text-text flex items-center gap-2">
+                    <span className="text-[var(--green)]">✓</span>
+                    <span className="font-mono font-medium">{feat}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Excluded Features */}
             <div className="glass-strong p-4 rounded-xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--orange)] flex items-center gap-1.5">
-                  <AlertTriangle size={14} /> Excluded Columns ({excludedColumns.length})
-                </span>
-              </div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--orange)] flex items-center gap-1.5">
+                <AlertTriangle size={14} /> Excluded Columns ({excludedColumns.length})
+              </span>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-2">
-                {excludedColumns.length > 0 ? (
-                  excludedColumns.map(item => (
-                    <div key={item.column} className="text-xs py-1.5 px-2.5 rounded-lg bg-[rgba(255,159,10,0.08)] space-y-0.5">
-                      <div className="font-mono font-bold text-text flex items-center gap-1.5">
-                        <span className="text-[var(--orange)]">⚠</span> {item.column}
-                      </div>
-                      <div className="text-[11px] text-text-muted pl-4">{item.reason}</div>
+                {excludedColumns.map(item => (
+                  <div key={item.column} className="text-xs py-1.5 px-2.5 rounded-lg bg-[rgba(255,159,10,0.08)] space-y-0.5">
+                    <div className="font-mono font-bold text-text flex items-center gap-1.5">
+                      <span className="text-[var(--orange)]">⚠</span> {item.column}
                     </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-text-muted italic">No columns required exclusion.</p>
-                )}
+                    <div className="text-[11px] text-text-muted pl-4">{item.reason}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
 
           <button 
             onClick={handleTrainBaseline}
+            disabled={loading}
             className="btn btn-primary w-full py-4 text-base font-bold flex items-center justify-center gap-2 shadow-[0_4px_24px_rgba(88,86,214,0.3)] mt-4"
           >
-            <Brain size={18} /> Train Baseline Model Now
+            <Brain size={18} /> {loading ? 'Training Baseline Model...' : 'Train Baseline Model Now'}
           </button>
         </div>
       </div>
     );
   }
 
-  // MODEL RESULTS VIEW (Baseline trained)
+  // STATE: MODEL TRAINED AND EVALUATED
   const data = modelState.data;
   const metrics = data?.metrics?.metrics || {};
   const cm = data?.metrics?.confusion_matrix || {};
+  const interp = getModelPerformanceInterpretation(metrics, data?.target_column, data?.positive_label);
 
   return (
     <div className="space-y-8 animate-slide-up pb-16 max-w-5xl mx-auto">
-      <div className="glass p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      {/* Header Block */}
+      <div className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
         <div>
-          <span className="badge badge-pass mb-2 inline-flex items-center gap-1">
-            <CheckCircle2 size={12} /> Baseline Trained
-          </span>
-          <h1 className="text-3xl font-bold tracking-tight">Model Performance</h1>
-          <p className="text-text-muted text-sm mt-1">Evaluation of the model on the held-out test set.</p>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="badge badge-pass inline-flex items-center gap-1 text-xs">
+              <CheckCircle2 size={12} /> Baseline Trained
+            </span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Model Performance</h1>
+          <p className="text-text-muted text-sm mt-1">
+            Evaluation of predictions on the held-out test set ({data.test_rows} test records).
+          </p>
         </div>
         <div className="flex gap-3 items-center w-full sm:w-auto">
-          <button onClick={() => navigate('/fairness-audit')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
-            Continue to Model Fairness <ArrowRight size={16} />
+          <button onClick={() => navigate('/fairness-audit')} className="btn btn-tonal flex-1 sm:flex-none">
+            Check Model Fairness
+          </button>
+          <button onClick={() => navigate('/shap')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
+            Proceed to SHAP <ArrowRight size={16} />
           </button>
         </div>
       </div>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1 glass p-6 border-l-4 border-[var(--indigo)] space-y-4">
-          <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider mb-2">Model Identity</h3>
-          <div>
-             <div className="text-xs text-text-muted uppercase">Model</div>
-             <div className="font-bold text-text">{data.model_name || 'Xplain Baseline'}</div>
-          </div>
-          <div>
-             <div className="text-xs text-text-muted uppercase">Type</div>
-             <div className="font-bold text-text">{data.model_type || 'Logistic Regression'}</div>
-          </div>
-          <div>
-             <div className="text-xs text-text-muted uppercase">Target Column</div>
-             <div className="font-bold text-[var(--accent)]">{data.target_column}</div>
-          </div>
-          <div>
-             <div className="text-xs text-text-muted uppercase">Positive outcome</div>
-             <div className="font-bold text-[var(--green)]">{String(data.positive_label)}</div>
-          </div>
-          <div>
-             <div className="text-xs text-text-muted uppercase">Features Used</div>
-             <div className="font-bold text-text">{data.feature_columns?.length || 0} features</div>
-          </div>
-          <div>
-             <div className="text-xs text-text-muted uppercase">Evaluation data</div>
-             <div className="font-bold text-text">Held-out test set ({data.test_rows} rows)</div>
-          </div>
-        </div>
-        
-        <div className="lg:col-span-2 glass p-6 space-y-6">
-          <div>
-            <h3 className="text-lg font-bold mb-4">Test Set Evaluation Metrics</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="glass-strong p-3.5 rounded-xl text-center">
-                <div className="text-2xl font-bold text-[var(--accent)]">{metrics.accuracy != null ? (metrics.accuracy * 100).toFixed(1) + '%' : 'N/A'}</div>
-                <div className="text-xs font-semibold text-text-muted uppercase mt-1">Accuracy</div>
-              </div>
-              <div className="glass-strong p-3.5 rounded-xl text-center">
-                <div className="text-2xl font-bold text-[var(--blue)]">{metrics.precision != null ? (metrics.precision * 100).toFixed(1) + '%' : 'N/A'}</div>
-                <div className="text-xs font-semibold text-text-muted uppercase mt-1">Precision</div>
-              </div>
-              <div className="glass-strong p-3.5 rounded-xl text-center">
-                <div className="text-2xl font-bold text-[var(--indigo)]">{metrics.recall != null ? (metrics.recall * 100).toFixed(1) + '%' : 'N/A'}</div>
-                <div className="text-xs font-semibold text-text-muted uppercase mt-1">Recall</div>
-              </div>
-              <div className="glass-strong p-3.5 rounded-xl text-center">
-                <div className="text-2xl font-bold text-[var(--green)]">{metrics.f1 != null ? (metrics.f1 * 100).toFixed(1) + '%' : 'N/A'}</div>
-                <div className="text-xs font-semibold text-text-muted uppercase mt-1">F1 Score</div>
-              </div>
-              <div className="glass-strong p-3.5 rounded-xl text-center">
-                <div className="text-2xl font-bold text-[var(--purple)]">{metrics.roc_auc != null ? (metrics.roc_auc).toFixed(3) : 'N/A'}</div>
-                <div className="text-xs font-semibold text-text-muted uppercase mt-1">ROC-AUC</div>
-              </div>
-            </div>
-          </div>
-          
-          <div>
-            <h3 className="text-lg font-bold mb-4">Confusion Matrix</h3>
-            <div className="grid grid-cols-2 gap-3 max-w-sm">
-               <div className="glass-strong p-3.5 text-center rounded-xl bg-[rgba(52,211,153,0.08)] border border-[rgba(52,211,153,0.3)]">
-                  <div className="text-[11px] text-text-muted uppercase mb-1">True Positives</div>
-                  <div className="text-xl font-bold text-[var(--green)]">{cm.true_positive !== undefined ? cm.true_positive : 'N/A'}</div>
-               </div>
-               <div className="glass-strong p-3.5 text-center rounded-xl bg-[rgba(255,69,58,0.08)] border border-[rgba(255,69,58,0.3)]">
-                  <div className="text-[11px] text-text-muted uppercase mb-1">False Positives</div>
-                  <div className="text-xl font-bold text-[var(--red)]">{cm.false_positive !== undefined ? cm.false_positive : 'N/A'}</div>
-               </div>
-               <div className="glass-strong p-3.5 text-center rounded-xl bg-[rgba(255,69,58,0.08)] border border-[rgba(255,69,58,0.3)]">
-                  <div className="text-[11px] text-text-muted uppercase mb-1">False Negatives</div>
-                  <div className="text-xl font-bold text-[var(--red)]">{cm.false_negative !== undefined ? cm.false_negative : 'N/A'}</div>
-               </div>
-               <div className="glass-strong p-3.5 text-center rounded-xl bg-[rgba(52,211,153,0.08)] border border-[rgba(52,211,153,0.3)]">
-                  <div className="text-[11px] text-text-muted uppercase mb-1">True Negatives</div>
-                  <div className="text-xl font-bold text-[var(--green)]">{cm.true_negative !== undefined ? cm.true_negative : 'N/A'}</div>
-               </div>
-            </div>
-          </div>
-        </div>
+
+      {/* Layer 1: Orientation */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <WhatIsThisCard
+          title="What is this?"
+          badge="Evaluation"
+          description={interp?.what_is_this}
+        />
+        <WhyItMattersCard
+          title="Why does it matter?"
+          text={interp?.why_it_matters}
+          recommendation="Evaluate whether precision or recall should take priority for your specific domain (e.g. medical diagnosis prioritizes recall, fraud detection balances false alarms)."
+        />
       </div>
+
+      {/* Layer 2: What did we find? (Finding Card) */}
+      <FindingCard
+        title="What did we find?"
+        headline={interp?.headline}
+        summary={interp?.summary}
+        status={interp?.status}
+        badge={`${(metrics.accuracy != null ? (metrics.accuracy * 100).toFixed(0) : '0')}% Accuracy`}
+      />
+
+      {/* Metric Cards with Plain Language Explanations */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <MetricExplanation
+          name="Accuracy"
+          userFriendlyName="Overall Correctness"
+          explanation="Share of all test records that the model correctly classified."
+          value={metrics.accuracy != null ? `${(metrics.accuracy * 100).toFixed(1)}%` : 'N/A'}
+          status={metrics.accuracy >= 0.8 ? 'Good' : metrics.accuracy >= 0.65 ? 'Moderate' : 'Review'}
+          statusType={metrics.accuracy >= 0.8 ? 'pass' : metrics.accuracy >= 0.65 ? 'info' : 'warning'}
+          technicalFormula="(TP + TN) / Total"
+        />
+
+        <MetricExplanation
+          name="Precision"
+          userFriendlyName="Positive Call Accuracy"
+          explanation="When the model predicts a positive result, how often is it actually correct?"
+          value={metrics.precision != null ? `${(metrics.precision * 100).toFixed(1)}%` : 'N/A'}
+          status={metrics.precision >= 0.75 ? 'Good' : metrics.precision >= 0.6 ? 'Moderate' : 'Review'}
+          statusType={metrics.precision >= 0.75 ? 'pass' : metrics.precision >= 0.6 ? 'info' : 'warning'}
+          technicalFormula="TP / (TP + FP)"
+        />
+
+        <MetricExplanation
+          name="Recall"
+          userFriendlyName="Positive Cases Found"
+          explanation="Share of all actual positive cases that the model successfully identified."
+          value={metrics.recall != null ? `${(metrics.recall * 100).toFixed(1)}%` : 'N/A'}
+          status={metrics.recall >= 0.75 ? 'Good' : metrics.recall >= 0.6 ? 'Moderate' : 'Review'}
+          statusType={metrics.recall >= 0.75 ? 'pass' : metrics.recall >= 0.6 ? 'info' : 'warning'}
+          technicalFormula="TP / (TP + FN)"
+        />
+
+        <MetricExplanation
+          name="F1 Score"
+          userFriendlyName="Harmonic Balance"
+          explanation="Balanced composite metric weighing precision against recall."
+          value={metrics.f1 != null ? `${(metrics.f1 * 100).toFixed(1)}%` : 'N/A'}
+          status={metrics.f1 >= 0.75 ? 'Good' : metrics.f1 >= 0.6 ? 'Moderate' : 'Review'}
+          statusType={metrics.f1 >= 0.75 ? 'pass' : metrics.f1 >= 0.6 ? 'info' : 'warning'}
+          technicalFormula="2 × (P × R) / (P + R)"
+        />
+      </div>
+
+      {/* Layer 3: Bottom Line Card */}
+      <BottomLineCard
+        title="Bottom Line"
+        headline="Baseline Model Evaluation Complete"
+        text={interp?.bottom_line}
+        status={interp?.status}
+        actionButton={
+          <button 
+            onClick={() => navigate('/shap')}
+            className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
+          >
+            Inspect Feature Drivers (SHAP) <ArrowRight size={16} />
+          </button>
+        }
+      />
+
+      {/* Layer 4: Technical Details Progressive Disclosure */}
+      <TechnicalDetails
+        title="Technical Details — Confusion Matrix & Classifier Metadata"
+        subtitle="Raw true positives, false positives, ROC-AUC, and feature coefficients"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Confusion Matrix */}
+          <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">Confusion Matrix (Held-out Test)</h4>
+            <div className="grid grid-cols-2 gap-3 text-center text-xs">
+              <div className="p-3 rounded-lg bg-[rgba(52,211,153,0.1)] border border-[rgba(52,211,153,0.25)]">
+                <span className="text-[10px] text-text-muted uppercase block mb-1">True Positives</span>
+                <strong className="text-lg font-bold text-[var(--green)]">{cm.true_positive ?? 'N/A'}</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-[rgba(255,69,58,0.1)] border border-[rgba(255,69,58,0.25)]">
+                <span className="text-[10px] text-text-muted uppercase block mb-1">False Positives (Alarms)</span>
+                <strong className="text-lg font-bold text-[var(--red)]">{cm.false_positive ?? 'N/A'}</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-[rgba(255,69,58,0.1)] border border-[rgba(255,69,58,0.25)]">
+                <span className="text-[10px] text-text-muted uppercase block mb-1">False Negatives (Misses)</span>
+                <strong className="text-lg font-bold text-[var(--red)]">{cm.false_negative ?? 'N/A'}</strong>
+              </div>
+              <div className="p-3 rounded-lg bg-[rgba(52,211,153,0.1)] border border-[rgba(52,211,153,0.25)]">
+                <span className="text-[10px] text-text-muted uppercase block mb-1">True Negatives</span>
+                <strong className="text-lg font-bold text-[var(--green)]">{cm.true_negative ?? 'N/A'}</strong>
+              </div>
+            </div>
+          </div>
+
+          {/* Model Specification */}
+          <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-2 text-xs">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Classifier Identity</h4>
+            <div className="flex justify-between py-1 border-b border-[var(--glass-border)]">
+              <span className="text-text-muted">Estimator:</span>
+              <strong className="text-text font-mono">{data.model_type || 'Logistic Regression'}</strong>
+            </div>
+            <div className="flex justify-between py-1 border-b border-[var(--glass-border)]">
+              <span className="text-text-muted">ROC-AUC Score:</span>
+              <strong className="text-text font-mono">{metrics.roc_auc != null ? metrics.roc_auc.toFixed(3) : 'N/A'}</strong>
+            </div>
+            <div className="flex justify-between py-1 border-b border-[var(--glass-border)]">
+              <span className="text-text-muted">Test Sample Rows:</span>
+              <strong className="text-text font-mono">{data.test_rows}</strong>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-text-muted">Features Used:</span>
+              <strong className="text-text font-mono">{data.feature_columns?.length || 0} columns</strong>
+            </div>
+          </div>
+        </div>
+      </TechnicalDetails>
     </div>
   );
 };

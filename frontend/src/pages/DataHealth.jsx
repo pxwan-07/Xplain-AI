@@ -4,7 +4,20 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { motion } from 'framer-motion';
-import { Activity, ArrowRight, ShieldCheck, AlertTriangle, Layers } from 'lucide-react';
+import { Activity, ArrowRight, ShieldCheck, AlertTriangle, Layers, Sparkles, Sliders } from 'lucide-react';
+import {
+  WhatIsThisCard,
+  FindingCard,
+  WhyItMattersCard,
+  BottomLineCard,
+  TechnicalDetails,
+  StatusBadge
+} from '../components/explanations';
+import {
+  getDataHealthInterpretation,
+  interpretCategoricalColumn,
+  interpretNumericalColumn
+} from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -87,7 +100,7 @@ const DataHealth = () => {
           </svg>
         </motion.div>
         <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">Analyzing Dataset Health...</motion.h2>
-        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Please wait while we process the dataset.</motion.p>
+        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Checking for missing values, duplicates, and column variation.</motion.p>
       </motion.div>
     );
   }
@@ -113,9 +126,11 @@ const DataHealth = () => {
 
   const { summary, issues, column_profiles, missing_analysis, numerical_analysis, categorical_analysis, constant_columns, low_variation_columns } = quality;
   const isHealthy = summary.status === 'Healthy';
+  const totalRows = dataset.num_rows || dataset.rows || 1;
+  const interp = getDataHealthInterpretation(quality, totalRows);
 
   return (
-    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8">
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-5xl mx-auto pb-16">
       {/* Header Block */}
       <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
         <div className="flex items-center gap-4">
@@ -123,26 +138,59 @@ const DataHealth = () => {
             <Activity size={24} />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Data Health Analysis</h1>
-            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Review the quality and structure of your dataset.</p>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
+                Phase 2 — Quality
+              </span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Data Health & Quality</h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
+              Comprehensive inspection of data cleanliness, missing patterns, and column distributions.
+            </p>
           </div>
         </div>
         <div className="flex gap-4 w-full sm:w-auto">
-          <button onClick={() => navigate('/preprocessing')} className="btn btn-primary flex-1 sm:flex-none">
-            Preprocessing <ArrowRight size={16} />
+          <button onClick={() => navigate('/preprocessing')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
+            Proceed to Preprocessing <ArrowRight size={16} />
           </button>
         </div>
       </motion.div>
-      
-      {/* Dataset Summary Grid */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      {/* Layer 1: What is this? & Why does it matter? */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <WhatIsThisCard
+          title="What is this?"
+          badge="Audit Phase"
+          description={interp?.what_is_this}
+        />
+        <WhyItMattersCard
+          title="Why does it matter?"
+          text={interp?.why_it_matters}
+          recommendation="Machine learning models do not repair missing or malformed data on their own. The preprocessing pipeline prepares the data."
+        />
+      </motion.div>
+
+      {/* Layer 2: What did we find? (Finding Card) */}
+      <motion.div variants={itemVariants}>
+        <FindingCard
+          title="What did we find?"
+          headline={interp?.headline}
+          summary={interp?.summary}
+          status={interp?.status}
+          badge={summary.status}
+        />
+      </motion.div>
+
+      {/* Summary Stat Grid */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${isHealthy ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]' : 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)]'}`}>
             <ShieldCheck size={28} />
           </div>
           <div className="flex flex-col">
-            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Status</span>
-            <span className={`text-3xl font-bold tracking-tight ${isHealthy ? 'text-[var(--green)]' : 'text-[var(--orange)]'}`}>{summary.status}</span>
+            <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Health Status</span>
+            <span className={`text-2xl sm:text-3xl font-bold tracking-tight ${isHealthy ? 'text-[var(--green)]' : 'text-[var(--orange)]'}`}>{summary.status}</span>
+            <span className="text-xs text-text-muted mt-1">{isHealthy ? 'Ready for pipeline' : 'Requires preparation'}</span>
           </div>
         </div>
         
@@ -151,10 +199,11 @@ const DataHealth = () => {
             <AlertTriangle size={28} />
           </div>
           <div className="flex flex-col">
-            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Missing Values</span>
-            <span className={`text-3xl font-bold tracking-tight ${summary.missing_cells > 0 ? 'text-[var(--orange)]' : 'text-[var(--text)]'}`}>
-              {summary.missing_cells.toLocaleString()} <span className="text-sm font-medium text-text-muted">({summary.missing_percentage.toFixed(2)}%)</span>
+            <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Missing Cells</span>
+            <span className={`text-2xl sm:text-3xl font-bold tracking-tight ${summary.missing_cells > 0 ? 'text-[var(--orange)]' : 'text-[var(--text)]'}`}>
+              {summary.missing_cells.toLocaleString()}
             </span>
+            <span className="text-xs text-text-muted mt-1">{summary.missing_percentage.toFixed(2)}% of dataset cells</span>
           </div>
         </div>
 
@@ -163,31 +212,37 @@ const DataHealth = () => {
             <Layers size={28} />
           </div>
           <div className="flex flex-col">
-            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Duplicate Rows</span>
-            <span className={`text-3xl font-bold tracking-tight ${summary.duplicate_rows > 0 ? 'text-[var(--orange)]' : 'text-[var(--text)]'}`}>
-              {summary.duplicate_rows.toLocaleString()} <span className="text-sm font-medium text-text-muted">({summary.duplicate_percentage.toFixed(2)}%)</span>
+            <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Duplicate Rows</span>
+            <span className={`text-2xl sm:text-3xl font-bold tracking-tight ${summary.duplicate_rows > 0 ? 'text-[var(--orange)]' : 'text-[var(--text)]'}`}>
+              {summary.duplicate_rows.toLocaleString()}
             </span>
+            <span className="text-xs text-text-muted mt-1">{summary.duplicate_percentage.toFixed(2)}% duplicate rate</span>
           </div>
         </div>
       </motion.div>
 
-      {/* Issues list */}
+      {/* Detected Issues */}
       {issues.length > 0 && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
-          <div className="px-6 py-5 border-b border-[var(--glass-border)]">
-            <h3 className="text-lg font-bold">Detected Issues</h3>
+        <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden">
+          <div className="px-6 py-5 border-b border-[var(--glass-border)] flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-text">Cataloged Issues & Warnings</h3>
+              <p className="text-xs text-text-muted mt-0.5">Specific anomalies detected by the quality scan.</p>
+            </div>
+            <span className="badge badge-active text-xs">{issues.length} Issues</span>
           </div>
-          <div className="p-6 flex flex-col gap-4">
+          <div className="p-6 flex flex-col gap-3">
             {issues.map((iss, idx) => (
-              <div key={idx} className={`glass-strong p-4 rounded-xl flex items-start gap-4 border-l-4 ${iss.severity === 'warning' ? 'border-[var(--orange)] bg-[rgba(255,159,10,0.05)]' : 'border-[var(--indigo)] bg-[rgba(88,86,214,0.05)]'}`}>
+              <div key={idx} className={`glass-strong p-4 rounded-xl flex items-start gap-4 border-l-4 ${iss.severity === 'warning' ? 'border-[var(--orange)] bg-[rgba(255,159,10,0.04)]' : 'border-[var(--indigo)] bg-[rgba(88,86,214,0.04)]'}`}>
                 <div className={`mt-0.5 ${iss.severity === 'warning' ? 'text-[var(--orange)]' : 'text-[var(--indigo)]'}`}>
-                  {iss.severity === 'warning' ? <AlertTriangle size={20} /> : <ShieldCheck size={20} />}
+                  {iss.severity === 'warning' ? <AlertTriangle size={18} /> : <ShieldCheck size={18} />}
                 </div>
                 <div>
-                  <div className="font-semibold text-text mb-1">
-                    {iss.column && `${iss.column} `}{iss.type}
+                  <div className="font-semibold text-text text-sm mb-0.5">
+                    {iss.column ? <strong className="text-text font-mono mr-1.5">{iss.column}</strong> : null}
+                    <span className="text-text-muted">• {iss.type}</span>
                   </div>
-                  <div className="text-text-muted text-sm leading-relaxed">{iss.message}</div>
+                  <div className="text-text-muted text-xs sm:text-sm leading-relaxed">{iss.message}</div>
                 </div>
               </div>
             ))}
@@ -195,172 +250,197 @@ const DataHealth = () => {
         </motion.div>
       )}
 
-      {/* Missing Value Analysis Chart */}
-      {missing_analysis.length > 0 && missing_analysis.some(m => m.missing_count > 0) && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
-          <div className="px-6 py-5 border-b border-[var(--glass-border)]">
-            <h3 className="text-lg font-bold">Missing Value Percentages</h3>
+      {/* Categorical Analysis — Overhauled with Human Explanations & Identifier Detection */}
+      {categorical_analysis.length > 0 && (
+        <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden p-6 sm:p-7 space-y-5">
+          <div className="border-b border-[var(--glass-border)] pb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
+                Categorical Analysis
+              </span>
+            </div>
+            <h3 className="text-xl font-bold text-text mt-1">Categorical Columns & Group Distributions</h3>
+            <p className="text-sm text-text-muted mt-1 leading-relaxed max-w-3xl">
+              Categorical columns contain labels or groups rather than continuous numbers (e.g. Department, Gender, Region). 
+              Xplain inspects each category count and flags identifier-like columns that should not be used as fairness groups.
+            </p>
           </div>
-          <div className="p-6 h-[320px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={missing_analysis.filter(m => m.missing_count > 0)} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--glass-border)" />
-                <XAxis dataKey="column" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} />
-                <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ borderRadius: '12px', border: '1px solid var(--border-glass)', background: 'var(--surface-glass)', backdropFilter: 'var(--blur-md)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)' }} />
-                <Bar dataKey="missing_percentage" fill="url(#colorMissing)" name="Missing %" radius={[4, 4, 0, 0]} />
-                <defs>
-                  <linearGradient id="colorMissing" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--indigo)" stopOpacity={1}/>
-                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={0.6}/>
-                  </linearGradient>
-                </defs>
-              </BarChart>
-            </ResponsiveContainer>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {categorical_analysis.map((cat, idx) => {
+              const interpretation = interpretCategoricalColumn(cat, totalRows);
+              return (
+                <div key={idx} className={`glass-strong p-5 rounded-xl border flex flex-col justify-between transition-all ${interpretation.isIdentifier ? 'border-[rgba(255,159,10,0.35)] bg-[rgba(255,159,10,0.03)]' : 'border-[var(--glass-border)] hover:border-[var(--indigo)]'}`}>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h4 className="font-bold text-text text-base m-0 font-mono truncate">{cat.column}</h4>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0" style={{ borderColor: `${interpretation.badgeColor}40`, color: interpretation.badgeColor }}>
+                        {interpretation.badge}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-text leading-relaxed font-medium mb-4">
+                      {interpretation.interpretation}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-[var(--glass-border)] space-y-2">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-text-muted">Most frequent value:</span>
+                      <strong className="text-text font-mono truncate max-w-[120px]">{cat.most_frequent}</strong>
+                    </div>
+                    <div className="w-full bg-[var(--glass-border)] rounded-full h-1.5 overflow-hidden">
+                      <div className="bg-[var(--indigo)] h-1.5 rounded-full" style={{ width: `${Math.min(cat.most_frequent_percentage, 100)}%` }} />
+                    </div>
+                    <div className="flex justify-between items-center text-[11px] text-text-muted">
+                      <span>Share of records:</span>
+                      <span className="font-bold text-text">{cat.most_frequent_percentage.toFixed(1)}%</span>
+                    </div>
+                    <div className="text-[11px] text-text-muted italic pt-1">
+                      Guidance: {interpretation.recommendation}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </motion.div>
       )}
 
-      {/* Column Health Table */}
-      <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[var(--glass-border)]">
-          <h3 className="text-lg font-bold">Column Profiles</h3>
-        </div>
-        <div className="max-h-[500px] overflow-y-auto">
-          <table className="w-full text-left border-collapse min-w-[600px]">
-            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
-              <tr>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Data Type</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Missing</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Missing %</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Unique</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Unique %</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--glass-border)]">
-              {column_profiles.map((col, idx) => {
-                const missingData = missing_analysis.find(m => m.column === col.column);
-                return (
-                  <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
-                    <td className="px-6 py-[14px] font-medium">{col.column}</td>
-                    <td className="px-6 py-[14px]">
-                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-lg text-[13px] font-mono text-text-muted group-hover:text-text transition-colors">{col.data_type}</span>
-                    </td>
-                    <td className="px-6 py-[14px] text-right font-medium">{col.missing_count.toLocaleString()}</td>
-                    <td className="px-6 py-[14px] text-right text-text-muted">{missingData ? missingData.missing_percentage.toFixed(2) : 0}%</td>
-                    <td className="px-6 py-[14px] text-right font-medium">{col.unique_count.toLocaleString()}</td>
-                    <td className="px-6 py-[14px] text-right text-text-muted">{col.unique_percentage.toFixed(2)}%</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      {/* Numerical Analysis — Overhauled with Human Explanations */}
+      {numerical_analysis.length > 0 && (
+        <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden p-6 sm:p-7 space-y-5">
+          <div className="border-b border-[var(--glass-border)] pb-4">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(10,132,255,0.12)] text-[var(--blue)]">
+                Numerical Analysis
+              </span>
+            </div>
+            <h3 className="text-xl font-bold text-text mt-1">Numerical Column Variations & Spreads</h3>
+            <p className="text-sm text-text-muted mt-1 leading-relaxed max-w-3xl">
+              Numerical analysis helps us understand the spread and center of continuous columns. Large differences between median and average suggest outliers or skewness.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {numerical_analysis.map((col, idx) => {
+              const numInterp = interpretNumericalColumn(col);
+              return (
+                <div key={idx} className="glass-strong p-5 rounded-xl border border-[var(--glass-border)] space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-text font-mono text-base m-0">{col.column}</h4>
+                    {col.potential_outlier_count > 0 && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[rgba(255,159,10,0.15)] text-[var(--orange)] border border-[rgba(255,159,10,0.3)]">
+                        {col.potential_outlier_count} Outliers
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm text-text leading-relaxed font-medium m-0">
+                    {numInterp.summary}
+                  </p>
+                  <p className="text-xs text-text-muted leading-relaxed m-0">
+                    {numInterp.skewNote}
+                  </p>
+
+                  <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[var(--glass-border)] text-center text-xs">
+                    <div className="p-1.5 rounded bg-[var(--tile-bg)]">
+                      <span className="text-[10px] text-text-muted uppercase block">Min</span>
+                      <strong className="text-text font-mono">{col.min !== null ? col.min.toFixed(1) : 'N/A'}</strong>
+                    </div>
+                    <div className="p-1.5 rounded bg-[var(--tile-bg)]">
+                      <span className="text-[10px] text-text-muted uppercase block">Median</span>
+                      <strong className="text-text font-mono">{col.median !== null ? col.median.toFixed(1) : 'N/A'}</strong>
+                    </div>
+                    <div className="p-1.5 rounded bg-[var(--tile-bg)]">
+                      <span className="text-[10px] text-text-muted uppercase block">Average</span>
+                      <strong className="text-text font-mono">{col.mean !== null ? col.mean.toFixed(1) : 'N/A'}</strong>
+                    </div>
+                    <div className="p-1.5 rounded bg-[var(--tile-bg)]">
+                      <span className="text-[10px] text-text-muted uppercase block">Max</span>
+                      <strong className="text-text font-mono">{col.max !== null ? col.max.toFixed(1) : 'N/A'}</strong>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Layer 3: Bottom Line Card */}
+      <motion.div variants={itemVariants}>
+        <BottomLineCard
+          title="Bottom Line"
+          headline={isHealthy ? "Data Ready for Preprocessing" : "Preprocessing Recommended"}
+          text={interp?.bottom_line}
+          status={interp?.status}
+          actionButton={
+            <button 
+              onClick={() => navigate('/preprocessing')}
+              className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
+            >
+              Prepare in Preprocessing <ArrowRight size={16} />
+            </button>
+          }
+        />
       </motion.div>
 
-      {/* Numerical Analysis */}
-      {numerical_analysis.length > 0 && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden">
-          <div className="px-6 py-5 border-b border-[var(--glass-border)]">
-            <h3 className="text-lg font-bold">Numerical Analysis</h3>
-          </div>
-          <div className="max-h-[500px] overflow-y-auto">
-            <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
+      {/* Layer 4: Technical Details Progressive Disclosure */}
+      <motion.div variants={itemVariants}>
+        <TechnicalDetails
+          title="Technical Details — Column Profiles & Distributions"
+          subtitle="Full numerical metrics, outlier detection counts, and missing value charts"
+        >
+          {/* Missing Value Analysis Chart */}
+          {missing_analysis.length > 0 && missing_analysis.some(m => m.missing_count > 0) && (
+            <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-4">Missing Cell Percentages by Column</h4>
+              <div className="h-[240px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={missing_analysis.filter(m => m.missing_count > 0)} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--glass-border)" />
+                    <XAxis dataKey="column" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 11}} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 11}} />
+                    <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ borderRadius: '12px', border: '1px solid var(--border-glass)', background: 'var(--surface-glass)', backdropFilter: 'var(--blur-md)' }} />
+                    <Bar dataKey="missing_percentage" fill="var(--indigo)" name="Missing %" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {/* Column Profile Table */}
+          <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[var(--glass-bg-strong)] text-text-muted">
                 <tr>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Mean</th>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Median</th>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Std Dev</th>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Min</th>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Max</th>
-                  <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-center">Outliers</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase">Column</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase">Data Type</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Missing</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Missing %</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Unique</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Unique %</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--glass-border)]">
-                {numerical_analysis.map((col, idx) => (
-                  <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors group">
-                    <td className="px-6 py-[14px] font-medium">{col.column}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm">{col.mean !== null ? col.mean.toFixed(2) : 'N/A'}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm">{col.median !== null ? col.median.toFixed(2) : 'N/A'}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm text-text-muted">{col.std_dev !== null ? col.std_dev.toFixed(2) : 'N/A'}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm text-text-muted">{col.min !== null ? col.min.toFixed(2) : 'N/A'}</td>
-                    <td className="px-6 py-[14px] text-right font-mono text-sm text-text-muted">{col.max !== null ? col.max.toFixed(2) : 'N/A'}</td>
-                    <td className="px-6 py-[14px] text-center">
-                      {col.potential_outlier_count > 0 ? (
-                        <span className="badge badge-active">{col.potential_outlier_count}</span>
-                      ) : (
-                        <span className="text-text-muted opacity-50">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {column_profiles.map((col, idx) => {
+                  const mData = missing_analysis.find(m => m.column === col.column);
+                  return (
+                    <tr key={idx} className="hover:bg-[var(--hover-tonal)]">
+                      <td className="px-4 py-2 font-mono font-medium text-text">{col.column}</td>
+                      <td className="px-4 py-2 font-mono text-text-muted">{col.data_type}</td>
+                      <td className="px-4 py-2 text-right font-mono">{col.missing_count}</td>
+                      <td className="px-4 py-2 text-right font-mono">{mData ? mData.missing_percentage.toFixed(2) : 0}%</td>
+                      <td className="px-4 py-2 text-right font-mono">{col.unique_count}</td>
+                      <td className="px-4 py-2 text-right font-mono">{col.unique_percentage.toFixed(2)}%</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        </motion.div>
-      )}
-
-      {/* Categorical Analysis */}
-      {categorical_analysis.length > 0 && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
-          <h3 className="text-lg font-bold mb-6">Categorical Analysis</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {categorical_analysis.map((cat, idx) => (
-              <div key={idx} className="glass-strong p-5 rounded-xl border border-[var(--glass-border)] flex flex-col hover:border-[var(--indigo)] transition-colors">
-                <h4 className="font-semibold text-text mb-4 pb-3 border-b border-[var(--glass-border)]">{cat.column}</h4>
-                <div className="flex flex-col gap-3 text-sm">
-                  <div className="flex justify-between items-center">
-                    <span className="text-text-muted">Unique Categories:</span>
-                    <span className="font-bold text-text bg-[var(--hover-tonal)] px-2.5 py-1 rounded-lg">{cat.category_count}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-text-muted">Most Frequent:</span>
-                    <span className="font-bold text-text bg-[rgba(88,86,214,0.1)] text-[var(--indigo)] px-2.5 py-1 rounded-lg">{cat.most_frequent}</span>
-                  </div>
-                  <div className="w-full bg-[var(--glass-border)] rounded-full h-1.5 mt-1 overflow-hidden">
-                    <div className="bg-[var(--indigo)] h-1.5 rounded-full" style={{ width: `${cat.most_frequent_percentage}%` }}></div>
-                  </div>
-                  <div className="text-right text-xs text-text-muted">{cat.most_frequent_percentage.toFixed(1)}% of rows</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
-      )}
-      
-      {/* Constant & Low Variation */}
-      {(constant_columns.length > 0 || low_variation_columns.length > 0) && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6">
-          <h3 className="text-lg font-bold mb-6">Constant & Low Variation Columns</h3>
-          <div className="flex flex-col gap-4">
-            {constant_columns.length > 0 && (
-              <div className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--orange)] flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="font-bold text-text shrink-0">Constant Columns:</div> 
-                <div className="flex flex-wrap gap-2">
-                  {constant_columns.map(c => (
-                    <span key={c} className="bg-[rgba(255,159,10,0.1)] text-[var(--orange)] px-3 py-1 rounded-full text-sm font-medium">{c}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-            {low_variation_columns.length > 0 && (
-              <div className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--orange)] flex flex-col gap-4">
-                <div className="font-bold text-text">Low Variation Columns:</div>
-                <div className="flex flex-col gap-2">
-                  {low_variation_columns.map(c => (
-                    <div key={c.column} className="flex justify-between items-center bg-[var(--tile-bg)] p-3 rounded-xl text-sm border border-[var(--glass-border)]">
-                      <span className="font-medium">{c.column}</span>
-                      <span className="text-text-muted">Dominated by <strong className="text-text px-1">'{c.dominant_value}'</strong> <span className="bg-[rgba(255,159,10,0.1)] text-[var(--orange)] px-2 py-0.5 rounded-lg ml-2">{c.dominant_percentage.toFixed(1)}%</span></span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      )}
+        </TechnicalDetails>
+      </motion.div>
     </motion.div>
   );
 };

@@ -10,6 +10,13 @@ import {
   Fingerprint, Brain, Play, AlertCircle, Info, Hash, ListFilter,
   Search, ArrowRight, RefreshCw, CheckCircle2, TrendingUp, TrendingDown, Sparkles, FileText
 } from 'lucide-react';
+import {
+  WhatIsThisCard,
+  FindingCard,
+  WhyItMattersCard,
+  BottomLineCard,
+  TechnicalDetails
+} from '../components/explanations';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -341,164 +348,197 @@ function LIMEAnalysis() {
       {/* RESULTS DISPLAY */}
       {limeResults && !loading && (
         <>
-          {/* Prediction Overview Card */}
-          <motion.div variants={itemVariants} className="glass p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 border-l-4 border-l-[var(--green)]">
-            <div className="space-y-1">
-              <span className="text-xs uppercase font-bold text-text-muted tracking-wider">Model Prediction for Row {selectedRow}</span>
-              <div className="flex items-center gap-3">
-                <span className="text-2xl font-extrabold text-text">
-                  Predicted Class: <span className="text-[var(--accent)]">{prediction?.class}</span>
-                </span>
-                <span className="badge badge-pass flex items-center gap-1">
-                  <CheckCircle2 size={13} /> Output Evaluated
-                </span>
-              </div>
-            </div>
-
-            {probPercent && (
-              <div className="glass-strong p-4 rounded-xl flex items-center gap-4 min-w-[240px]">
-                <div className="flex-1">
-                  <div className="flex justify-between text-xs font-semibold mb-1.5">
-                    <span className="text-text-muted">Prediction Probability</span>
-                    <span className="text-[var(--green)] font-bold">{probPercent}%</span>
-                  </div>
-                  <div className="w-full bg-[rgba(255,255,255,0.1)] h-2 rounded-full overflow-hidden">
-                    <div
-                      className="bg-[var(--green)] h-full rounded-full transition-all duration-500"
-                      style={{ width: `${probPercent}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
+          {/* Layer 1: What is this? & Why does it matter? */}
+          <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <WhatIsThisCard
+              title="What is LIME?"
+              badge="Local Attribution"
+              description="LIME (Local Interpretable Model-agnostic Explanations) explains why the model made one specific prediction for an individual record by analyzing which observed values supported or opposed the outcome."
+            />
+            <WhyItMattersCard
+              title="Why does it matter?"
+              text="Individual explanations support accountability, transparency, and the right to explanation. When an automated decision affects a person, LIME reveals the exact contributing factors."
+            />
           </motion.div>
 
-          {/* Educational Note */}
-          <motion.div variants={itemVariants} className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--indigo)] flex gap-4 items-center">
-            <Info size={22} className="text-[var(--indigo)] shrink-0" />
-            <p className="m-0 text-text text-sm leading-relaxed">
-              <strong className="text-text font-bold">How LIME Works:</strong> LIME creates slight variations around this exact row to observe how predictions change.
-              Features in <span className="text-[var(--green)] font-bold">Green (+)</span> pushed the model toward this predicted outcome, while features in <span className="text-[var(--red)] font-bold">Red (-)</span> opposed it.
-            </p>
-          </motion.div>
+          {/* Layer 2: What did we find? (Finding Card) */}
+          {(() => {
+            const posFactors = chartData.filter(c => c.contribution > 0).map(c => c.feature);
+            const negFactors = chartData.filter(c => c.contribution < 0).map(c => c.feature);
+            const topPos = posFactors.slice(0, 2).join(' and ');
+            const topNeg = negFactors.slice(0, 2).join(' and ');
+            const factualSummary = topPos
+              ? `The model predicted "${prediction?.class}" mainly because of ${topPos}.${topNeg ? ` Factors pulling against this decision were ${topNeg}.` : ''}`
+              : `The model predicted "${prediction?.class}".`;
+            const bottomLineText = topPos
+              ? `This individual decision was influenced mainly by ${topPos}. Ensure these decision drivers are justifiable for this person.`
+              : `This particular decision was evaluated with local surrogate perturbation weights.`;
 
-          {/* Visualization Section */}
-          <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Diverging Bar Chart */}
-            <div className="lg:col-span-7 glass rounded-2xl overflow-hidden flex flex-col">
-              <div className="px-6 py-5 border-b border-[var(--glass-border)] flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-bold mb-1">Local Feature Contributions</h3>
-                  <p className="text-xs text-text-muted m-0">Magnitude and direction of weights for row {selectedRow}</p>
-                </div>
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="flex items-center gap-1 text-[var(--green)] font-semibold">
-                    <TrendingUp size={14} /> Supports (+)
-                  </span>
-                  <span className="flex items-center gap-1 text-[var(--red)] font-semibold">
-                    <TrendingDown size={14} /> Opposes (-)
-                  </span>
-                </div>
-              </div>
+            return (
+              <>
+                <motion.div variants={itemVariants}>
+                  <FindingCard
+                    title="What did we find? — In Simple Terms"
+                    headline={`Record #${selectedRow}: Predicted "${prediction?.class}" ${probPercent ? `(${probPercent}% Confidence)` : ''}`}
+                    summary={factualSummary}
+                    status="info"
+                    badge={`Row ${selectedRow}`}
+                  />
+                </motion.div>
 
-              <div className="h-[400px] p-6">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={chartData}
-                    layout="vertical"
-                    margin={{ top: 10, right: 30, left: 100, bottom: 10 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
-                    <XAxis
-                      type="number"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                    />
-                    <YAxis
-                      dataKey="feature"
-                      type="category"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: 'var(--text)', fontSize: 11 }}
-                      width={120}
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    <ReferenceLine x={0} stroke="var(--glass-border)" strokeWidth={2} />
-                    <Bar dataKey="contribution" radius={[4, 4, 4, 4]}>
-                      {chartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={entry.contribution >= 0 ? 'var(--green)' : 'var(--red)'}
+                {/* Prediction Overview Card */}
+                <motion.div variants={itemVariants} className="glass p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 border-l-4 border-l-[var(--green)]">
+                  <div className="space-y-1">
+                    <span className="text-xs uppercase font-bold text-text-muted tracking-wider">Model Decision for Record #{selectedRow}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl font-extrabold text-text">
+                        Predicted Outcome: <span className="text-[var(--accent)] font-mono">{prediction?.class}</span>
+                      </span>
+                      <span className="badge badge-pass flex items-center gap-1">
+                        <CheckCircle2 size={13} /> Evaluated
+                      </span>
+                    </div>
+                  </div>
+
+                  {probPercent && (
+                    <div className="glass-strong p-4 rounded-xl flex items-center gap-4 min-w-[240px]">
+                      <div className="flex-1">
+                        <div className="flex justify-between text-xs font-semibold mb-1.5">
+                          <span className="text-text-muted">Prediction Probability</span>
+                          <span className="text-[var(--green)] font-bold font-mono">{probPercent}%</span>
+                        </div>
+                        <div className="w-full bg-[rgba(255,255,255,0.1)] h-2 rounded-full overflow-hidden">
+                          <div
+                            className="bg-[var(--green)] h-full rounded-full transition-all duration-500"
+                            style={{ width: `${probPercent}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+
+                {/* Diverging Bar Chart */}
+                <motion.div variants={itemVariants} className="glass rounded-2xl overflow-hidden flex flex-col p-6 sm:p-7 space-y-4">
+                  <div className="border-b border-[var(--glass-border)] pb-4 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <h3 className="text-xl font-bold text-text">Factors Influencing This Prediction</h3>
+                      <p className="text-xs sm:text-sm text-text-muted mt-0.5">
+                        Green bars pushed toward "{prediction?.class}", while Red bars pushed in the opposite direction.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs font-semibold">
+                      <span className="flex items-center gap-1.5 text-[var(--green)]">
+                        <TrendingUp size={15} /> Supporting (+)
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[var(--red)]">
+                        <TrendingDown size={15} /> Opposing (-)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="h-[380px] w-full pt-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={chartData}
+                        layout="vertical"
+                        margin={{ top: 10, right: 30, left: 110, bottom: 10 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
+                        <XAxis
+                          type="number"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                         />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+                        <YAxis
+                          dataKey="feature"
+                          type="category"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: 'var(--text)', fontSize: 11, fontWeight: 600 }}
+                          width={130}
+                        />
+                        <Tooltip content={<CustomTooltip />} />
+                        <ReferenceLine x={0} stroke="var(--glass-border)" strokeWidth={2} />
+                        <Bar dataKey="contribution" radius={[4, 4, 4, 4]}>
+                          {chartData.map((entry, index) => (
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={entry.contribution >= 0 ? 'var(--green)' : 'var(--red)'}
+                            />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </motion.div>
 
-            {/* Feature Table Breakdown */}
-            <div className="lg:col-span-5 glass rounded-2xl overflow-hidden flex flex-col">
-              <div className="px-6 py-5 border-b border-[var(--glass-border)]">
-                <h3 className="text-lg font-bold mb-1">Feature Values & Rules</h3>
-                <p className="text-xs text-text-muted m-0">Observed condition vs contribution weight</p>
-              </div>
+                {/* Layer 3: Bottom Line Card */}
+                <motion.div variants={itemVariants}>
+                  <BottomLineCard
+                    title="Bottom Line"
+                    headline={`Record #${selectedRow} Decision Explained`}
+                    text={bottomLineText}
+                    status="info"
+                    actionButton={
+                      <button 
+                        onClick={() => navigate('/insights')}
+                        className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
+                      >
+                        Proceed to Key Findings <ArrowRight size={16} />
+                      </button>
+                    }
+                  />
+                </motion.div>
 
-              <div className="flex-1 overflow-y-auto max-h-[400px]">
-                <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 border-b border-[var(--glass-border)]">
-                    <tr>
-                      <th className="px-4 py-3 text-xs font-semibold text-text-muted uppercase">Rule / Condition</th>
-                      <th className="px-3 py-3 text-xs font-semibold text-text-muted uppercase text-right">Value</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-text-muted uppercase text-right">Weight</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--glass-border)] text-xs">
-                    {localExplanation.map((item, idx) => {
-                      const isPos = item.contribution > 0;
-                      return (
-                        <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors">
-                          <td className="px-4 py-3.5 font-medium text-text">
-                            <div className="font-semibold">{item.feature}</div>
-                            <span className={`inline-block mt-0.5 text-[10px] font-semibold uppercase px-1.5 py-0.2 rounded ${
-                              isPos ? 'bg-[rgba(52,211,153,0.1)] text-[var(--green)]' : 'bg-[rgba(239,68,68,0.1)] text-[var(--red)]'
-                            }`}>
-                              {isPos ? 'Supports' : 'Opposes'}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3.5 text-right font-mono text-text-muted">
-                            {item.value !== null ? String(item.value) : 'N/A'}
-                          </td>
-                          <td className="px-4 py-3.5 text-right font-mono font-bold">
-                            <span className={isPos ? 'text-[var(--green)]' : 'text-[var(--red)]'}>
-                              {isPos ? '+' : ''}{item.contribution.toFixed(4)}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Bottom Next Step Bar */}
-          <motion.div variants={itemVariants} className="glass p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <h4 className="text-base font-bold text-text">Ready for Global Insights & Synthesis?</h4>
-              <p className="text-xs text-text-muted m-0">
-                Proceed to the Insights engine to generate holistic audit findings and automated compliance recommendations.
-              </p>
-            </div>
-            <button
-              onClick={() => navigate('/insights')}
-              className="btn btn-primary px-6 py-3 flex items-center gap-2 whitespace-nowrap text-sm font-semibold"
-            >
-              Proceed to Insights <ArrowRight size={16} />
-            </button>
-          </motion.div>
+                {/* Layer 4: Technical Details Progressive Disclosure */}
+                <motion.div variants={itemVariants}>
+                  <TechnicalDetails
+                    title="Technical Details — Local Rules & Surrogate Regression Weights"
+                    subtitle="Observed feature thresholds, discretization rules, and linear perturbation weights"
+                  >
+                    <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] max-h-[360px]">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="bg-[var(--glass-bg-strong)] text-text-muted sticky top-0">
+                          <tr>
+                            <th className="px-4 py-2.5 font-semibold uppercase">Rule / Feature Condition</th>
+                            <th className="px-3 py-2.5 font-semibold uppercase text-right">Observed Value</th>
+                            <th className="px-4 py-2.5 font-semibold uppercase text-right">Surrogate Weight</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--glass-border)]">
+                          {localExplanation.map((item, idx) => {
+                            const isPos = item.contribution > 0;
+                            return (
+                              <tr key={idx} className="hover:bg-[var(--hover-tonal)]">
+                                <td className="px-4 py-2 font-mono font-medium text-text">
+                                  <span>{item.feature}</span>
+                                  <span className={`inline-block ml-2 text-[10px] font-bold uppercase px-1.5 py-0.2 rounded ${
+                                    isPos ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]' : 'bg-[rgba(239,68,68,0.15)] text-[var(--red)]'
+                                  }`}>
+                                    {isPos ? 'Supporting' : 'Opposing'}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-2 text-right font-mono text-text-muted">
+                                  {item.value !== null ? String(item.value) : 'N/A'}
+                                </td>
+                                <td className="px-4 py-2 text-right font-mono font-bold">
+                                  <span className={isPos ? 'text-[var(--green)]' : 'text-[var(--red)]'}>
+                                    {isPos ? '+' : ''}{item.contribution.toFixed(4)}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </TechnicalDetails>
+                </motion.div>
+              </>
+            );
+          })()}
         </>
       )}
     </motion.div>
@@ -506,3 +546,4 @@ function LIMEAnalysis() {
 }
 
 export default LIMEAnalysis;
+

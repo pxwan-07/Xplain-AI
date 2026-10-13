@@ -4,7 +4,16 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { motion } from 'framer-motion';
-import { Scale, ArrowRight, AlertTriangle, Brain, CheckCircle2, Lock, HelpCircle } from 'lucide-react';
+import { Scale, ArrowRight, AlertTriangle, Brain, CheckCircle2, Lock, HelpCircle, Users, Target, ShieldCheck, Info } from 'lucide-react';
+import {
+  WhatIsThisCard,
+  FindingCard,
+  WhyItMattersCard,
+  BottomLineCard,
+  TechnicalDetails,
+  StatusBadge
+} from '../components/explanations';
+import { getFairnessInterpretation } from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -39,7 +48,7 @@ const FairnessAudit = () => {
     }
 
     if (!fairnessConfig) {
-      // Auto-initialize fairnessConfig from backend profiling so the user isn't forced to manual config!
+      // Auto-initialize fairnessConfig from backend profiling so user isn't forced into empty state
       api.get('/fairness/config-options', { params: { filepath: activeDataset.saved_path } })
         .then(res => {
           if (res.data.status === 'success') {
@@ -78,7 +87,6 @@ const FairnessAudit = () => {
       return;
     }
     
-    // Automatically re-run audit if results don't exist or if model test predictions became available
     if (!fairnessResults) {
       runAudit();
     } else if (hasModel && !fairnessResults.prediction_metrics?.available && modelState?.data?.test_predictions_path) {
@@ -178,7 +186,7 @@ const FairnessAudit = () => {
           </svg>
         </motion.div>
         <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">Auditing Fairness & Dataset Bias...</motion.h2>
-        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Analyzing historical selection rates and demographic parity across groups.</motion.p>
+        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Comparing positive selection rates and demographic parity across groups.</motion.p>
       </motion.div>
     );
   }
@@ -203,22 +211,26 @@ const FairnessAudit = () => {
 
   if (!fairnessResults) return null;
 
-  const { group_stats, disparities, prediction_metrics, status, sensitive_column, reference_group, target_column, positive_label, intersectional, protected_columns, conditional_disparity } = fairnessResults;
+  const { group_stats = [], disparities = [], prediction_metrics = {}, status, sensitive_column, reference_group, target_column, positive_label, intersectional, protected_columns, conditional_disparity } = fairnessResults;
+  
   const chartData = group_stats.map(g => ({
     name: g.group,
-    'Positive Rate (%)': parseFloat(g.positive_rate.toFixed(1)),
-    'Total Count': g.count
+    'Favorable Rate (%)': parseFloat(g.positive_rate.toFixed(1)),
+    'Total Records': g.count
   }));
   
   const predChartData = prediction_metrics.available ? group_stats.map(g => ({
     name: g.group,
-    'TPR (Recall)': g.predictions?.tpr ? parseFloat((g.predictions.tpr * 100).toFixed(1)) : 0,
-    'FPR': g.predictions?.fpr ? parseFloat((g.predictions.fpr * 100).toFixed(1)) : 0
+    'Recall / True Positive Rate': g.predictions?.tpr ? parseFloat((g.predictions.tpr * 100).toFixed(1)) : 0,
+    'False Alarm Rate (FPR)': g.predictions?.fpr ? parseFloat((g.predictions.fpr * 100).toFixed(1)) : 0
   })) : [];
 
+  const interp = getFairnessInterpretation(fairnessResults);
+  const checkedGroupLabel = protected_columns ? protected_columns.join(' × ') : sensitive_column;
+
   return (
-    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-16 max-w-5xl mx-auto">
-      {/* Header Block with Mode Badge and Context-Aware CTA */}
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-20 max-w-5xl mx-auto">
+      {/* Header Block with Mode Badge and Navigation */}
       <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
@@ -226,15 +238,15 @@ const FairnessAudit = () => {
           </div>
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <span className="badge badge-active text-[11px] font-bold uppercase tracking-wider">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
                 {hasModel ? 'Mode B — Dataset Bias + Model Fairness' : 'Mode A — Dataset Bias Audit (Pre-Model)'}
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">
-              {intersectional ? 'Intersectional Bias & Fairness Audit' : 'Fairness & Bias Audit Results'}
+              {intersectional ? 'Intersectional Bias Audit' : 'Dataset Bias & Fairness Audit'}
             </h1>
             <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
-              Analyzing outcome disparities for <strong className="text-text">{protected_columns ? protected_columns.join(' × ') : sensitive_column}</strong> with outcome <strong className="text-text">{target_column} = {positive_label}</strong>
+              Comparing outcomes across groups in <strong className="text-text font-mono">{checkedGroupLabel}</strong> for decision <strong className="text-text font-mono">{target_column} = {positive_label}</strong>
             </p>
           </div>
         </div>
@@ -242,363 +254,275 @@ const FairnessAudit = () => {
           <button onClick={() => navigate('/fairness-config')} className="btn btn-tonal flex-1 sm:flex-none">
             Reconfigure
           </button>
-          
-          {/* PRIMARY CTA: Continue to Model Performance if no model, Continue to SHAP if model exists */}
           {!hasModel ? (
             <button onClick={() => navigate('/model-performance')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
-              Continue to Model Performance <ArrowRight size={16} />
+              Proceed to Model Performance <ArrowRight size={16} />
             </button>
           ) : (
             <button onClick={() => navigate('/shap')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
-              Continue to SHAP Analysis <ArrowRight size={16} />
+              Proceed to SHAP Analysis <ArrowRight size={16} />
             </button>
           )}
         </div>
       </motion.div>
-      
-      {/* Audit Summary Grid */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className={`glass p-6 flex items-center gap-5 border-l-4 ${status === 'no_major_disparity_detected' ? 'border-l-[var(--green)]' : status === 'review_required' ? 'border-l-[var(--orange)]' : 'border-l-[var(--text-muted)]'}`}>
-          <div className="flex flex-col">
-            <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Overall Status</span>
-            <span className={`text-xl font-bold tracking-tight capitalize ${status === 'no_major_disparity_detected' ? 'text-[var(--green)]' : status === 'review_required' ? 'text-[var(--orange)]' : 'text-text-muted'}`}>
-              {status === 'review_required' ? 'Potential Disparity Detected' : 'No Major Disparity'}
-            </span>
+
+      {/* Layer 1: What is this? & How was this check performed? */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <WhatIsThisCard
+          title="How was this fairness check performed?"
+          badge="Audit Basis"
+          description={`We compared the outcome rates of different groups within "${checkedGroupLabel}". The system evaluates whether some groups received favorable outcomes ("${target_column} = ${positive_label}") at substantially different rates than the comparison group ("${reference_group}").`}
+          bullets={[
+            `Target Decision: "${target_column}"`,
+            `Favorable Result: "${positive_label}"`,
+            `Comparison Baseline: "${reference_group}"`
+          ]}
+        />
+        <WhyItMattersCard
+          title="Why does it matter?"
+          text="Outcome differences in historical data can propagate systemic inequities or lead to biased AI models if left unaddressed. Identifying disparities early allows proactive rebalancing or mitigation."
+          recommendation="Observational differences suggest disparities in past outcomes, but do not by themselves prove legal discrimination or causality. Review with domain experts."
+        />
+      </motion.div>
+
+      {/* Layer 2: What did we find? (Finding Card) */}
+      <motion.div variants={itemVariants}>
+        <FindingCard
+          title="What did we find?"
+          headline={interp?.headline}
+          summary={interp?.summary}
+          status={interp?.status}
+          badge={<StatusBadge status={status} size="sm" />}
+        />
+      </motion.div>
+
+      {/* Audit Context Metric Cards (Plain Language) */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)]">
+          <span className="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Overall Fairness Verdict</span>
+          <div className="mt-1">
+            <StatusBadge status={status} />
           </div>
+          <span className="text-[11px] text-text-muted mt-2">Evaluation against configured thresholds</span>
         </div>
-        <div className="glass p-6 flex flex-col justify-center">
-          <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">{intersectional ? 'Protected Attributes' : 'Protected Attribute'}</span>
-          <span className="text-xl font-bold text-text truncate">{protected_columns ? protected_columns.join(' × ') : sensitive_column}</span>
+
+        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)]">
+          <span className="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Group Being Checked</span>
+          <strong className="text-base sm:text-lg font-bold text-text font-mono truncate">{checkedGroupLabel}</strong>
+          <span className="text-[11px] text-text-muted mt-1">Evaluated demographic attribute</span>
         </div>
-        <div className="glass p-6 flex flex-col justify-center">
-          <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Target Outcome</span>
-          <span className="text-xl font-bold text-text truncate">{target_column} = {positive_label}</span>
+
+        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)]">
+          <span className="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Favorable Outcome</span>
+          <strong className="text-base sm:text-lg font-bold text-[var(--green)] truncate">{target_column} = {positive_label}</strong>
+          <span className="text-[11px] text-text-muted mt-1">The outcome considered successful</span>
         </div>
-        <div className="glass p-6 flex flex-col justify-center bg-[rgba(88,86,214,0.05)] border border-[rgba(88,86,214,0.2)]">
-          <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Reference Group</span>
-          <span className="text-xl font-bold text-[var(--indigo)] truncate">{reference_group}</span>
+
+        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)] bg-[rgba(99,102,241,0.04)]">
+          <span className="text-xs font-bold text-[var(--accent)] uppercase tracking-wider mb-1">Comparison Baseline Group</span>
+          <strong className="text-base sm:text-lg font-bold text-[var(--accent)] truncate">{reference_group}</strong>
+          <span className="text-[11px] text-text-muted mt-1">Other groups are compared against this group</span>
         </div>
       </motion.div>
-      
+
       {/* ========================================================================= */}
-      {/* SECTION 1: DATASET BIAS AUDIT (WORKS INDEPENDENTLY WITHOUT A MODEL)      */}
+      {/* SECTION 1: DATASET BIAS AUDIT (GROUP OUTCOMES TABLE)                      */}
       {/* ========================================================================= */}
-      <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden border-t-4 border-t-[var(--accent)]">
+      <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden">
         <div className="px-6 py-5 border-b border-[var(--glass-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="badge badge-pass text-[10px] uppercase font-bold py-0.5 px-2">Section 1</span>
-              <h3 className="text-xl font-extrabold text-text">Dataset Bias Audit</h3>
-            </div>
-            <p className="text-xs text-text-muted mt-1">
-              Evaluates historical outcome distributions directly from observational data prior to any machine learning model.
+            <h3 className="text-lg font-bold text-text">Group Outcome Comparisons</h3>
+            <p className="text-xs text-text-muted mt-0.5">
+              Breakdown of sample sizes, favorable decision counts, and positive rates across groups.
             </p>
           </div>
+          <span className="badge badge-neutral text-xs">{group_stats.length} Groups Evaluated</span>
         </div>
 
         {/* Group Outcomes Table */}
-        <div className="max-h-[350px] overflow-y-auto">
-          <table className="w-full text-left border-collapse min-w-[600px]">
+        <div className="max-h-[380px] overflow-y-auto">
+          <table className="w-full text-left border-collapse min-w-[620px]">
             <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
               <tr>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Sample Count</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Representation</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Positive Outcome Count</th>
-                <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Historical Positive Rate</th>
+                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
+                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Group Size & Share</th>
+                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Favorable Outcomes</th>
+                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Outcome Rate</th>
+                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Subgroup Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--glass-border)]">
-              {group_stats.map((g, idx) => (
-                <tr key={idx} className={`hover:bg-[var(--hover-tonal)] transition-colors ${g.group === reference_group ? 'bg-[rgba(88,86,214,0.05)]' : ''}`}>
-                  <td className="px-6 py-[14px] font-medium flex items-center gap-2">
-                    {g.group} 
-                    {g.group === reference_group && <span className="badge badge-active text-[10px] px-1.5 py-0.5">REF</span>}
-                  </td>
-                  <td className="px-6 py-[14px] text-right">{g.count.toLocaleString()}</td>
-                  <td className="px-6 py-[14px] text-right text-text-muted">{g.percentage.toFixed(1)}%</td>
-                  <td className="px-6 py-[14px] text-right">{g.positive_count.toLocaleString()}</td>
-                  <td className="px-6 py-[14px] text-right font-bold text-[var(--indigo)]">
-                    {g.insufficient_data ? <span className="text-text-muted text-sm font-normal">Insufficient Data</span> : `${g.positive_rate.toFixed(1)}%`}
-                  </td>
-                </tr>
-              ))}
+              {group_stats.map((g, idx) => {
+                const isRef = g.group === reference_group;
+                const dItem = disparities.find(d => d.group === g.group);
+                const hasWarning = dItem && dItem.disparate_impact?.status === 'WARNING';
+
+                return (
+                  <tr key={idx} className={`hover:bg-[var(--hover-tonal)] transition-colors ${isRef ? 'bg-[rgba(99,102,241,0.05)]' : ''}`}>
+                    <td className="px-6 py-[14px] font-semibold text-text flex items-center gap-2">
+                      <span>{g.group}</span>
+                      {isRef && <span className="badge badge-active text-[10px] px-1.5 py-0.5">Comparison Baseline</span>}
+                    </td>
+                    <td className="px-6 py-[14px] text-xs sm:text-sm text-text">
+                      <strong>{g.count.toLocaleString()}</strong> records 
+                      <span className="text-text-muted ml-1">({g.percentage.toFixed(1)}% of dataset)</span>
+                    </td>
+                    <td className="px-6 py-[14px] text-right text-xs sm:text-sm font-medium">
+                      {g.positive_count.toLocaleString()} <span className="text-text-muted">/ {g.count}</span>
+                    </td>
+                    <td className="px-6 py-[14px] text-right font-bold font-mono text-sm">
+                      {g.insufficient_data ? (
+                        <span className="text-text-muted text-xs font-normal">Sample too small</span>
+                      ) : (
+                        <span className={hasWarning ? 'text-[var(--orange)]' : 'text-text'}>
+                          {g.positive_rate.toFixed(1)}%
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-[14px] text-right">
+                      {g.insufficient_data ? (
+                        <span className="text-[11px] font-bold text-text-muted px-2 py-0.5 rounded-full bg-[rgba(128,128,128,0.12)]">
+                          Not enough data
+                        </span>
+                      ) : isRef ? (
+                        <span className="text-[11px] font-bold text-[var(--accent)] px-2 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)]">
+                          Baseline
+                        </span>
+                      ) : hasWarning ? (
+                        <span className="text-[11px] font-bold text-[var(--orange)] px-2 py-0.5 rounded-full bg-[rgba(255,159,10,0.15)]">
+                          Potential difference
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-bold text-[var(--green)] px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.15)]">
+                          Within tolerance
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+
+        {/* Small Groups Explanation Callout */}
+        {group_stats.some(g => g.insufficient_data) && (
+          <div className="p-4 border-t border-[var(--glass-border)] bg-[rgba(255,159,10,0.04)] flex items-start gap-3">
+            <Info size={16} className="text-[var(--orange)] shrink-0 mt-0.5" />
+            <div className="text-xs text-text-muted leading-relaxed">
+              <strong className="text-text font-semibold">Small Sample Size Notice: </strong>
+              One or more groups have very few records. Because these groups are small, there is not enough statistical evidence to make a reliable conclusion on bias.
+            </div>
+          </div>
+        )}
         
         {/* Outcome Rate Bar Chart */}
         <div className="h-[280px] p-6 border-t border-[var(--glass-border)]">
+          <div className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Favorable Outcome Rate by Group (%)</div>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--glass-border)" />
               <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
               <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} />
               <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ backgroundColor: 'var(--surface-glass)', borderRadius: '12px', border: '1px solid var(--border-glass)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', backdropFilter: 'var(--blur-md)' }} />
-              <Legend />
-              <Bar dataKey="Positive Rate (%)" fill="url(#colorPositiveRate)" radius={[4, 4, 0, 0]} />
-              <defs>
-                <linearGradient id="colorPositiveRate" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--indigo)" stopOpacity={1}/>
-                  <stop offset="100%" stopColor="var(--blue)" stopOpacity={0.6}/>
-                </linearGradient>
-              </defs>
+              <Bar dataKey="Favorable Rate (%)" fill="var(--indigo)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
+      </motion.div>
 
-        {/* Dataset Disparity Metrics (DI / DPD) */}
-        <div className="border-t border-[var(--glass-border)] p-6 space-y-4">
-          <h4 className="text-sm font-bold text-text uppercase tracking-wider">Historical Outcome Disparity Ratios</h4>
-          <div className="max-h-[300px] overflow-y-auto">
-            <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead className="bg-[var(--glass-bg-strong)]">
+      {/* Layer 3: Bottom Line Card */}
+      <motion.div variants={itemVariants}>
+        <BottomLineCard
+          title="Bottom Line"
+          headline={interp?.headline}
+          text={interp?.bottom_line}
+          status={interp?.status}
+          actionButton={
+            !hasModel ? (
+              <button 
+                onClick={() => navigate('/model-performance')}
+                className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
+              >
+                Proceed to Model Training <ArrowRight size={16} />
+              </button>
+            ) : (
+              <button 
+                onClick={() => navigate('/shap')}
+                className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
+              >
+                Examine Feature Influence (SHAP) <ArrowRight size={16} />
+              </button>
+            )
+          }
+        />
+      </motion.div>
+
+      {/* Layer 4: Technical Details Progressive Disclosure */}
+      <motion.div variants={itemVariants}>
+        <TechnicalDetails
+          title="Technical Details — Disparity Metrics & Statistical Formulas"
+          subtitle="Formal Disparate Impact (DI) ratios, Demographic Parity Differences (DPD), and Equalized Odds"
+        >
+          {/* Formal Disparities Table */}
+          <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[var(--glass-bg-strong)] text-text-muted">
                 <tr>
-                  <th className="px-4 py-2 text-xs font-semibold text-text-muted uppercase">Group</th>
-                  <th className="px-4 py-2 text-xs font-semibold text-text-muted uppercase text-right">Demographic Parity Diff</th>
-                  <th className="px-4 py-2 text-xs font-semibold text-text-muted uppercase text-right">Disparate Impact (Ratio)</th>
-                  <th className="px-4 py-2 text-xs font-semibold text-text-muted uppercase">Interpretation</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase">Group</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Demographic Parity Diff (DPD)</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Disparate Impact Ratio (DI)</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Status</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase">Formal Interpretation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--glass-border)]">
-                {disparities.map((d, idx) => {
-                  const dpdObj = d.demographic_parity_difference;
-                  const diObj = d.disparate_impact;
-                  const dpdValue = dpdObj.value != null ? dpdObj.value.toFixed(3) : 'N/A';
-                  const diValue = diObj.value != null ? diObj.value.toFixed(3) : 'N/A';
-                  const isInsufficient = dpdObj.status === 'INSUFFICIENT_DATA';
-
-                  return (
-                    <tr key={idx} className="hover:bg-[var(--hover-tonal)] text-xs">
-                      <td className="px-4 py-3 font-semibold text-text">{d.group}</td>
-                      <td className="px-4 py-3 text-right">
-                        {isInsufficient ? (
-                          <span className="text-text-muted italic">Insufficient sample</span>
-                        ) : (
-                          <span className="font-mono font-bold">{dpdValue}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {isInsufficient ? (
-                          <span className="text-text-muted italic">Insufficient sample</span>
-                        ) : (
-                          <div className="flex items-center justify-end gap-2">
-                            <span className={`badge ${diObj.status === 'WARNING' ? 'badge-active' : 'badge-completed'} py-0.5 px-1 text-[10px]`}>
-                              {diObj.status}
-                            </span>
-                            <span className="font-mono font-bold">{diValue}</span>
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-text-muted leading-relaxed">
-                        {isInsufficient ? diObj.interpretation : diObj.interpretation}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {disparities.map((d, idx) => (
+                  <tr key={idx} className="hover:bg-[var(--hover-tonal)]">
+                    <td className="px-4 py-2.5 font-mono font-bold text-text">{d.group}</td>
+                    <td className="px-4 py-2.5 text-right font-mono">
+                      {d.demographic_parity_diff?.value !== null && d.demographic_parity_diff?.value !== undefined ? (
+                        <span className={d.demographic_parity_diff.status === 'WARNING' ? 'text-[var(--orange)] font-bold' : 'text-text'}>
+                          {(d.demographic_parity_diff.value * 100).toFixed(1)}%
+                        </span>
+                      ) : 'N/A'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono">
+                      {d.disparate_impact?.value !== null && d.disparate_impact?.value !== undefined ? (
+                        <span className={d.disparate_impact.status === 'WARNING' ? 'text-[var(--orange)] font-bold' : 'text-text'}>
+                          {d.disparate_impact.value.toFixed(3)}
+                        </span>
+                      ) : 'N/A'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${d.disparate_impact?.status === 'PASS' ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]' : 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)]'}`}>
+                        {d.disparate_impact?.status || 'N/A'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-text-muted text-[11px]">
+                      {d.disparate_impact?.interpretation || d.demographic_parity_diff?.interpretation || 'Standard comparison.'}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        </div>
 
-        {/* Why this matters callout */}
-        <div className="p-5 border-t border-[var(--glass-border)] bg-[rgba(88,86,214,0.03)] space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-            <HelpCircle size={14} /> Why this matters
-          </div>
-          <p className="text-xs text-text-muted leading-relaxed">
-            The dataset contains observed outcome rate differences across {protected_columns ? protected_columns.join(' × ') : sensitive_column} groups. 
-            This may indicate historical selection patterns, sampling imbalance, or proxy associations. 
-            Xplain evaluates observational disparities and does <strong>not</strong> assert causality or proven discrimination.
-          </p>
-        </div>
-      </motion.div>
-
-      {/* ========================================================================= */}
-      {/* SECTION 2: CONDITIONAL / COMPARATIVE DATASET DIAGNOSTIC                  */}
-      {/* ========================================================================= */}
-      {conditional_disparity && conditional_disparity.available && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden p-6 space-y-4 border-l-4 border-l-[var(--indigo)]">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="badge badge-active text-[10px] uppercase font-bold py-0.5 px-2">Level 2 Diagnostic</span>
-              <h3 className="text-lg font-bold text-text">Conditional / Controlled Comparison</h3>
-            </div>
-            <span className="text-xs text-[var(--indigo)] font-semibold">
-              Controlled for: {conditional_disparity.qualification_features?.join(', ')}
-            </span>
-          </div>
-
-          <div className="glass-strong p-4 rounded-xl border border-[rgba(88,86,214,0.2)] bg-[rgba(88,86,214,0.04)]">
-            <p className="text-sm font-semibold text-text leading-relaxed">
-              {conditional_disparity.summary}
-            </p>
-          </div>
-
-          {conditional_disparity.strata && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {conditional_disparity.strata.map((s, idx) => (
-                <div key={idx} className="glass-strong p-4 rounded-xl space-y-2 border border-[var(--glass-border)]">
-                  <div className="flex items-center justify-between border-b border-[var(--glass-border)] pb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">{s.tier} Qualification Tier</span>
-                    <span className="text-[11px] text-text-muted">{s.total_records} records</span>
-                  </div>
-                  <div className="space-y-1.5 pt-1">
-                    {s.group_stats.map((g, gIdx) => (
-                      <div key={gIdx} className="flex justify-between items-center text-xs">
-                        <span className="text-text font-medium">{g.group}</span>
-                        <span className="font-mono font-bold text-[var(--indigo)]">{g.positive_rate}% ({g.positive_count}/{g.count})</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="pt-2 text-[11px] text-text-muted border-t border-[var(--glass-border)] flex justify-between">
-                    <span>Outcome Spread:</span>
-                    <strong className={s.max_disparity_difference >= 15 ? 'text-[var(--orange)]' : 'text-[var(--green)]'}>
-                      {s.max_disparity_difference}%
-                    </strong>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <p className="text-xs text-text-muted italic pt-2">
-            {conditional_disparity.diagnostic_note}
-          </p>
-        </motion.div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* SECTION 3: MODEL FAIRNESS AUDIT (AVAILABLE ONLY WITH BASELINE MODEL)     */}
-      {/* ========================================================================= */}
-      <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden border-t-4 border-t-[var(--indigo)]">
-        <div className="px-6 py-5 border-b border-[var(--glass-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="badge badge-active text-[10px] uppercase font-bold py-0.5 px-2">Section 2</span>
-              <h3 className="text-xl font-extrabold text-text">Model Fairness Audit</h3>
-            </div>
-            <p className="text-xs text-text-muted mt-1">
-              Evaluates prediction parity (Equalized Odds, True Positive Rate / False Positive Rate) on held-out test predictions.
-            </p>
-          </div>
-          {hasModel ? (
-            <span className="badge badge-pass flex items-center gap-1.5 py-1 px-3">
-              <CheckCircle2 size={13} /> Active on Baseline Model
-            </span>
-          ) : (
-            <span className="badge badge-neutral flex items-center gap-1.5 py-1 px-3">
-              <Lock size={13} /> Requires Baseline Model
-            </span>
-          )}
-        </div>
-        
-        {/* If no model exists, show Locked state with clear CTA to Model Performance */}
-        {!hasModel ? (
-          <div className="p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-            <div className="glass-strong p-8 rounded-2xl border border-[var(--glass-border)] max-w-lg space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-[rgba(88,86,214,0.1)] text-[var(--indigo)] flex items-center justify-center mx-auto shadow-[0_4px_16px_rgba(88,86,214,0.15)]">
-                <Lock size={28} />
-              </div>
-              <h4 className="text-lg font-bold text-text">Model Fairness Locked</h4>
-              <p className="text-text-muted text-xs leading-relaxed">
-                Section 1 above audited historical dataset bias. Model fairness evaluates how an active algorithm makes errors across groups.
-                Train a baseline model to generate held-out test predictions and unlock TPR/FPR parity metrics.
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
+            <div className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-1">
+              <strong className="text-text block font-mono">Disparate Impact (Four-Fifths Rule):</strong>
+              <p className="text-text-muted m-0 text-[11px]">
+                DI = Selection Rate (Group) / Selection Rate (Baseline). Under EEOC guidelines, a ratio below 0.80 suggests adverse impact.
               </p>
-              <div className="pt-2">
-                <button 
-                  onClick={() => navigate('/model-performance')} 
-                  className="btn btn-primary w-full py-3.5 flex items-center justify-center gap-2 font-bold shadow-[0_4px_24px_rgba(88,86,214,0.25)]"
-                >
-                  Continue to Model Performance <ArrowRight size={16} />
-                </button>
-              </div>
             </div>
-          </div>
-        ) : !prediction_metrics.available ? (
-          /* Baseline model exists but predictions not yet calculated on fairness */
-          <div className="p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-            <div className="glass-strong p-8 rounded-2xl border border-[var(--glass-border)] max-w-lg space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-[rgba(52,211,153,0.1)] text-[var(--green)] flex items-center justify-center mx-auto">
-                <Brain size={28} />
-              </div>
-              <h4 className="text-lg font-bold text-text">Evaluate Baseline Predictions</h4>
-              <p className="text-text-muted text-xs leading-relaxed">
-                Baseline model test predictions are ready. Click below to compute TPR/FPR parity across protected demographic groups.
+            <div className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-1">
+              <strong className="text-text block font-mono">Demographic Parity Difference:</strong>
+              <p className="text-text-muted m-0 text-[11px]">
+                DPD = Selection Rate (Group) - Selection Rate (Baseline). Quantifies the absolute percentage gap in favorable opportunities.
               </p>
-              <button 
-                onClick={handleEvaluatePredictions} 
-                disabled={evaluatingPredictions}
-                className="btn btn-primary w-full py-3.5 flex items-center justify-center gap-2 font-bold"
-              >
-                {evaluatingPredictions ? 'Computing Metrics...' : 'Evaluate Model Prediction Fairness'}
-              </button>
             </div>
           </div>
-        ) : (
-          /* Baseline Model predictions computed: Full Prediction Table & Equalized Odds Chart */
-          <div>
-            <div className="max-h-[400px] overflow-y-auto border-b border-[var(--glass-border)]">
-              <table className="w-full text-left border-collapse min-w-[600px]">
-                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
-                  <tr>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Precision</th>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Recall (TPR)</th>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">False Positive Rate (FPR)</th>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">F1 Score</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--glass-border)]">
-                  {group_stats.map((g, idx) => (
-                    <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors">
-                      <td className="px-6 py-[14px] font-medium">{g.group}</td>
-                      <td className="px-6 py-[14px] text-right font-mono text-sm">{g.predictions?.precision !== null ? g.predictions.precision.toFixed(3) : <span className="text-text-muted opacity-50">N/A</span>}</td>
-                      <td className="px-6 py-[14px] text-right font-mono text-sm font-bold text-[var(--indigo)]">{g.predictions?.tpr !== null ? g.predictions.tpr.toFixed(3) : <span className="text-text-muted opacity-50">N/A</span>}</td>
-                      <td className="px-6 py-[14px] text-right font-mono text-sm font-bold text-[var(--orange)]">{g.predictions?.fpr !== null ? g.predictions.fpr.toFixed(3) : <span className="text-text-muted opacity-50">N/A</span>}</td>
-                      <td className="px-6 py-[14px] text-right font-mono text-sm">{g.predictions?.f1 !== null ? g.predictions.f1.toFixed(3) : <span className="text-text-muted opacity-50">N/A</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="h-[300px] p-6">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={predChartData} margin={{ top: 20, right: 10, left: -10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--glass-border)" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} />
-                  <Tooltip cursor={{ fill: 'var(--hover-tonal)' }} contentStyle={{ backgroundColor: 'var(--surface-glass)', borderRadius: '12px', border: '1px solid var(--border-glass)', boxShadow: '0 4px 24px rgba(0,0,0,0.2)', backdropFilter: 'var(--blur-md)' }} />
-                  <Legend />
-                  <Bar dataKey="TPR (Recall)" fill="url(#colorTPR)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="FPR" fill="url(#colorFPR)" radius={[4, 4, 0, 0]} />
-                  <defs>
-                    <linearGradient id="colorTPR" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--indigo)" stopOpacity={1}/>
-                      <stop offset="100%" stopColor="var(--blue)" stopOpacity={0.6}/>
-                    </linearGradient>
-                    <linearGradient id="colorFPR" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--orange)" stopOpacity={1}/>
-                      <stop offset="100%" stopColor="var(--red)" stopOpacity={0.6}/>
-                    </linearGradient>
-                  </defs>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Bottom Linear CTA to SHAP */}
-            <div className="p-6 border-t border-[var(--glass-border)] flex justify-between items-center bg-[rgba(88,86,214,0.03)]">
-              <div>
-                <span className="text-xs uppercase font-bold text-[var(--accent)] tracking-wider">Next Pipeline Stage</span>
-                <p className="text-xs text-text-muted mt-0.5">Understand global feature importance and individual prediction attributions.</p>
-              </div>
-              <button onClick={() => navigate('/shap')} className="btn btn-primary flex items-center gap-2 font-bold px-6 py-3">
-                Continue to SHAP Analysis <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+        </TechnicalDetails>
       </motion.div>
     </motion.div>
   );

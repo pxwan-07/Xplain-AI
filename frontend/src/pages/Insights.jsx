@@ -4,6 +4,13 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Lightbulb, AlertCircle, AlertTriangle, Info, ListFilter, ShieldAlert, Sparkles, FolderOpen, ArrowRight, RefreshCw } from 'lucide-react';
+import {
+  WhatIsThisCard,
+  FindingCard,
+  WhyItMattersCard,
+  BottomLineCard,
+  TechnicalDetails
+} from '../components/explanations';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -130,8 +137,15 @@ const Insights = () => {
               <Sparkles size={24} />
             </div>
             <div className="flex flex-col gap-1">
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Audit Insights Engine</h1>
-              <p className="text-text-muted font-medium max-w-[60ch] mt-2">Automated synthesis of evidence produced by audit modules.</p>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
+                  Phase 7 — Synthesis
+                </span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Key Findings</h1>
+              <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
+                Holistic synthesis of empirical evidence produced across all audit modules.
+              </p>
             </div>
           </div>
           <button
@@ -142,15 +156,20 @@ const Insights = () => {
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Re-synthesize
           </button>
         </div>
-        <div className="glass-strong p-4 rounded-xl border border-[rgba(50,173,230,0.3)] bg-[rgba(50,173,230,0.05)] flex gap-3 items-start w-fit">
-          <Info size={20} className="text-[var(--teal)] shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-[var(--teal)] mb-1 font-bold text-sm">Educational Note</h4>
-            <p className="text-text-muted text-xs leading-relaxed m-0">
-              Insights are decision-support findings, not proof of causation or a substitute for human review. Xplain does not automatically modify models or data.
-            </p>
-          </div>
-        </div>
+      </motion.div>
+
+      {/* Layer 1: What is this? & Why does it matter? */}
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <WhatIsThisCard
+          title="What is this?"
+          badge="Executive Summary"
+          description="Key Findings aggregates factual signals from Data Health, Fairness & Bias Audits, Model Performance, and Feature Explainability (SHAP & LIME) into unified, prioritized observations."
+        />
+        <WhyItMattersCard
+          title="Why does it matter?"
+          text="Rather than forcing stakeholders to parse 10 separate metric tables, Key Findings translates multi-phase evidence into clear, actionable recommendations."
+          recommendation="Insights serve as decision-support findings for human review and governance, not proof of causation."
+        />
       </motion.div>
 
       <AnimatePresence>
@@ -299,8 +318,26 @@ const Insights = () => {
             </AnimatePresence>
           </motion.div>
 
+          {/* Layer 3: Bottom Line Card */}
+          <motion.div variants={itemVariants} className="mt-8">
+            <BottomLineCard
+              title="Bottom Line"
+              headline={`${insightsData.counts.total} Findings Cataloged Across Audit Pipeline`}
+              text={`Audits across available modules (${insightsData.sources_available.join(', ') || 'quality, fairness, model'}) produced ${insightsData.counts.high} high-priority, ${insightsData.counts.review} review-level, and ${insightsData.counts.info} informational findings ready for final report generation.`}
+              status={insightsData.counts.high > 0 ? "warning" : "pass"}
+              actionButton={
+                <button
+                  onClick={() => navigate('/report')}
+                  className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
+                >
+                  Compile PDF Report <ArrowRight size={16} />
+                </button>
+              }
+            />
+          </motion.div>
+
           {/* Bottom Navigation CTA to Report */}
-          <motion.div variants={itemVariants} className="glass p-6 md:p-8 rounded-[24px] flex flex-col sm:flex-row items-center justify-between gap-6 border border-[var(--glass-border)] mt-8">
+          <motion.div variants={itemVariants} className="glass p-6 md:p-8 rounded-[24px] flex flex-col sm:flex-row items-center justify-between gap-6 border border-[var(--glass-border)] mt-6">
             <div className="flex flex-col gap-1">
               <h4 className="text-xl font-bold text-text">Ready to Generate Final Audit Report?</h4>
               <p className="text-sm text-text-muted m-0">
