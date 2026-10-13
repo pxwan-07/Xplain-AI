@@ -7,7 +7,10 @@ class QualityService:
     def _is_safe_path(base_dir, path):
         abs_base = os.path.abspath(base_dir)
         abs_path = os.path.abspath(path)
-        return abs_path.startswith(abs_base)
+        try:
+            return os.path.commonpath([abs_path, abs_base]) == abs_base
+        except ValueError:
+            return False
 
     @classmethod
     def analyze_dataset(cls, filepath, upload_folder):

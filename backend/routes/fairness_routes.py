@@ -30,10 +30,32 @@ def run_audit():
         return error_response("Dataset filepath is required.", 400)
         
     abs_filepath = os.path.abspath(filepath)
-    allowed_folders = [Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER]
+    allowed_folders = [Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER, Config.MODELS_FOLDER]
     
+    import time
+    from flask import current_app
+    from utils.logging_utils import log_event
+    import logging
+
+    start_t = time.time()
     result, error = FairnessService.audit(abs_filepath, allowed_folders, data)
+    duration_ms = round((time.time() - start_t) * 1000, 2)
     if error:
+        log_event(
+            current_app.logger, logging.ERROR, "fairness_audit_failed",
+            audit_id=data.get("audit_id") or data.get("auditId"),
+            sensitive_column=data.get("sensitive_column"),
+            duration_ms=duration_ms,
+            status="failed"
+        )
         return error_response(error, 400)
+
+    log_event(
+        current_app.logger, logging.INFO, "fairness_audit_completed",
+        audit_id=data.get("audit_id") or data.get("auditId"),
+        sensitive_column=data.get("sensitive_column"),
+        duration_ms=duration_ms,
+        status="success"
+    )
         
     return success_response(result, "Fairness audit completed successfully.")

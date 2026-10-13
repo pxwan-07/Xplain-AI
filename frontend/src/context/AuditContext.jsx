@@ -1,17 +1,17 @@
-import React, { createContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useState, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import api from '../services/api';
 
 export const AuditContext = createContext();
 
-const getInitialState = () => ({
-  auditId: uuidv4(),
-  name: "Untitled Audit",
-  status: "draft",
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
+const createDefaultModelState = () => ({
+  status: 'none',
+  data: null,
+  error: null,
+});
 
-  dataset: null,
+const getDatasetDependentResetState = (newDataset = null) => ({
+  dataset: newDataset,
   quality: null,
   preprocessing: null,
   preprocessingAnalysis: null,
@@ -20,14 +20,25 @@ const getInitialState = () => ({
   processedDataset: null,
   fairnessConfig: null,
   fairnessResults: null,
+  intersectionalResults: null,
   modelResults: null,
-    modelState: { status: 'none', data: null },
+  modelState: createDefaultModelState(),
   shapConfig: null,
   shapResults: null,
   limeResults: null,
   insights: null,
   recommendations: null,
   report: null,
+});
+
+const getInitialState = () => ({
+  auditId: uuidv4(),
+  name: "Untitled Audit",
+  status: "draft",
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+
+  ...getDatasetDependentResetState(null),
 });
 
 
@@ -112,36 +123,63 @@ export const AuditProvider = ({ children }) => {
     setAuditState(prev => {
       const updated = typeof newStateOrUpdater === 'function' ? newStateOrUpdater(prev) : newStateOrUpdater;
 
-      let newStatus = updated.status;
+      // Detect if dataset was explicitly updated to a new/different dataset
+      let effectiveState = updated;
+      const isDatasetSpecified = 'dataset' in updated;
+      const isDatasetChanged =
+        isDatasetSpecified &&
+        updated.dataset !== prev.dataset &&
+        (
+          !prev.dataset ||
+          !updated.dataset ||
+          updated.dataset.saved_path !== prev.dataset?.saved_path ||
+          updated.dataset.filename !== prev.dataset?.filename
+        );
+
+      if (isDatasetChanged) {
+        effectiveState = {
+          ...updated,
+          ...getDatasetDependentResetState(updated.dataset),
+        };
+      }
+
+      let newStatus = effectiveState.status;
 
       const hasMeaningfulActivity = !!(
-        updated.dataset ||
-        updated.quality ||
-        updated.preprocessing ||
-        updated.preprocessingAnalysis ||
-        updated.preprocessingPlan ||
-        updated.processedDataset ||
-        updated.fairnessResults ||
-        updated.modelResults ||
-        updated.shapResults ||
-        updated.limeResults ||
-        updated.insights
+        effectiveState.dataset ||
+        effectiveState.quality ||
+        effectiveState.preprocessing ||
+        effectiveState.preprocessingAnalysis ||
+        effectiveState.preprocessingPlan ||
+        effectiveState.processedDataset ||
+        effectiveState.fairnessResults ||
+        effectiveState.modelResults ||
+        effectiveState.shapResults ||
+        effectiveState.limeResults ||
+        effectiveState.insights
       );
 
       if (newStatus === 'draft' && hasMeaningfulActivity) {
         newStatus = 'in_progress';
       }
 
-      if (updated.report && newStatus !== 'completed') {
+      if (effectiveState.report && newStatus !== 'completed') {
         newStatus = 'completed';
       }
 
       return {
-        ...updated,
+        ...effectiveState,
         status: newStatus,
         updatedAt: new Date().toISOString(),
       };
     });
+  };
+
+  const setDataset = (newDataset) => {
+    handleSetAuditState(prev => ({
+      ...prev,
+      ...getDatasetDependentResetState(newDataset),
+    }));
   };
 
   const createAudit = async () => {
@@ -217,6 +255,7 @@ export const AuditProvider = ({ children }) => {
     <AuditContext.Provider value={{
       auditState,
       setAuditState: handleSetAuditState,
+      setDataset,
       createAudit,
       loadAudit,
       deleteAudit,

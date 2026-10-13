@@ -7,7 +7,7 @@ const Upload = () => {
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
-  const { setAuditState } = useContext(AuditContext);
+  const { setAuditState, setDataset } = useContext(AuditContext);
   const navigate = useNavigate();
 
   const [isDragging, setIsDragging] = useState(false);
@@ -57,26 +57,29 @@ const Upload = () => {
     setError('');
 
     try {
-      const response = await api.post('/dataset/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      });
+      const response = await api.post('/dataset/upload', formData);
       
       const responseData = response.data;
       if (responseData.status === 'success') {
-        setAuditState(prev => ({
-          ...prev,
-          dataset: responseData.data,
-          quality: null // Reset quality when new dataset is uploaded
-        }));
+        if (setDataset) {
+          setDataset(responseData.data);
+        } else {
+          setAuditState(prev => ({
+            ...prev,
+            dataset: responseData.data
+          }));
+        }
         navigate('/dataset');
       } else {
         setError(responseData.message || 'An error occurred during upload.');
       }
     } catch (err) {
-      if (err.response && err.response.data && err.response.data.message) {
-        setError(err.response.data.message);
+      console.error('Upload failed:', err);
+      const serverMsg = err.response?.data?.message || err.response?.data?.error?.message;
+      if (serverMsg) {
+        setError(serverMsg);
+      } else if (err.message) {
+        setError(`Upload request failed: ${err.message}`);
       } else {
         setError('Server-side processing error during dataset upload.');
       }

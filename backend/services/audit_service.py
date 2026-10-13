@@ -123,6 +123,8 @@ class AuditService:
         try:
             db.session.delete(audit)
             db.session.commit()
+            from services.artifact_service import ArtifactService
+            ArtifactService.delete_audit_artifacts(audit_id)
             return True, None
         except Exception as e:
             db.session.rollback()

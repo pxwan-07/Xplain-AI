@@ -153,8 +153,29 @@ const Landing = () => {
                     <button onClick={() => handleLoad(audit.auditId)} className="btn btn-tonal flex-1 sm:flex-none">
                       Load Audit <ArrowRight size={18} />
                     </button>
-                    <button onClick={() => handleDelete(audit.auditId)} className="btn btn-danger w-11 h-11 flex items-center justify-center rounded-full p-0" aria-label="Delete audit">
-                      <Trash2 size={18} />
+                    <button 
+                      onClick={() => handleDelete(audit.auditId)} 
+                      style={{
+                        width: '44px',
+                        height: '44px',
+                        minWidth: '44px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: '#EF4444',
+                        border: '1px solid rgba(255,255,255,0.2)',
+                        borderRadius: '12px',
+                        cursor: 'pointer',
+                        boxShadow: '0 4px 12px rgba(239,68,68,0.35)',
+                        padding: 0,
+                        flexShrink: 0,
+                        transition: 'background 0.2s, box-shadow 0.2s'
+                      }}
+                      onMouseEnter={e => { e.currentTarget.style.background = '#DC2626'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(239,68,68,0.5)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = '#EF4444'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(239,68,68,0.35)'; }}
+                      aria-label="Delete audit"
+                    >
+                      <Trash2 size={18} color="#ffffff" strokeWidth={2} />
                     </button>
                   </div>
                 </div>

@@ -28,7 +28,8 @@ def test_generate_quality_insights():
 
 def test_generate_fairness_insights():
     audit_state = {
-        "fairnessResults": {
+        "modelState": {"status": "baseline"},
+            "fairnessResults": {
             "disparities": [
                 {
                     "metric": "Positive Rate",
@@ -49,7 +50,8 @@ def test_generate_fairness_insights():
 
 def test_generate_performance_insights():
     audit_state = {
-        "modelResults": {
+        "modelState": {"status": "baseline"},
+            "modelResults": {
             "metrics": {
                 "Accuracy": 0.6,
                 "Recall": 0.8
@@ -70,7 +72,8 @@ def test_generate_performance_insights():
 
 def test_generate_shap_and_lime_insights():
     audit_state = {
-        "shapResults": {
+        "modelState": {"status": "baseline"},
+            "shapResults": {
             "available": True,
             "global_importance": [
                 {"feature": "age", "mean_abs_shap": 0.5},
@@ -97,7 +100,8 @@ def test_generate_shap_and_lime_insights():
 
 def test_cross_analysis_fairness_shap():
     audit_state = {
-        "fairnessResults": {
+        "modelState": {"status": "baseline"},
+            "fairnessResults": {
             "sensitive_column": "gender",
             "disparities": [
                 {
@@ -106,7 +110,8 @@ def test_cross_analysis_fairness_shap():
                 }
             ]
         },
-        "shapResults": {
+        "modelState": {"status": "baseline"},
+            "shapResults": {
             "available": True,
             "global_importance": [
                 {"feature": "gender_female", "mean_abs_shap": 0.5}
@@ -127,7 +132,8 @@ def test_cross_analysis_quality_shap():
                 {"type": "identifier", "column": "id"}
             ]
         },
-        "shapResults": {
+        "modelState": {"status": "baseline"},
+            "shapResults": {
             "available": True,
             "global_importance": [
                 {"feature": "id", "mean_abs_shap": 0.9}

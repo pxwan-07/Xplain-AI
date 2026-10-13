@@ -27,12 +27,15 @@ class InsightsService:
         sources_available = []
 
         # 1. DATA QUALITY INSIGHTS
+        model_state = audit_state.get('modelState', {})
+        has_model = model_state.get('status') == 'baseline' or model_state.get('status') == 'external'
+
         quality = audit_state.get('quality')
         if quality:
             sources_available.append('quality')
             insights.extend(cls._generate_quality_insights(quality))
             
-        # 2. FAIRNESS INSIGHTS
+        # 2. FAIRNESS / DATASET BIAS INSIGHTS
         fairness = audit_state.get('fairnessResults')
         if fairness:
             sources_available.append('fairness')
@@ -40,19 +43,19 @@ class InsightsService:
             
         # 3. MODEL PERFORMANCE INSIGHTS
         performance = audit_state.get('modelResults')
-        if performance:
+        if performance and has_model:
             sources_available.append('performance')
             insights.extend(cls._generate_performance_insights(performance))
             
         # 4. EXPLAINABILITY INSIGHTS (SHAP)
         shap_res = audit_state.get('shapResults')
-        if shap_res and shap_res.get('available'):
+        if shap_res and shap_res.get('available') and has_model:
             sources_available.append('shap')
             insights.extend(cls._generate_shap_insights(shap_res))
             
         # 5. EXPLAINABILITY INSIGHTS (LIME)
         lime_res = audit_state.get('limeResults')
-        if lime_res and lime_res.get('available'):
+        if lime_res and lime_res.get('available') and has_model:
             sources_available.append('lime')
             insights.extend(cls._generate_lime_insights(lime_res))
             
@@ -176,24 +179,29 @@ class InsightsService:
         insights = []
         metrics = performance.get('metrics', {})
         
-        # Check standard metrics
-        for metric in ["Accuracy", "Precision", "Recall", "F1 Score"]:
-            val = metrics.get(metric)
+        # Check standard metrics (support both lower_case and Title Case keys)
+        metric_checks = [
+            ("Accuracy", metrics.get("Accuracy", metrics.get("accuracy"))),
+            ("Precision", metrics.get("Precision", metrics.get("precision"))),
+            ("Recall", metrics.get("Recall", metrics.get("recall"))),
+            ("F1 Score", metrics.get("F1 Score", metrics.get("f1")))
+        ]
+        for metric_name, val in metric_checks:
             if val is not None and val < cls.PERFORMANCE_WARNING_THRESHOLD:
                 insights.append(cls._create_insight(
                     category="Model Performance",
                     severity="review",
-                    title=f"Low {metric}",
-                    description=f"Model performance metric '{metric}' is {val:.2f}; this may warrant review depending on the application's requirements.",
-                    evidence=[{"source": "performance", "metric": metric, "value": val}],
-                    recommendation=f"Determine whether {metric} is adequate for the application's business requirements."
+                    title=f"Low {metric_name}",
+                    description=f"Model performance metric '{metric_name}' is {val:.2f}; this may warrant review depending on the application's requirements.",
+                    evidence=[{"source": "performance", "metric": metric_name, "value": val}],
+                    recommendation=f"Determine whether {metric_name} is adequate for the application's business requirements."
                 ))
                 
         # Check false negatives specifically for high impact
-        confusion = performance.get('confusion_matrix')
-        if confusion:
-            fn = confusion.get('false_negatives', 0)
-            tp = confusion.get('true_positives', 0)
+        confusion = performance.get('confusion_matrix', {})
+        if confusion and isinstance(confusion, dict):
+            fn = confusion.get('false_negatives', confusion.get('false_negative', 0))
+            tp = confusion.get('true_positives', confusion.get('true_positive', 0))
             if (fn + tp) > 0:
                 fn_rate = fn / (fn + tp)
                 if fn_rate > 0.3:
@@ -266,16 +274,19 @@ class InsightsService:
         # 1. Fairness + Explainability
         if fairness and shap_res:
             disparities = fairness.get('disparities', [])
-            has_disparity = any(
-                (d.get('disparate_impact', {}).get('value', 1.0) < cls.DISPARATE_IMPACT_LOWER_REVIEW_THRESHOLD or 
-                 d.get('disparate_impact', {}).get('value', 1.0) > cls.DISPARATE_IMPACT_UPPER_REVIEW_THRESHOLD) 
-                for d in disparities
-            )
+            has_disparity = False
+            for d in disparities:
+                di_info = d.get('disparate_impact', {})
+                di_val = di_info.get('value') if isinstance(di_info, dict) else None
+                if di_val is not None:
+                    if di_val < cls.DISPARATE_IMPACT_LOWER_REVIEW_THRESHOLD or di_val > cls.DISPARATE_IMPACT_UPPER_REVIEW_THRESHOLD:
+                        has_disparity = True
+                        break
             
-            sensitive_col = fairness.get('sensitive_column', '').lower()
+            sensitive_col = str(fairness.get('sensitive_column', '')).lower()
             
             global_imp = shap_res.get('global_importance', [])
-            top_features = [f.get('feature', '').lower() for f in global_imp[:10]]
+            top_features = [str(f.get('feature', '')).lower() for f in global_imp[:10]]
             
             sensitive_is_influential = any(sensitive_col in f for f in top_features if sensitive_col)
             

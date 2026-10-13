@@ -13,6 +13,7 @@ import pandas as pd
 import joblib
 from werkzeug.utils import secure_filename
 from config import Config
+from services.model_service import ServiceError
 
 # Maximum number of rows to run SHAP over (avoid runaway computation)
 MAX_SHAP_ROWS = 100
@@ -24,10 +25,6 @@ MAX_MODEL_SIZE_BYTES = 100 * 1024 * 1024  # 100 MB
 
 
 class ShapService:
-
-    # ------------------------------------------------------------------
-    # Path safety (same commonpath pattern used in ModelService)
-    # ------------------------------------------------------------------
     @staticmethod
     def _is_safe_path(base_dirs, path):
         """Return True only if path is strictly inside one of base_dirs."""
@@ -50,8 +47,12 @@ class ShapService:
         Validate the uploaded file object before touching the filesystem.
         Returns (ok: bool, error: str | None)
         """
-        if not file or file.filename == '':
+        if not file or not file.filename:
             return False, "No file provided."
+
+        safe_name = secure_filename(file.filename)
+        if not safe_name:
+            return False, "Invalid or empty filename."
 
         ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
         if ext not in ALLOWED_MODEL_EXTENSIONS:
@@ -114,7 +115,10 @@ class ShapService:
         if not os.path.exists(saved_path):
             return None, "Model file not found on server."
 
-        if not cls._is_safe_path([Config.MODELS_FOLDER], saved_path):
+        safe_folders = [Config.MODELS_FOLDER, Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER]
+        # In test environments, the tempdir is sometimes used directly. We can append it if necessary, but `upload_folder` in tests is set to `UPLOAD_FOLDER` usually.
+        # Actually `Config.UPLOAD_FOLDER` in pytest is set to the tempdir! So adding Config.UPLOAD_FOLDER and Config.PROCESSED_FOLDER is correct.
+        if not cls._is_safe_path(safe_folders, saved_path):
             return None, "Forbidden model path."
 
         # Try joblib first (recommended for sklearn), fall back to pickle
@@ -251,6 +255,16 @@ class ShapService:
                     candidate = os.path.join(models_dir, fname)
                     if cls._is_safe_path([Config.MODELS_FOLDER], candidate):
                         return candidate, None
+            if model_id == "baseline":
+                for fname in os.listdir(models_dir):
+                    if fname.endswith("_baseline_model.joblib") or fname == "baseline_model.joblib":
+                        candidate = os.path.join(models_dir, fname)
+                        if cls._is_safe_path([Config.MODELS_FOLDER], candidate):
+                            return candidate, None
+                for legacy_folder in [Config.MODELS_FOLDER, Config.UPLOAD_FOLDER]:
+                    legacy_candidate = os.path.join(os.path.abspath(legacy_folder), "baseline_model.joblib")
+                    if os.path.exists(legacy_candidate) and cls._is_safe_path([legacy_folder], legacy_candidate):
+                        return legacy_candidate, None
         except FileNotFoundError:
             pass
         return None, f"Model '{model_id}' not found. Please upload the model again."
@@ -342,8 +356,9 @@ class ShapService:
 
         # Last resort: KernelExplainer (model-agnostic but slow)
         try:
-            # Use a small background sample for KernelExplainer
-            bg = shap.sample(X_sample, min(50, len(X_sample)), random_state=42)
+            # Use a bounded background sample for KernelExplainer
+            bg_limit = getattr(Config, 'MAX_SHAP_BACKGROUND_ROWS', 50)
+            bg = shap.sample(X_sample, min(bg_limit, len(X_sample)), random_state=42)
             explainer = shap.KernelExplainer(model.predict, bg)
             return explainer, "KernelExplainer", None
         except Exception as e:
@@ -353,7 +368,7 @@ class ShapService:
     # Core SHAP analysis
     # ------------------------------------------------------------------
     @classmethod
-    def run_shap_analysis(cls, model_id, dataset_path, feature_columns, max_display=20):
+    def run_shap_analysis(cls, model_id, dataset_path, feature_columns, max_display=20, model_path=None):
         """
         Full SHAP analysis pipeline.
         Returns (result_dict, error)
@@ -361,9 +376,10 @@ class ShapService:
         import shap
 
         # 1. Resolve model
-        model_path, err = cls.resolve_model_path(model_id)
-        if err:
-            return None, err
+        if model_path is None or not os.path.exists(model_path):
+            model_path, err = cls.resolve_model_path(model_id)
+            if err:
+                return None, err
 
         model, err = cls.load_model(model_path)
         if err:
@@ -374,7 +390,7 @@ class ShapService:
             return None, "No feature columns specified."
 
         # 3. Load dataset
-        allowed_folders = [Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER]
+        allowed_folders = [Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER, Config.MODELS_FOLDER]
         df, err = cls.load_dataset(dataset_path, allowed_folders)
         if err:
             return None, err
@@ -394,17 +410,18 @@ class ShapService:
         # 6. Build feature matrix — drop rows with any NaN in selected columns
         X_full = df[feature_columns].dropna()
         if len(X_full) == 0:
-            return None, "No valid rows remain after dropping NaN values in selected feature columns."
+            return None, ServiceError("SHAP_RESOURCE_LIMIT", "No valid rows remain after dropping NaN values in selected feature columns.")
 
         # 7. Validate model can actually predict on this data
         ok, err = cls.validate_model_against_dataset(model, X_full.head(1))
         if not ok:
-            return None, err
+            return None, ServiceError("SHAP_UNSUPPORTED_MODEL", err, {"model_type": type(model).__name__})
 
-        # 8. Deterministic sampling
+        # 8. Deterministic sampling via configurable MAX_SHAP_ROWS
+        max_shap_rows = getattr(Config, 'MAX_SHAP_ROWS', 100)
         original_rows = len(X_full)
-        if original_rows > MAX_SHAP_ROWS:
-            X_sample = X_full.sample(n=MAX_SHAP_ROWS, random_state=42).reset_index(drop=True)
+        if original_rows > max_shap_rows:
+            X_sample = X_full.sample(n=max_shap_rows, random_state=42).reset_index(drop=True)
             sampled = True
         else:
             X_sample = X_full.reset_index(drop=True)
@@ -435,10 +452,7 @@ class ShapService:
                 shap_X = pd.DataFrame(X_sample_transformed_array, columns=shap_features)
                 shap_model = final_estimator
             except Exception as e:
-                return {
-                    "available": False,
-                    "reason": f"Failed to process sklearn Pipeline: {str(e)}"
-                }, None
+                return None, ServiceError("SHAP_EXECUTION_FAILED", f"Failed to process sklearn Pipeline: {str(e)}")
         else:
             shap_model = model
             shap_X = X_sample
@@ -447,27 +461,18 @@ class ShapService:
         # Choose and build explainer
         explainer, explainer_name, err = cls._choose_explainer(shap_model, shap_X)
         if err:
-            return {
-                "available": False,
-                "reason": err
-            }, None
+            return None, ServiceError("SHAP_UNSUPPORTED_MODEL", f"Unsupported model for SHAP: {err}", {"model_type": type(shap_model).__name__})
 
         # 10. Compute SHAP values
         try:
             shap_values_raw = explainer.shap_values(shap_X)
         except Exception as e:
-            return {
-                "available": False,
-                "reason": f"SHAP computation failed: {str(e)}"
-            }, None
+            return None, ServiceError("SHAP_EXECUTION_FAILED", f"SHAP computation failed: {str(e)}", {"reason": str(e)})
 
         # 11. Normalise shap_values to 2D array (handle multi-class → take class 1)
         shap_vals = cls._normalise_shap_values(shap_values_raw)
         if shap_vals is None:
-            return {
-                "available": False,
-                "reason": "Could not interpret SHAP output shape for this model."
-            }, None
+            return None, ServiceError("SHAP_EXECUTION_FAILED", "Could not interpret SHAP output shape for this model.")
 
         # 12. Global importance: mean |SHAP| per feature, sorted descending
         mean_abs = np.abs(shap_vals).mean(axis=0)
@@ -509,9 +514,13 @@ class ShapService:
             "summary": {
                 "model_type": model_info["model_type"],
                 "n_features": len(shap_features),
+                "requested_rows": original_rows,
                 "original_rows": original_rows,
                 "explained_rows": explained_rows,
                 "sampled": sampled,
+                "configured_max_rows": max_shap_rows,
+                "configured_max_background_rows": getattr(Config, 'MAX_SHAP_BACKGROUND_ROWS', 50),
+                "background_rows": min(getattr(Config, 'MAX_SHAP_BACKGROUND_ROWS', 50), len(shap_X)) if explainer_name == "KernelExplainer" else None,
                 "max_display": max_display,
             },
             "global_importance": global_importance,

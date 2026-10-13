@@ -1,11 +1,15 @@
 import React, { useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine, CartesianGrid
 } from 'recharts';
 import { motion } from 'framer-motion';
-import { Fingerprint, Play, AlertCircle, Info, Hash, ListFilter, Search } from 'lucide-react';
+import {
+  Fingerprint, Brain, Play, AlertCircle, Info, Hash, ListFilter,
+  Search, ArrowRight, RefreshCw, CheckCircle2, TrendingUp, TrendingDown, Sparkles, FileText
+} from 'lucide-react';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -21,33 +25,78 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
 };
 
+const CustomTooltip = ({ active, payload }) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    const isPos = data.contribution > 0;
+    return (
+      <div className="glass-strong p-3.5 rounded-xl border border-[var(--glass-border)] shadow-xl text-xs space-y-1">
+        <div className="font-bold text-text">{data.feature}</div>
+        <div className="text-text-muted">
+          Value: <span className="font-mono text-text">{data.value !== null ? String(data.value) : 'N/A'}</span>
+        </div>
+        <div className="flex items-center gap-1.5 font-semibold">
+          <span>Contribution:</span>
+          <span className={`font-mono ${isPos ? 'text-[var(--green)]' : 'text-[var(--red)]'}`}>
+            {isPos ? '+' : ''}{data.contribution.toFixed(4)}
+          </span>
+        </div>
+        <div className="text-[10px] text-text-muted italic">
+          {isPos ? 'Supports this prediction' : 'Opposes this prediction'}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
 function LIMEAnalysis() {
   const { auditState, setAuditState } = useContext(AuditContext);
+  const { dataset, processedDataset, modelState, shapConfig, limeResults } = auditState;
+  const navigate = useNavigate();
+
+  const activeDataset = processedDataset || dataset;
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  // States for configuring LIME
   const [selectedRow, setSelectedRow] = useState(0);
   const [numFeatures, setNumFeatures] = useState(10);
 
-  // Use SHAP's model and feature mapping configuration
-  const shapConfig = auditState.shapConfig;
-  const limeResults = auditState.limeResults;
+  // Identify active model & features
+  const hasBaseline = modelState?.status === 'baseline' && modelState?.data;
+  const hasCustom = Boolean(shapConfig?.model_id);
 
-  const hasConfig = shapConfig && shapConfig.modelId && shapConfig.featureColumns?.length > 0;
+  const activeModelId = hasBaseline ? 'baseline' : (hasCustom ? shapConfig.model_id : null);
+  const activeModelPath = hasBaseline ? modelState.data.model_path : (hasCustom ? shapConfig.model_path : null);
+  const activeModelName = hasBaseline ? (modelState.data.model_name || 'Xplain Baseline Model') : (shapConfig?.filename || 'Custom Model');
+  const activeModelType = hasBaseline ? (modelState.data.model_type || 'Logistic Regression') : (shapConfig?.model_type || 'Custom Sklearn Model');
 
-  const handleRunLIME = async () => {
-    if (!hasConfig) return;
+  const activeFeatures = hasBaseline
+    ? modelState.data.feature_columns
+    : (hasCustom ? (shapConfig.feature_names || Object.values(shapConfig.feature_mapping || {})) : []);
+
+  const activeDatasetPath = hasBaseline
+    ? (modelState.data.test_predictions_path || activeDataset?.saved_path)
+    : activeDataset?.saved_path;
+
+  const canRunLIME = Boolean(activeModelId && activeDatasetPath && activeFeatures?.length > 0);
+
+  const handleRunLIME = async (rowToRun = selectedRow) => {
+    if (!canRunLIME) {
+      setError('A trained model and dataset features are required to run LIME analysis.');
+      return;
+    }
 
     setLoading(true);
     setError('');
 
     try {
       const response = await api.post('/lime/explain', {
-        model_id: shapConfig.modelId,
-        dataset_path: shapConfig.datasetPath,
-        feature_columns: shapConfig.featureColumns,
-        row_index: parseInt(selectedRow, 10),
+        model_id: activeModelId,
+        model_path: activeModelPath,
+        dataset_path: activeDatasetPath,
+        feature_columns: activeFeatures,
+        row_index: parseInt(rowToRun, 10),
         num_features: parseInt(numFeatures, 10)
       });
 
@@ -64,26 +113,395 @@ function LIMEAnalysis() {
     }
   };
 
-  if (!shapConfig?.modelId) {
+  const handleQuickRowSelect = (rowIdx) => {
+    setSelectedRow(rowIdx);
+    handleRunLIME(rowIdx);
+  };
+
+  // STATE 1: No dataset uploaded
+  if (!activeDataset) {
     return (
-    <div className="glass-panel p-8 text-center max-w-2xl mx-auto mt-12 animate-fade-in">
-      <div className="w-16 h-16 rounded-full bg-[rgba(245,158,11,0.15)] text-warning flex items-center justify-center mx-auto mb-4">
-        <Search size={32} />
-      </div>
-      <h2 className="text-2xl font-bold mb-4">LIME Analysis Coming Soon</h2>
-      <p className="text-text-muted mb-6">Local Interpretable Model-Agnostic Explanations (LIME) is currently unavailable in this baseline build. It will be integrated natively in the next release.</p>
-    </div>
-  );
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--text-muted)]">
+          <FileText size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-2xl font-bold mb-4">Dataset Required</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted mb-8 max-w-[400px]">
+          Please upload a dataset before running LIME instance explainability.
+        </motion.p>
+        <motion.button variants={itemVariants} className="btn btn-primary h-[44px] px-6" onClick={() => navigate('/upload')}>
+          Go to Upload
+        </motion.button>
+      </motion.div>
+    );
   }
 
+  // STATE 2: No trained or uploaded model exists
+  if (!hasBaseline && !hasCustom) {
+    return (
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[850px] mx-auto pb-16">
+        <motion.div variants={itemVariants} className="text-center mb-6 pt-6">
+          <div className="w-[72px] h-[72px] rounded-[22px] glass-strong flex items-center justify-center mx-auto mb-4 text-[var(--indigo)] shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
+            <Fingerprint size={36} />
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">LIME Instance Explainability</h1>
+          <p className="text-text-muted text-base max-w-[560px] mx-auto leading-relaxed">
+            LIME explains individual predictions by fitting an interpretable local surrogate model. A trained model is required to explain instance outcomes.
+          </p>
+        </motion.div>
+
+        <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="glass p-7 flex flex-col justify-between rounded-2xl border-2 border-[var(--accent)] hover:bg-[var(--glass-bg-strong)] transition-all">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(99,102,241,0.15)] text-[var(--accent)] text-xs font-bold uppercase tracking-wider mb-4">
+                <Sparkles size={14} /> Recommended
+              </div>
+              <h3 className="text-xl font-bold mb-3">Option 1: Train Baseline Model</h3>
+              <p className="text-text-muted text-sm leading-relaxed mb-6">
+                Train a baseline model in Model Performance in seconds. Xplain will automatically enable LIME local explanations.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/model-performance')}
+              className="btn btn-primary w-full py-3.5 flex items-center justify-center gap-2 text-sm font-semibold"
+            >
+              Train Model in Model Performance <ArrowRight size={16} />
+            </button>
+          </div>
+
+          <div className="glass p-7 flex flex-col justify-between rounded-2xl border border-[var(--glass-border)] hover:bg-[var(--glass-bg-strong)] transition-all">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(10,132,255,0.15)] text-[var(--blue)] text-xs font-bold uppercase tracking-wider mb-4">
+                <Search size={14} /> Custom Model
+              </div>
+              <h3 className="text-xl font-bold mb-3">Option 2: Upload in SHAP</h3>
+              <p className="text-text-muted text-sm leading-relaxed mb-6">
+                Already have a pre-trained scikit-learn model (.pkl or .joblib)? Upload it on the SHAP page to explain its predictions with both SHAP and LIME.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/shap')}
+              className="btn btn-tonal w-full py-3.5 flex items-center justify-center gap-2 text-sm font-semibold"
+            >
+              Go to SHAP Analysis <ArrowRight size={16} />
+            </button>
+          </div>
+        </motion.div>
+      </motion.div>
+    );
+  }
+
+  // STATE 3: Ready to run or results available
+  const prediction = limeResults?.prediction;
+  const localExplanation = limeResults?.local_explanation || [];
+  const metadata = limeResults?.metadata || {};
+
+  const chartData = localExplanation.map((item) => ({
+    feature: item.feature,
+    contribution: item.contribution,
+    value: item.value,
+    direction: item.direction
+  }));
+
+  const probPercent = prediction?.probability ? (prediction.probability * 100).toFixed(1) : null;
+
   return (
-    <div className="glass-panel p-8 text-center max-w-2xl mx-auto mt-12 animate-fade-in">
-      <div className="w-16 h-16 rounded-full bg-[rgba(245,158,11,0.15)] text-warning flex items-center justify-center mx-auto mb-4">
-        <Search size={32} />
-      </div>
-      <h2 className="text-2xl font-bold mb-4">LIME Analysis Coming Soon</h2>
-      <p className="text-text-muted mb-6">Local Interpretable Model-Agnostic Explanations (LIME) is currently unavailable in this baseline build. It will be integrated natively in the next release.</p>
-    </div>
+    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[1050px] mx-auto pb-24">
+      {/* Header Block */}
+      <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+            <Fingerprint size={26} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">LIME Instance Analysis</h1>
+            <p className="text-text-muted font-medium max-w-[60ch] mt-1">
+              Local Interpretable Model-agnostic Explanations for individual predictions.
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-3 w-full sm:w-auto">
+          <button onClick={() => navigate('/insights')} className="btn btn-primary flex-1 sm:flex-none flex items-center gap-2">
+            Continue to Insights <ArrowRight size={16} />
+          </button>
+        </div>
+      </motion.div>
+
+      {/* Model Context & Selector Bar */}
+      <motion.div variants={itemVariants} className="glass p-6 rounded-2xl space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-[var(--glass-border)] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[rgba(99,102,241,0.12)] text-[var(--accent)] flex items-center justify-center">
+              <Brain size={18} />
+            </div>
+            <div>
+              <div className="text-xs uppercase font-bold text-text-muted tracking-wider">Explaining Model</div>
+              <div className="text-base font-bold text-text">{activeModelName} <span className="text-text-muted text-xs font-normal">({activeModelType})</span></div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="badge badge-pass">Active</span>
+            <span className="text-xs text-text-muted">{activeFeatures?.length || 0} features mapped</span>
+          </div>
+        </div>
+
+        {error && (
+          <div className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold flex items-center gap-3">
+            <AlertCircle size={20} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Row selection & parameters */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
+          <div className="md:col-span-5 space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+              <Hash size={14} /> Instance Row Index
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min="0"
+                value={selectedRow}
+                onChange={(e) => setSelectedRow(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                className="w-full p-3 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] text-text outline-none font-mono text-sm"
+                placeholder="e.g. 0"
+              />
+              <span className="text-xs text-text-muted whitespace-nowrap">
+                {metadata.total_rows ? `of ${metadata.total_rows} rows` : '0-indexed'}
+              </span>
+            </div>
+          </div>
+
+          <div className="md:col-span-4 space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+              <ListFilter size={14} /> Top Features to Explain
+            </label>
+            <select
+              value={numFeatures}
+              onChange={(e) => setNumFeatures(parseInt(e.target.value, 10))}
+              className="w-full p-3 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] text-text outline-none text-sm"
+            >
+              <option value={5}>Top 5 Features</option>
+              <option value={8}>Top 8 Features</option>
+              <option value={10}>Top 10 Features</option>
+              <option value={15}>Top 15 Features</option>
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <button
+              onClick={() => handleRunLIME(selectedRow)}
+              disabled={loading}
+              className="btn btn-primary w-full py-3.5 flex items-center justify-center gap-2 text-sm font-bold shadow-md"
+            >
+              {loading ? (
+                <>
+                  <RefreshCw size={16} className="animate-spin" />
+                  <span>Explaining...</span>
+                </>
+              ) : (
+                <>
+                  <Play size={16} />
+                  <span>Explain Row {selectedRow}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Quick sample chips */}
+        <div className="pt-2 flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-text-muted font-semibold mr-1">Quick Select:</span>
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <button
+              key={idx}
+              onClick={() => handleQuickRowSelect(idx)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                selectedRow === idx && limeResults
+                  ? 'bg-[var(--accent)] text-white shadow-sm'
+                  : 'bg-[var(--hover-tonal)] text-text hover:bg-[var(--glass-bg-strong)] border border-[var(--glass-border)]'
+              }`}
+            >
+              Sample #{idx + 1} (Row {idx})
+            </button>
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Loading state indicator */}
+      {loading && (
+        <motion.div variants={itemVariants} className="glass p-12 text-center max-w-md mx-auto rounded-2xl">
+          <Brain className="mx-auto mb-4 text-[var(--accent)] animate-pulse" size={44} />
+          <h3 className="text-lg font-bold mb-2">Perturbing Instance & Computing LIME Weights...</h3>
+          <p className="text-text-muted text-xs">Training an interpretable local surrogate model for row {selectedRow}.</p>
+        </motion.div>
+      )}
+
+      {/* RESULTS DISPLAY */}
+      {limeResults && !loading && (
+        <>
+          {/* Prediction Overview Card */}
+          <motion.div variants={itemVariants} className="glass p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 border-l-4 border-l-[var(--green)]">
+            <div className="space-y-1">
+              <span className="text-xs uppercase font-bold text-text-muted tracking-wider">Model Prediction for Row {selectedRow}</span>
+              <div className="flex items-center gap-3">
+                <span className="text-2xl font-extrabold text-text">
+                  Predicted Class: <span className="text-[var(--accent)]">{prediction?.class}</span>
+                </span>
+                <span className="badge badge-pass flex items-center gap-1">
+                  <CheckCircle2 size={13} /> Output Evaluated
+                </span>
+              </div>
+            </div>
+
+            {probPercent && (
+              <div className="glass-strong p-4 rounded-xl flex items-center gap-4 min-w-[240px]">
+                <div className="flex-1">
+                  <div className="flex justify-between text-xs font-semibold mb-1.5">
+                    <span className="text-text-muted">Prediction Probability</span>
+                    <span className="text-[var(--green)] font-bold">{probPercent}%</span>
+                  </div>
+                  <div className="w-full bg-[rgba(255,255,255,0.1)] h-2 rounded-full overflow-hidden">
+                    <div
+                      className="bg-[var(--green)] h-full rounded-full transition-all duration-500"
+                      style={{ width: `${probPercent}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </motion.div>
+
+          {/* Educational Note */}
+          <motion.div variants={itemVariants} className="glass-strong p-5 rounded-xl border-l-4 border-l-[var(--indigo)] flex gap-4 items-center">
+            <Info size={22} className="text-[var(--indigo)] shrink-0" />
+            <p className="m-0 text-text text-sm leading-relaxed">
+              <strong className="text-text font-bold">How LIME Works:</strong> LIME creates slight variations around this exact row to observe how predictions change.
+              Features in <span className="text-[var(--green)] font-bold">Green (+)</span> pushed the model toward this predicted outcome, while features in <span className="text-[var(--red)] font-bold">Red (-)</span> opposed it.
+            </p>
+          </motion.div>
+
+          {/* Visualization Section */}
+          <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Diverging Bar Chart */}
+            <div className="lg:col-span-7 glass rounded-2xl overflow-hidden flex flex-col">
+              <div className="px-6 py-5 border-b border-[var(--glass-border)] flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold mb-1">Local Feature Contributions</h3>
+                  <p className="text-xs text-text-muted m-0">Magnitude and direction of weights for row {selectedRow}</p>
+                </div>
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="flex items-center gap-1 text-[var(--green)] font-semibold">
+                    <TrendingUp size={14} /> Supports (+)
+                  </span>
+                  <span className="flex items-center gap-1 text-[var(--red)] font-semibold">
+                    <TrendingDown size={14} /> Opposes (-)
+                  </span>
+                </div>
+              </div>
+
+              <div className="h-[400px] p-6">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={chartData}
+                    layout="vertical"
+                    margin={{ top: 10, right: 30, left: 100, bottom: 10 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
+                    <XAxis
+                      type="number"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                    />
+                    <YAxis
+                      dataKey="feature"
+                      type="category"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--text)', fontSize: 11 }}
+                      width={120}
+                    />
+                    <Tooltip content={<CustomTooltip />} />
+                    <ReferenceLine x={0} stroke="var(--glass-border)" strokeWidth={2} />
+                    <Bar dataKey="contribution" radius={[4, 4, 4, 4]}>
+                      {chartData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.contribution >= 0 ? 'var(--green)' : 'var(--red)'}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Feature Table Breakdown */}
+            <div className="lg:col-span-5 glass rounded-2xl overflow-hidden flex flex-col">
+              <div className="px-6 py-5 border-b border-[var(--glass-border)]">
+                <h3 className="text-lg font-bold mb-1">Feature Values & Rules</h3>
+                <p className="text-xs text-text-muted m-0">Observed condition vs contribution weight</p>
+              </div>
+
+              <div className="flex-1 overflow-y-auto max-h-[400px]">
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 border-b border-[var(--glass-border)]">
+                    <tr>
+                      <th className="px-4 py-3 text-xs font-semibold text-text-muted uppercase">Rule / Condition</th>
+                      <th className="px-3 py-3 text-xs font-semibold text-text-muted uppercase text-right">Value</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-text-muted uppercase text-right">Weight</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--glass-border)] text-xs">
+                    {localExplanation.map((item, idx) => {
+                      const isPos = item.contribution > 0;
+                      return (
+                        <tr key={idx} className="hover:bg-[var(--hover-tonal)] transition-colors">
+                          <td className="px-4 py-3.5 font-medium text-text">
+                            <div className="font-semibold">{item.feature}</div>
+                            <span className={`inline-block mt-0.5 text-[10px] font-semibold uppercase px-1.5 py-0.2 rounded ${
+                              isPos ? 'bg-[rgba(52,211,153,0.1)] text-[var(--green)]' : 'bg-[rgba(239,68,68,0.1)] text-[var(--red)]'
+                            }`}>
+                              {isPos ? 'Supports' : 'Opposes'}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3.5 text-right font-mono text-text-muted">
+                            {item.value !== null ? String(item.value) : 'N/A'}
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-mono font-bold">
+                            <span className={isPos ? 'text-[var(--green)]' : 'text-[var(--red)]'}>
+                              {isPos ? '+' : ''}{item.contribution.toFixed(4)}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Bottom Next Step Bar */}
+          <motion.div variants={itemVariants} className="glass p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <h4 className="text-base font-bold text-text">Ready for Global Insights & Synthesis?</h4>
+              <p className="text-xs text-text-muted m-0">
+                Proceed to the Insights engine to generate holistic audit findings and automated compliance recommendations.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/insights')}
+              className="btn btn-primary px-6 py-3 flex items-center gap-2 whitespace-nowrap text-sm font-semibold"
+            >
+              Proceed to Insights <ArrowRight size={16} />
+            </button>
+          </motion.div>
+        </>
+      )}
+    </motion.div>
   );
 }
 

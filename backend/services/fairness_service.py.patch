@@ -1,0 +1,278 @@
+--- backend/services/fairness_service.py
++++ backend/services/fairness_service.py
+@@ -53,6 +53,101 @@
+             "suggested_target_columns": suggested_target
+         }, None
+ 
++    @classmethod
++    def _compute_group_metrics(cls, df, target_column, positive_label, prediction_column, groups_series, reference_group, di_threshold, dpd_threshold):
++        groups = groups_series.dropna().unique()
++        if len(groups) < 2:
++            return None, "Not enough unique groups."
++            
++        total_records = len(df)
++        group_stats = []
++        for g in groups:
++            group_df = df[groups_series == g]
++            count = len(group_df)
++            pos_count = len(group_df[group_df[target_column] == positive_label])
++            pos_rate = pos_count / count if count > 0 else 0
++            
++            stats = {
++                "group": str(g),
++                "count": count,
++                "percentage": (count / total_records) * 100,
++                "positive_count": pos_count,
++                "positive_rate": pos_rate * 100
++            }
++            
++            if prediction_column and prediction_column in df.columns:
++                tp = len(group_df[(group_df[target_column] == positive_label) & (group_df[prediction_column] == positive_label)])
++                tn = len(group_df[(group_df[target_column] != positive_label) & (group_df[prediction_column] != positive_label)])
++                fp = len(group_df[(group_df[target_column] != positive_label) & (group_df[prediction_column] == positive_label)])
++                fn = len(group_df[(group_df[target_column] == positive_label) & (group_df[prediction_column] != positive_label)])
++                
++                tpr = tp / (tp + fn) if (tp + fn) > 0 else None
++                fpr = fp / (fp + tn) if (fp + tn) > 0 else None
++                precision = tp / (tp + fp) if (tp + fp) > 0 else None
++                
++                f1 = None
++                if precision is not None and tpr is not None and (precision + tpr) > 0:
++                    f1 = 2 * precision * tpr / (precision + tpr)
++                    
++                stats["predictions"] = {
++                    "tp": tp, "tn": tn, "fp": fp, "fn": fn,
++                    "tpr": tpr, "fpr": fpr, "precision": precision, "f1": f1
++                }
++            
++            group_stats.append(stats)
++            
++        if not reference_group or not any(str(g) == str(reference_group) for g in groups):
++            reference_group_stats = max(group_stats, key=lambda x: x["positive_rate"])
++            reference_group = reference_group_stats["group"]
++        else:
++            reference_group_stats = next(g for g in group_stats if g["group"] == str(reference_group))
++            
++        ref_rate = reference_group_stats["positive_rate"] / 100.0
++        
++        disparities = []
++        for g_stat in group_stats:
++            g_name = g_stat["group"]
++            if g_name == reference_group:
++                continue
++                
++            g_rate = g_stat["positive_rate"] / 100.0
++            dpd = g_rate - ref_rate
++            
++            dpd_status = "PASS" if abs(dpd) <= dpd_threshold else "WARNING"
++            dpd_interp = f"Potential disparity detected (Difference exceeds {dpd_threshold})." if dpd_status == "WARNING" else f"Within configured threshold ({dpd_threshold})."
++                
++            dpd_obj = {
++                "value": dpd, "threshold": dpd_threshold, "status": dpd_status, "interpretation": dpd_interp
++            }
++            
++            if ref_rate > 0:
++                di = g_rate / ref_rate
++                upper_threshold = 1.0 / di_threshold if di_threshold > 0 else float('inf')
++                
++                if di < di_threshold or di > upper_threshold:
++                    di_status = "WARNING"
++                    di_interp = f"Potential disparity detected (Ratio outside [{di_threshold}, {upper_threshold:.3f}])."
++                else:
++                    di_status = "PASS"
++                    di_interp = f"Within configured threshold ({di_threshold})."
++                reason = "Calculated successfully."
++            else:
++                di = None
++                di_status = "UNDEFINED"
++                di_interp = "Reference group has zero positive outcomes."
++                reason = di_interp
++                
++            di_obj = {
++                "value": di, "threshold": di_threshold, "status": di_status, "interpretation": di_interp, "reason": reason
++            }
++            
++            disparities.append({
++                "group": g_name,
++                "demographic_parity_difference": dpd_obj,
++                "disparate_impact": di_obj
++            })
++            
++        return group_stats, disparities, reference_group
++
+     @classmethod
+     def audit(cls, filepath, allowed_folders, config):
+         if not filepath or not os.path.exists(filepath) or not cls._is_safe_path(allowed_folders, filepath):
+@@ -62,6 +157,7 @@
+         positive_label = config.get("positive_label")
+         prediction_column = config.get("prediction_column")
+         reference_group = config.get("reference_group")
++        intersectional_column = config.get("intersectional_column")
+ 
+         di_threshold_raw = config.get("disparate_impact_threshold")
+         if di_threshold_raw is not None:
+@@ -107,10 +203,11 @@
+             return None, f"Target column '{target_column}' not found."
+             
+-        # Check valid groups
+-        groups = df[sensitive_column].dropna().unique()
+-        if len(groups) < 2:
+-            return None, "Sensitive column must have at least two unique groups."
++        if intersectional_column:
++            if intersectional_column not in df.columns:
++                return None, f"Intersectional column '{intersectional_column}' not found."
++            if intersectional_column == sensitive_column:
++                return None, "Intersectional column must be different from the sensitive column."
+             
+         # Convert positive_label to its appropriate type if needed
+         # In pandas, if df[target] is int, and positive_label is passed as string '1', it might not match
+@@ -122,110 +219,10 @@
+             except ValueError:
+                 pass
+ 
+-        total_records = len(df)
+-        
+-        # Calculate Group-level outcome analysis
+-        group_stats = []
+-        for g in groups:
+-            group_df = df[df[sensitive_column] == g]
+-            count = len(group_df)
+-            pos_count = len(group_df[group_df[target_column] == positive_label])
+-            pos_rate = pos_count / count if count > 0 else 0
+-            
+-            stats = {
+-                "group": str(g),
+-                "count": count,
+-                "percentage": (count / total_records) * 100,
+-                "positive_count": pos_count,
+-                "positive_rate": pos_rate * 100
+-            }
+-            
+-            # If prediction exists, add prediction metrics
+-            if prediction_column and prediction_column in df.columns:
+-                tp = len(group_df[(group_df[target_column] == positive_label) & (group_df[prediction_column] == positive_label)])
+-                tn = len(group_df[(group_df[target_column] != positive_label) & (group_df[prediction_column] != positive_label)])
+-                fp = len(group_df[(group_df[target_column] != positive_label) & (group_df[prediction_column] == positive_label)])
+-                fn = len(group_df[(group_df[target_column] == positive_label) & (group_df[prediction_column] != positive_label)])
+-                
+-                tpr = tp / (tp + fn) if (tp + fn) > 0 else None
+-                fpr = fp / (fp + tn) if (fp + tn) > 0 else None
+-                precision = tp / (tp + fp) if (tp + fp) > 0 else None
+-                
+-                f1 = None
+-                if precision is not None and tpr is not None and (precision + tpr) > 0:
+-                    f1 = 2 * precision * tpr / (precision + tpr)
+-                    
+-                stats["predictions"] = {
+-                    "tp": tp, "tn": tn, "fp": fp, "fn": fn,
+-                    "tpr": tpr, "fpr": fpr, "precision": precision, "f1": f1
+-                }
+-            
+-            group_stats.append(stats)
+-            
+-        # Determine Reference Group
+-        if not reference_group or not any(str(g) == str(reference_group) for g in groups):
+-            # Default to the group with highest positive rate
+-            reference_group_stats = max(group_stats, key=lambda x: x["positive_rate"])
+-            reference_group = reference_group_stats["group"]
+-        else:
+-            reference_group_stats = next(g for g in group_stats if g["group"] == str(reference_group))
+-            
+-        ref_rate = reference_group_stats["positive_rate"] / 100.0
+-        
+-        # Calculate DPD and DI
+-        disparities = []
+-        for g_stat in group_stats:
+-            g_name = g_stat["group"]
+-            if g_name == reference_group:
+-                continue
+-                
+-            g_rate = g_stat["positive_rate"] / 100.0
+-            
+-            dpd = g_rate - ref_rate
+-            
+-            dpd_status = "PASS" if abs(dpd) <= dpd_threshold else "WARNING"
+-            if dpd_status == "WARNING":
+-                dpd_interp = f"Potential disparity detected (Difference exceeds {dpd_threshold})."
+-            else:
+-                dpd_interp = f"Within configured threshold ({dpd_threshold})."
+-                
+-            dpd_obj = {
+-                "value": dpd,
+-                "threshold": dpd_threshold,
+-                "status": dpd_status,
+-                "interpretation": dpd_interp
+-            }
+-            
+-            if ref_rate > 0:
+-                di = g_rate / ref_rate
+-                upper_threshold = 1.0 / di_threshold if di_threshold > 0 else float('inf')
+-                
+-                if di < di_threshold or di > upper_threshold:
+-                    di_status = "WARNING"
+-                    di_interp = f"Potential disparity detected (Ratio outside [{di_threshold}, {upper_threshold:.3f}])."
+-                else:
+-                    di_status = "PASS"
+-                    di_interp = f"Within configured threshold ({di_threshold})."
+-                reason = "Calculated successfully."
+-            else:
+-                di = None
+-                di_status = "UNDEFINED"
+-                di_interp = "Reference group has zero positive outcomes."
+-                reason = di_interp
+-                
+-            di_obj = {
+-                "value": di,
+-                "threshold": di_threshold,
+-                "status": di_status,
+-                "interpretation": di_interp,
+-                "reason": reason
+-            }
+-            
+-            disparities.append({
+-                "group": g_name,
+-                "demographic_parity_difference": dpd_obj,
+-                "disparate_impact": di_obj
+-            })
++        res = cls._compute_group_metrics(df, target_column, positive_label, prediction_column, df[sensitive_column], reference_group, di_threshold, dpd_threshold)
++        if res[0] is None:
++            return None, "Sensitive column must have at least two unique groups."
++        group_stats, disparities, resolved_reference_group = res
+             
+         # Prediction status
+         prediction_metrics = {"available": False, "reason": "Prediction data is not available yet."}
+@@ -241,15 +238,34 @@
+             if d["disparate_impact"]["status"] == "WARNING" or d["demographic_parity_difference"]["status"] == "WARNING":
+                 audit_status = "review_required"
+                 break
++                
++        # Intersectional analysis
++        intersectional_analysis = {"enabled": False}
++        if intersectional_column:
++            # Create combined series safely handling NaNs
++            combined_series = df[sensitive_column].fillna("Missing").astype(str) + " × " + df[intersectional_column].fillna("Missing").astype(str)
++            int_res = cls._compute_group_metrics(df, target_column, positive_label, prediction_column, combined_series, None, di_threshold, dpd_threshold)
++            if int_res[0] is not None:
++                int_group_stats, int_disparities, int_resolved_reference_group = int_res
++                intersectional_analysis = {
++                    "enabled": True,
++                    "columns": [sensitive_column, intersectional_column],
++                    "reference_group": int_resolved_reference_group,
++                    "group_stats": int_group_stats,
++                    "disparities": int_disparities
++                }
++            else:
++                intersectional_analysis = {"enabled": False, "reason": int_res[1]}
+ 
+         return {
+             "sensitive_column": sensitive_column,
+             "target_column": target_column,
+             "positive_label": positive_label,
+-            "reference_group": reference_group,
++            "reference_group": resolved_reference_group,
+             "group_stats": group_stats,
+             "disparities": disparities,
+             "prediction_metrics": prediction_metrics,
++            "intersectional_analysis": intersectional_analysis,
+             "status": audit_status
+         }, None

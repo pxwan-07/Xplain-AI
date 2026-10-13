@@ -43,13 +43,27 @@ const FairnessConfig = () => {
       });
       if (response.data.status === 'success') {
         setOptions(response.data.data);
+        const data = response.data.data;
         
         // Auto-select suggestions if config is currently empty
-        if (config.protected_columns.length === 0 && response.data.data.suggested_sensitive_columns.length > 0) {
-          setConfig(prev => ({ ...prev, protected_columns: [response.data.data.suggested_sensitive_columns[0]] }));
+        if (config.protected_columns.length === 0 && data.suggested_sensitive_columns?.length > 0) {
+          setConfig(prev => ({ ...prev, protected_columns: [data.suggested_sensitive_columns[0]] }));
         }
-        if (!config.target_column && response.data.data.suggested_target_columns.length > 0) {
-          setConfig(prev => ({ ...prev, target_column: response.data.data.suggested_target_columns[0] }));
+
+        const recTarget = data.recommended_target || (data.suggested_target_columns && data.suggested_target_columns[0]);
+        if (!config.target_column && recTarget) {
+          let posLabel = '';
+          const targetDetail = data.target_candidates?.find(t => t.column === recTarget);
+          if (targetDetail?.likely_positive != null) {
+            posLabel = String(targetDetail.likely_positive);
+          } else if (targetDetail?.classes?.length > 0) {
+            posLabel = String(targetDetail.classes[0]);
+          }
+          setConfig(prev => ({
+            ...prev,
+            target_column: recTarget,
+            positive_label: prev.positive_label || posLabel
+          }));
         }
       } else {
         setError(response.data.message || 'Failed to fetch configuration options.');

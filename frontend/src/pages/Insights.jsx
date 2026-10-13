@@ -1,8 +1,9 @@
 import React, { useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Lightbulb, AlertCircle, AlertTriangle, Info, ListFilter, ShieldAlert, Sparkles, FolderOpen } from 'lucide-react';
+import { FileText, Lightbulb, AlertCircle, AlertTriangle, Info, ListFilter, ShieldAlert, Sparkles, FolderOpen, ArrowRight, RefreshCw } from 'lucide-react';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -19,17 +20,18 @@ const itemVariants = {
 };
 
 const Insights = () => {
-  const { auditState } = useContext(AuditContext);
+  const { auditState, setAuditState } = useContext(AuditContext);
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [insightsData, setInsightsData] = useState(null);
+  const [insightsData, setInsightsData] = useState(auditState?.insights || null);
 
   // Filters
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [severityFilter, setSeverityFilter] = useState('All');
 
-  useEffect(() => {
+  const fetchInsights = async (force = false) => {
     // Check if we have any results at all
     const hasAnyResults =
       auditState.quality ||
@@ -43,26 +45,48 @@ const Insights = () => {
       return;
     }
 
-    const fetchInsights = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        // Send the entire audit state (or relevant parts)
-        const response = await api.post('/insights/generate', auditState);
-        if (response.data.status === 'success') {
-          setInsightsData(response.data.data);
-        } else {
-          setError(response.data.message || 'Failed to generate insights');
-        }
-      } catch (err) {
-        setError(err.response?.data?.message || err.message || 'Server error while generating insights.');
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (!force && auditState?.insights) {
+      setInsightsData(auditState.insights);
+      return;
+    }
 
-    fetchInsights();
-  }, [auditState]);
+    setLoading(true);
+    setError(null);
+    try {
+      // Send the entire audit state (or relevant parts)
+      const response = await api.post('/insights/generate', auditState);
+      if (response.data.status === 'success') {
+        const generated = response.data.data;
+        setInsightsData(generated);
+        if (setAuditState) {
+          setAuditState(prev => ({
+            ...prev,
+            insights: generated
+          }));
+        }
+      } else {
+        setError(response.data.message || 'Failed to generate insights');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Server error while generating insights.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (auditState?.insights) {
+      setInsightsData(auditState.insights);
+    } else {
+      fetchInsights(false);
+    }
+  }, [
+    auditState.quality,
+    auditState.fairnessResults,
+    auditState.modelResults,
+    auditState.shapResults,
+    auditState.limeResults
+  ]);
 
   if (!insightsData && !loading && !error) {
     return (
@@ -71,31 +95,21 @@ const Insights = () => {
           <FolderOpen size={32} />
         </motion.div>
         <motion.h2 variants={itemVariants} className="text-2xl font-bold mb-4">No audit evidence is available yet</motion.h2>
-        <motion.p variants={itemVariants} className="text-text-muted mb-8 max-w-[400px]">
+        <motion.p variants={itemVariants} className="text-text-muted mb-8 max-w-[420px] leading-relaxed">
           Complete dataset analysis, fairness evaluation, model evaluation, or explainability analysis to generate insights.
           The Insights Engine requires evidence from other phases to provide interpretations.
         </motion.p>
+        <motion.div variants={itemVariants} className="flex flex-wrap gap-4 justify-center">
+          <button onClick={() => navigate('/data-health')} className="btn btn-tonal px-6">
+            Run Data Health Audit
+          </button>
+          <button onClick={() => navigate('/report')} className="btn btn-primary px-6 flex items-center gap-2">
+            Continue to Report <ArrowRight size={16} />
+          </button>
+        </motion.div>
       </motion.div>
     );
   }
-
-  const getSeverityStyle = (severity) => {
-    switch(severity) {
-      case 'high': return { background: 'var(--danger-bg)', color: 'var(--danger)', borderBottom: '1px solid rgba(239, 68, 68, 0.2)' };
-      case 'review': return { background: 'rgba(234, 179, 8, 0.1)', color: 'var(--warning)', borderBottom: '1px solid rgba(234, 179, 8, 0.2)' };
-      case 'info': return { background: 'var(--info-bg)', color: 'var(--info)', borderBottom: '1px solid rgba(59, 130, 246, 0.2)' };
-      default: return { background: 'var(--glass p-4)', color: 'var(--text-text-muted)', borderBottom: '1px solid var(--border-glass)' };
-    }
-  };
-
-  const getSeverityIcon = (severity) => {
-    switch(severity) {
-      case 'high': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>;
-      case 'review': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>;
-      case 'info': return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
-      default: return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle></svg>;
-    }
-  };
 
   // Filtering
   const allInsights = insightsData?.insights || [];
@@ -110,14 +124,23 @@ const Insights = () => {
       
       {/* Header Block */}
       <motion.div variants={itemVariants} className="glass p-8 md:p-10 flex flex-col gap-6">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
-            <Sparkles size={24} />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
+              <Sparkles size={24} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Audit Insights Engine</h1>
+              <p className="text-text-muted font-medium max-w-[60ch] mt-2">Automated synthesis of evidence produced by audit modules.</p>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Audit Insights Engine</h1>
-            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Automated synthesis of evidence produced by audit modules.</p>
-          </div>
+          <button
+            onClick={() => fetchInsights(true)}
+            disabled={loading}
+            className="btn btn-tonal h-[42px] px-5 text-sm font-semibold flex items-center gap-2 self-start sm:self-auto shrink-0"
+          >
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Re-synthesize
+          </button>
         </div>
         <div className="glass-strong p-4 rounded-xl border border-[rgba(50,173,230,0.3)] bg-[rgba(50,173,230,0.05)] flex gap-3 items-start w-fit">
           <Info size={20} className="text-[var(--teal)] shrink-0 mt-0.5" />
@@ -274,6 +297,22 @@ const Insights = () => {
                 ))
               )}
             </AnimatePresence>
+          </motion.div>
+
+          {/* Bottom Navigation CTA to Report */}
+          <motion.div variants={itemVariants} className="glass p-6 md:p-8 rounded-[24px] flex flex-col sm:flex-row items-center justify-between gap-6 border border-[var(--glass-border)] mt-8">
+            <div className="flex flex-col gap-1">
+              <h4 className="text-xl font-bold text-text">Ready to Generate Final Audit Report?</h4>
+              <p className="text-sm text-text-muted m-0">
+                Proceed to compile your dataset health, fairness metrics, model performance, and explainability findings into a comprehensive PDF report.
+              </p>
+            </div>
+            <button
+              onClick={() => navigate('/report')}
+              className="btn btn-primary h-[50px] px-8 text-base font-semibold flex items-center gap-2 whitespace-nowrap shadow-[0_8px_24px_rgba(88,86,214,0.35)] shrink-0"
+            >
+              Continue to Report <ArrowRight size={18} />
+            </button>
           </motion.div>
         </>
       )}

@@ -2,9 +2,9 @@ import React, { useContext, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { motion } from 'framer-motion';
-import { Network, UploadCloud, RefreshCw, FileText, Brain, Lightbulb, AlertCircle, Play } from 'lucide-react';
+import { Network, UploadCloud, RefreshCw, FileText, Brain, Lightbulb, AlertCircle, Play, ArrowRight, Sparkles } from 'lucide-react';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -22,7 +22,7 @@ const itemVariants = {
 
 const SHAPAnalysis = () => {
   const { auditState, setAuditState } = useContext(AuditContext);
-  const { dataset, processedDataset, shapConfig, shapResults } = auditState;
+  const { dataset, processedDataset, shapConfig, shapResults, modelState } = auditState;
   const navigate = useNavigate();
 
   const activeDataset = processedDataset || dataset;
@@ -59,9 +59,7 @@ const SHAPAnalysis = () => {
     formData.append('file', file);
 
     try {
-      const response = await api.post('/shap/upload-model', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const response = await api.post('/shap/upload-model', formData);
 
       if (response.data.status === 'success') {
         const metadata = response.data.data;
@@ -70,8 +68,6 @@ const SHAPAnalysis = () => {
           shapConfig: metadata,
           shapResults: null // Reset results on new model
         }));
-
-        // Auto-map columns if feature_names exist
         const initialMapping = {};
         const availableCols = (activeDataset && activeDataset.columns) || (activeDataset && Object.keys(activeDataset.data_types || {})) || [];
         if (metadata.feature_names && availableCols.length > 0) {
@@ -167,32 +163,130 @@ const SHAPAnalysis = () => {
     );
   }
   
-  if (!modelState || modelState.status === 'none') {
+  if (modelState?.status === 'baseline' && !shapResults && !loading && !shapConfig) {
+    const data = modelState.data || {};
+    const runBaselineSHAP = async () => {
+      const featureColumns = data.feature_columns;
+      if (!Array.isArray(featureColumns) || featureColumns.length === 0) {
+        setError("The baseline model has no feature metadata. Please retrain the baseline model.");
+        return;
+      }
+
+      setLoading(true);
+      setError('');
+      try {
+        const datasetPath = activeDataset?.saved_path || data.test_predictions_path;
+        const response = await api.post('/shap/explain', {
+          filepath: datasetPath,
+          dataset_path: datasetPath,
+          model_path: data.model_path,
+          model_id: 'baseline',
+          feature_columns: featureColumns,
+          audit_id: auditState?.auditId || data.audit_id
+        });
+        if (response.data.status === 'success') {
+          if (!response.data.data.available) {
+            setError(response.data.data.reason || "SHAP unavailable.");
+          } else {
+            setAuditState(prev => ({ ...prev, shapResults: response.data.data }));
+            setActiveSampleIndex(0);
+          }
+        } else {
+          setError(response.data.message || 'Failed to analyze model.');
+        }
+      } catch (err) {
+        setError(err.response?.data?.message || err.message || 'Failed to analyze model.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
     return (
-      <div className="glass p-12 text-center max-w-2xl mx-auto mt-12 border-t-4 border-[var(--accent)]">
-        <Lightbulb className="mx-auto mb-6 text-[var(--accent)]" size={48} />
-        <h1 className="text-3xl font-bold mb-4">SHAP Explainability</h1>
-        <p className="text-text-muted mb-8">
-          SHAP analysis requires a trained model to explain how features influence predictions. Your dataset is loaded, but no model has been evaluated yet.
-        </p>
-        <button className="btn btn-primary h-[44px] px-6" onClick={() => navigate('/model-performance')}>
-          Train Xplain Baseline Model
-        </button>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[800px] mx-auto pb-16">
+        <motion.div variants={itemVariants} className="text-center mb-6 pt-6">
+          <div className="w-[72px] h-[72px] rounded-[22px] glass-strong flex items-center justify-center mx-auto mb-4 text-[var(--accent)] shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
+            <Brain size={36} />
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">SHAP Explainability</h1>
+          <p className="text-text-muted text-base max-w-[500px] mx-auto">
+            Explain feature contributions to predictions using your trained baseline model.
+          </p>
+        </motion.div>
+
+        {error && (
+          <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
+            <AlertCircle size={20} />
+            {error}
+          </motion.div>
+        )}
+
+        <motion.div variants={itemVariants} className="glass p-8 rounded-2xl border-l-4 border-l-[var(--accent)] space-y-6">
+          <div className="flex items-center justify-between border-b border-[var(--glass-border)] pb-4">
+            <div>
+              <span className="text-xs uppercase font-bold text-[var(--accent)] tracking-wider">Active Model</span>
+              <h3 className="text-xl font-bold text-text mt-0.5">{data.model_name || 'Xplain Baseline Model'}</h3>
+            </div>
+            <span className="badge badge-pass">Ready</span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="glass-strong p-3.5 rounded-xl">
+              <span className="text-xs text-text-muted uppercase font-semibold">Algorithm</span>
+              <div className="font-bold text-text truncate mt-1">{data.model_type || 'Logistic Regression'}</div>
+            </div>
+            <div className="glass-strong p-3.5 rounded-xl">
+              <span className="text-xs text-text-muted uppercase font-semibold">Target</span>
+              <div className="font-bold text-text truncate mt-1">{data.target_column}</div>
+            </div>
+            <div className="glass-strong p-3.5 rounded-xl">
+              <span className="text-xs text-text-muted uppercase font-semibold">Features</span>
+              <div className="font-bold text-[var(--indigo)] mt-1">{data.feature_columns?.length || 0} features</div>
+            </div>
+            <div className="glass-strong p-3.5 rounded-xl">
+              <span className="text-xs text-text-muted uppercase font-semibold">Evaluation Data</span>
+              <div className="font-bold text-text mt-1">{data.test_rows || 0} test rows</div>
+            </div>
+          </div>
+
+          <button 
+            onClick={runBaselineSHAP}
+            className="btn btn-primary w-full py-4 text-base font-bold flex items-center justify-center gap-2"
+          >
+            <Brain size={18} /> Run SHAP Analysis on Baseline Model
+          </button>
+
+          <div className="pt-2 border-t border-[var(--glass-border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
+            <span>Want to explain an external model instead?</span>
+            <div>
+              <input
+                type="file"
+                accept=".pkl,.joblib"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                className="hidden"
+                id="model-upload-alt"
+              />
+              <label htmlFor="model-upload-alt" className="cursor-pointer text-[var(--accent)] font-semibold hover:underline flex items-center gap-1">
+                <UploadCloud size={14} /> Upload custom .pkl / .joblib model
+              </label>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
     );
   }
 
-  // STATE 1: No baseline model, and no uploaded model config
+  // SCENARIO 2: No model trained and no model file uploaded yet
   if (!shapConfig && (!modelState || modelState.status !== 'baseline')) {
     return (
-      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[800px] mx-auto">
-        <motion.div variants={itemVariants} className="text-center mb-8 pt-8">
-          <div className="w-[80px] h-[80px] rounded-[24px] glass-strong flex items-center justify-center mx-auto mb-6 shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
-            <Network size={40} className="text-[var(--indigo)]" />
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[850px] mx-auto pb-16">
+        <motion.div variants={itemVariants} className="text-center mb-6 pt-6">
+          <div className="w-[72px] h-[72px] rounded-[22px] glass-strong flex items-center justify-center mx-auto mb-4 text-[var(--indigo)] shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
+            <Network size={36} />
           </div>
-          <h1 className="text-4xl font-bold tracking-tight mb-4">SHAP Explainability</h1>
-          <p className="text-text-muted text-lg max-w-[600px] mx-auto">
-            Xplain audits an existing model. Train a baseline model first, or upload your trained sklearn model to generate SHAP explanations.
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">SHAP Explainability</h1>
+          <p className="text-text-muted text-base max-w-[560px] mx-auto leading-relaxed">
+            SHAP explains how input features influence model predictions. Select how you would like to audit your model:
           </p>
         </motion.div>
 
@@ -203,107 +297,58 @@ const SHAPAnalysis = () => {
           </motion.div>
         )}
 
-        <motion.div variants={itemVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto">
-          <h3 className="text-xl font-bold mb-4">No Baseline Model Found</h3>
-          <p className="text-text-muted mb-8 max-w-[400px] leading-relaxed">
-            Please train a baseline model to enable SHAP analysis.
-          </p>
-          <button className="btn btn-primary h-[48px] px-8 cursor-pointer flex items-center gap-2 text-base" onClick={() => navigate('/model-performance')}>
-            Go to Model Performance
-          </button>
-        </motion.div>
-      </motion.div>
-    );
-  }
-
-  // Auto-run SHAP if baseline model exists and results are empty
-  if (modelState?.status === 'baseline' && !shapResults && !loading) {
-      const runBaselineSHAP = async () => {
-          setLoading(true);
-          try {
-              const response = await api.post('/shap/explain', {
-                  model_id: 'baseline', // Placeholder, using path natively
-                  model_path: modelState.data.model_path,
-                  dataset_path: activeDataset.saved_path,
-                  feature_columns: modelState.data.feature_columns
-              });
-              if (response.data.status === 'success') {
-                  if (!response.data.data.available) {
-                      setError(response.data.data.reason || "SHAP unavailable.");
-                  } else {
-                      setAuditState(prev => ({ ...prev, shapResults: response.data.data }));
-                      setActiveSampleIndex(0);
-                  }
-              } else {
-                  setError(response.data.message);
-              }
-          } catch (err) {
-              setError(err.message || 'Failed to analyze model.');
-          } finally {
-              setLoading(false);
-          }
-      };
-      
-      return (
-          <div className="glass p-12 text-center max-w-lg mx-auto mt-12">
-            <Brain className="mx-auto mb-4 text-[var(--accent)] animate-pulse" size={48} />
-            <h2 className="text-xl font-bold mb-4">Baseline Model Active</h2>
-            <p className="text-text-muted mb-6">Xplain Baseline Model is ready. Click below to generate feature explainability.</p>
-            {error && <div className="text-[var(--red)] mb-4">{error}</div>}
-            <button className="btn btn-primary px-8 h-[48px]" onClick={runBaselineSHAP}>
-                Run SHAP Analysis
+        <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Option 1: Baseline model (Recommended) */}
+          <div className="glass p-7 flex flex-col justify-between rounded-2xl border-2 border-[var(--accent)] hover:bg-[var(--glass-bg-strong)] transition-all">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(99,102,241,0.15)] text-[var(--accent)] text-xs font-bold uppercase tracking-wider mb-4">
+                <Sparkles size={14} /> Recommended
+              </div>
+              <h3 className="text-xl font-bold mb-3">Option 1: Train Baseline Model</h3>
+              <p className="text-text-muted text-sm leading-relaxed mb-6">
+                Don't have a pre-trained model file? Xplain can train a baseline model (Logistic Regression) on your dataset in seconds. Zero ML coding or file export required!
+              </p>
+            </div>
+            <button 
+              onClick={() => navigate('/model-performance')}
+              className="btn btn-primary w-full py-3.5 flex items-center justify-center gap-2 text-sm font-semibold"
+            >
+              Train Model in Model Performance <ArrowRight size={16} />
             </button>
           </div>
-      );
-  }
 
-  // STATE 1: No Model Uploaded
-  if (!shapConfig) {
-    return (
-      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 max-w-[800px] mx-auto">
-        <motion.div variants={itemVariants} className="text-center mb-8 pt-8">
-          <div className="w-[80px] h-[80px] rounded-[24px] glass-strong flex items-center justify-center mx-auto mb-6 shadow-[0_8px_32px_rgba(88,86,214,0.2)]">
-            <Network size={40} className="text-[var(--indigo)]" />
+          {/* Option 2: Upload custom model */}
+          <div className="glass p-7 flex flex-col justify-between rounded-2xl border border-[var(--glass-border)] hover:bg-[var(--glass-bg-strong)] transition-all">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(10,132,255,0.15)] text-[var(--blue)] text-xs font-bold uppercase tracking-wider mb-4">
+                <UploadCloud size={14} /> Custom Model
+              </div>
+              <h3 className="text-xl font-bold mb-3">Option 2: Upload Existing Model</h3>
+              <p className="text-text-muted text-sm leading-relaxed mb-6">
+                Already trained a model in Python? Upload your scikit-learn compatible estimator (<strong className="text-text">.pkl</strong> or <strong className="text-text">.joblib</strong>, max 100MB).
+              </p>
+            </div>
+            <div>
+              <input
+                type="file"
+                accept=".pkl,.joblib"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                className="hidden"
+                id="model-upload"
+              />
+              <label 
+                htmlFor="model-upload" 
+                className="btn btn-tonal w-full py-3.5 flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
+              >
+                <UploadCloud size={16} /> Select Model File
+              </label>
+            </div>
           </div>
-          <h1 className="text-4xl font-bold tracking-tight mb-4">SHAP Explainability</h1>
-          <p className="text-text-muted text-lg max-w-[600px] mx-auto">
-            Xplain audits an existing model. Upload your trained sklearn model to generate SHAP explanations.
-          </p>
-        </motion.div>
-
-        {error && (
-          <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6 flex items-center gap-3">
-            <AlertCircle size={20} />
-            {error}
-          </motion.div>
-        )}
-
-        <motion.div variants={itemVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto">
-          <div className="w-[64px] h-[64px] rounded-full bg-[rgba(10,132,255,0.1)] flex items-center justify-center mb-6 text-[var(--blue)]">
-            <UploadCloud size={32} />
-          </div>
-          <h3 className="text-xl font-bold mb-4">Upload Existing Model</h3>
-          <p className="text-text-muted mb-8 max-w-[400px] leading-relaxed">
-            Supported formats: <strong className="text-text font-bold">.pkl</strong>, <strong className="text-text font-bold">.joblib</strong> (Max 100 MB).<br/>
-            Model must be a trained scikit-learn compatible estimator.
-          </p>
-          <input
-            type="file"
-            accept=".pkl,.joblib"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            className="hidden"
-            id="model-upload"
-          />
-          <label htmlFor="model-upload" className="btn btn-primary h-[48px] px-8 cursor-pointer flex items-center gap-2 text-base">
-            <UploadCloud size={18} /> Select Model File
-          </label>
         </motion.div>
       </motion.div>
     );
   }
-
-  // STATE 2: Model Uploaded, configuration needed
   if (shapConfig && !shapResults) {
     const modelFeatures = shapConfig.feature_names || Array.from({length: shapConfig.n_features || 1}, (_, i) => `Feature_${i}`);
 
@@ -411,6 +456,9 @@ const SHAPAnalysis = () => {
                 <div className="flex gap-4 w-full sm:w-auto">
                     <button onClick={handleReset} className="btn btn-tonal flex-1 sm:flex-none">
                         <RefreshCw size={16} /> Reconfigure Model
+                    </button>
+                    <button onClick={() => navigate('/lime')} className="btn btn-primary flex-1 sm:flex-none">
+                        Continue to LIME <ArrowRight size={16} />
                     </button>
                 </div>
             </motion.div>

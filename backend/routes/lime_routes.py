@@ -13,29 +13,27 @@ def explain_model():
     if not data:
         return error_response("Invalid JSON data.", 400)
 
-    model_id = data.get('model_id')
-    dataset_path = data.get('dataset_path')
+    model_id = data.get('model_id') or ('baseline' if data.get('model_path') else None)
+    model_path = data.get('model_path')
+    dataset_path = data.get('dataset_path') or data.get('filepath')
     feature_columns = data.get('feature_columns', [])
-    row_index = data.get('row_index')
+    row_index = data.get('row_index', 0)
     num_features = data.get('num_features', 10)
 
-    if not model_id:
+    if not model_id and not model_path:
         return error_response("model_id is required.", 400)
     if not dataset_path:
         return error_response("dataset_path is required.", 400)
-    if row_index is None:
-        return error_response("row_index is required.", 400)
 
     try:
         num_features = int(num_features)
-        # Cap max display features to avoid excessive computation/payloads
         num_features = min(max(1, num_features), 20)
-    except ValueError:
+    except (ValueError, TypeError):
         return error_response("num_features must be an integer.", 400)
 
     try:
-        row_index = int(row_index)
-    except ValueError:
+        row_index = int(row_index if row_index is not None else 0)
+    except (ValueError, TypeError):
         return error_response("row_index must be an integer.", 400)
 
     result, error = LimeService.run_lime_analysis(
@@ -43,7 +41,8 @@ def explain_model():
         dataset_path=dataset_path,
         feature_columns=feature_columns,
         row_index=row_index,
-        num_features=num_features
+        num_features=num_features,
+        model_path=model_path
     )
 
     if error:

@@ -23,11 +23,22 @@ class DatasetService:
             return None, "Unsupported file type. Only CSV and Excel files are allowed."
 
         filename = secure_filename(file.filename)
+        if not filename:
+            return None, "Invalid or empty filename."
+
         # Create a unique filename to avoid overwrites
         unique_filename = f"{uuid.uuid4()}_{filename}"
         
         os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)
         filepath = os.path.join(Config.UPLOAD_FOLDER, unique_filename)
+
+        abs_base = os.path.abspath(Config.UPLOAD_FOLDER)
+        abs_path = os.path.abspath(filepath)
+        try:
+            if os.path.commonpath([abs_path, abs_base]) != abs_base:
+                return None, "Path traversal detected in upload."
+        except ValueError:
+            return None, "Invalid upload destination."
         
         try:
             file.save(filepath)
@@ -43,7 +54,13 @@ class DatasetService:
                 os.remove(filepath)
                 return None, "The uploaded dataset is empty."
 
-            # Collect metadata
+            # Generate automatic dataset profiling
+            from services.profiling_service import ProfilingService
+            profile = ProfilingService.profile_dataset(df)
+
+            # Collect metadata with NaN-sanitized preview
+            preview_records = df.head(5).where(pd.notnull(df.head(5)), None).to_dict(orient='records')
+
             metadata = {
                 "filename": filename,
                 "saved_path": filepath,
@@ -51,7 +68,8 @@ class DatasetService:
                 "num_columns": int(df.shape[1]),
                 "columns": df.columns.tolist(),
                 "data_types": df.dtypes.astype(str).to_dict(),
-                "preview": df.head(5).to_dict(orient='records')
+                "preview": preview_records,
+                "profile": profile
             }
             
             return metadata, None

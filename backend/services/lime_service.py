@@ -4,6 +4,7 @@ Responsibility: Generate LIME explanations.
 Phase 1: Skeleton only.
 """
 
+import os
 import numpy as np
 import pandas as pd
 from lime.lime_tabular import LimeTabularExplainer
@@ -12,7 +13,7 @@ from config import Config
 
 class LimeService:
     @classmethod
-    def run_lime_analysis(cls, model_id, dataset_path, feature_columns, row_index, num_features=10):
+    def run_lime_analysis(cls, model_id, dataset_path, feature_columns, row_index, num_features=10, model_path=None):
         """
         Run LIME explanation for a single row.
         Returns (result_dict, error)
@@ -21,9 +22,10 @@ class LimeService:
             return None, "Invalid row index."
 
         # 1. Resolve and load model
-        model_path, err = ShapService.resolve_model_path(model_id)
-        if err:
-            return None, err
+        if model_path is None or not os.path.exists(model_path):
+            model_path, err = ShapService.resolve_model_path(model_id)
+            if err:
+                return None, err
 
         model, err = ShapService.load_model(model_path)
         if err:
@@ -34,7 +36,7 @@ class LimeService:
             return None, "No feature columns specified."
 
         # 3. Load dataset
-        allowed_folders = [Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER]
+        allowed_folders = [Config.UPLOAD_FOLDER, Config.PROCESSED_FOLDER, Config.MODELS_FOLDER]
         df, err = ShapService.load_dataset(dataset_path, allowed_folders)
         if err:
             return None, err
@@ -165,8 +167,10 @@ class LimeService:
                 except ValueError:
                     pass
 
+            clean_desc = feature_desc.replace("num__", "").replace("cat__", "")
             local_explanation.append({
-                "feature": feature_desc,
+                "feature": clean_desc,
+                "raw_feature": feature_desc,
                 "value": ShapService._json_safe(val) if val is not None else None,
                 "contribution": round(float(contribution), 6),
                 "direction": direction
@@ -184,6 +188,7 @@ class LimeService:
             "metadata": {
                 "model_type": model_info["model_type"],
                 "selected_row": row_index,
+                "total_rows": len(X_full),
                 "num_features": len(local_explanation)
             }
         }

@@ -1,8 +1,8 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, FolderOpen, CheckCircle2, XCircle, Download, RefreshCw, AlertCircle } from 'lucide-react';
+import { FileText, FolderOpen, CheckCircle2, XCircle, Download, RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -19,12 +19,15 @@ const itemVariants = {
 };
 
 const Report = () => {
-  const { auditState, setReport } = useContext(AuditContext);
+  const { auditState, setAuditState, setReport } = useContext(AuditContext);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [reportData, setReportData] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
 
   const hasAnyResults =
+    auditState.dataset ||
+    auditState.auditId ||
     auditState.quality ||
     auditState.fairnessResults ||
     auditState.modelResults ||
@@ -32,11 +35,59 @@ const Report = () => {
     (auditState.limeResults && auditState.limeResults.available) ||
     auditState.insights;
 
+  // Auto-fetch insights if evidence exists but insights were not visited yet
+  useEffect(() => {
+    const hasEvidence =
+      auditState.quality ||
+      auditState.fairnessResults ||
+      auditState.modelResults ||
+      (auditState.shapResults && auditState.shapResults.available) ||
+      (auditState.limeResults && auditState.limeResults.available);
+
+    if (hasEvidence && !auditState.insights && !insightsLoading) {
+      setInsightsLoading(true);
+      api.post('/insights/generate', auditState)
+        .then(res => {
+          if (res.data.status === 'success' && setAuditState) {
+            setAuditState(prev => ({
+              ...prev,
+              insights: res.data.data
+            }));
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          setInsightsLoading(false);
+        });
+    }
+  }, [
+    auditState.quality,
+    auditState.fairnessResults,
+    auditState.modelResults,
+    auditState.shapResults,
+    auditState.limeResults,
+    auditState.insights
+  ]);
+
   const handleGenerateReport = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.post('/report/generate', auditState);
+      // Ensure insights are attached if available
+      let payload = { ...auditState };
+      if (!payload.insights) {
+        try {
+          const insRes = await api.post('/insights/generate', auditState);
+          if (insRes.data.status === 'success') {
+            payload.insights = insRes.data.data;
+            if (setAuditState) {
+              setAuditState(prev => ({ ...prev, insights: insRes.data.data }));
+            }
+          }
+        } catch (_) {}
+      }
+
+      const response = await api.post('/report/generate', payload);
       if (response.data.status === 'success') {
         const generatedReport = response.data.data;
         setReportData(generatedReport);
@@ -57,21 +108,50 @@ const Report = () => {
     }
   };
 
-  const handleDownload = async () => {
-    if (!reportData?.report_id) return;
+  const handleDownload = async (openInline = false) => {
+    const reportId = reportData?.report_id || auditState?.report?.reportId;
+    if (!reportId) {
+      setError('Please generate the report first before downloading.');
+      return;
+    }
 
     try {
-      const response = await api.get(`/report/${reportData.report_id}/download`, {
+      const auditId = auditState?.auditId;
+      const response = await api.get(`/report/${reportId}/download`, {
+        params: {
+          ...(auditId ? { audit_id: auditId } : {}),
+          ...(openInline ? { inline: '1' } : {})
+        },
         responseType: 'blob',
       });
 
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      // Explicitly type the blob as application/pdf
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+
+      if (openInline) {
+        // Open directly in a new browser tab
+        window.open(url, '_blank');
+        return;
+      }
+
+      // Determine descriptive download filename ending in .pdf
+      let downloadFilename = `xplain_ai_audit_${auditId || reportId}.pdf`;
+      const disposition = response.headers?.['content-disposition'];
+      if (disposition && disposition.includes('filename=')) {
+        const match = disposition.match(/filename=["']?([^"';]+)["']?/);
+        if (match && match[1] && match[1].endsWith('.pdf')) {
+          downloadFilename = match[1];
+        }
+      }
+
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', reportData.filename || `audit_report_${reportData.report_id}.pdf`);
+      link.download = downloadFilename;
       document.body.appendChild(link);
       link.click();
-      link.parentNode.removeChild(link);
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (err) {
       setError('Failed to download the report.');
     }
@@ -116,7 +196,7 @@ const Report = () => {
             </span>
           </div>
           <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
-            <span className="font-semibold text-text">Data Quality</span>
+            <span className="font-semibold text-text">Data Quality & Health</span>
             {auditState.quality ? (
               <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
             ) : (
@@ -124,7 +204,7 @@ const Report = () => {
             )}
           </div>
           <div className="bg-[var(--tile-bg)] border border-[var(--glass-border)] rounded-xl p-4 flex items-center justify-between">
-            <span className="font-semibold text-text">Fairness Analysis</span>
+            <span className="font-semibold text-text">Dataset Bias & Fairness</span>
             {auditState.fairnessResults ? (
               <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
             ) : (
@@ -151,6 +231,8 @@ const Report = () => {
             <span className="font-semibold text-text">Insights & Recommendations</span>
             {auditState.insights ? (
               <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--green)]"><CheckCircle2 size={16} /> Ready</span>
+            ) : insightsLoading ? (
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--blue)]"><RefreshCw size={14} className="animate-spin" /> Synthesizing...</span>
             ) : (
               <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--orange)]"><XCircle size={16} /> Missing</span>
             )}
@@ -183,16 +265,19 @@ const Report = () => {
             </motion.div>
           ) : (
             <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-strong p-8 rounded-2xl border border-[rgba(48,209,88,0.3)] bg-[rgba(48,209,88,0.05)] text-center flex flex-col items-center">
-              <CheckCircle2 size={64} className="text-[var(--green)] mb-6 drop-" />
+              <CheckCircle2 size={64} className="text-[var(--green)] mb-6" />
               <h3 className="text-2xl font-bold text-[var(--green)] mb-2">Report Generated Successfully</h3>
-              <p className="text-text-muted mb-8 max-w-[400px]">
-                Your audit report is ready. Click the button below to download the PDF.
+              <p className="text-text-muted mb-8 max-w-[440px]">
+                Your audit report is ready. You can open it directly in your browser or download the file.
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-4 w-full sm:w-auto">
-                <button onClick={handleDownload} className="btn btn-primary h-[48px] px-8 text-base  w-full sm:w-auto">
+                <button onClick={() => handleDownload(false)} className="btn btn-primary h-[48px] px-8 text-base w-full sm:w-auto">
                   <Download size={18} className="mr-2" /> Download PDF
                 </button>
-                <button onClick={() => setReportData(null)} className="btn btn-tonal h-[48px] px-8 text-base w-full sm:w-auto">
+                <button onClick={() => handleDownload(true)} className="btn btn-tonal h-[48px] px-8 text-base w-full sm:w-auto">
+                  <ExternalLink size={18} className="mr-2" /> Open in Browser
+                </button>
+                <button onClick={() => setReportData(null)} className="btn btn-tonal h-[48px] px-6 text-base w-full sm:w-auto">
                   <RefreshCw size={18} className="mr-2" /> Regenerate
                 </button>
               </div>
