@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
@@ -7,7 +7,7 @@ import {
 } from 'recharts';
 import { motion } from 'framer-motion';
 import {
-  Fingerprint, Brain, Play, AlertCircle, Info, Hash, ListFilter,
+  Fingerprint, Brain, Play, AlertCircle, Hash, ListFilter,
   Search, ArrowRight, RefreshCw, CheckCircle2, TrendingUp, TrendingDown, Sparkles, FileText
 } from 'lucide-react';
 import {
@@ -351,13 +351,14 @@ function LIMEAnalysis() {
           {/* Layer 1: What is this? & Why does it matter? */}
           <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <WhatIsThisCard
-              title="What is LIME?"
+              title="Why did the model make this prediction?"
               badge="Local Attribution"
-              description="LIME (Local Interpretable Model-agnostic Explanations) explains why the model made one specific prediction for an individual record by analyzing which observed values supported or opposed the outcome."
+              description="LIME explains the model’s reasoning for this one specific record by analyzing which observed values supported or opposed the predicted outcome."
             />
             <WhyItMattersCard
               title="Why does it matter?"
               text="Individual explanations support accountability, transparency, and the right to explanation. When an automated decision affects a person, LIME reveals the exact contributing factors."
+              recommendation="This explains the model's internal reasoning for this specific record; it does not prove that the feature caused the outcome in the real world."
             />
           </motion.div>
 
@@ -368,7 +369,7 @@ function LIMEAnalysis() {
             const topPos = posFactors.slice(0, 2).join(' and ');
             const topNeg = negFactors.slice(0, 2).join(' and ');
             const factualSummary = topPos
-              ? `The model predicted "${prediction?.class}" mainly because of ${topPos}.${topNeg ? ` Factors pulling against this decision were ${topNeg}.` : ''}`
+              ? `The model predicted "${prediction?.class}" mainly because factors that pushed the prediction higher were: ${topPos}.${topNeg ? ` Factors that pushed the prediction lower were: ${topNeg}.` : ''}`
               : `The model predicted "${prediction?.class}".`;
             const bottomLineText = topPos
               ? `This individual decision was influenced mainly by ${topPos}. Ensure these decision drivers are justifiable for this person.`
@@ -378,9 +379,9 @@ function LIMEAnalysis() {
               <>
                 <motion.div variants={itemVariants}>
                   <FindingCard
-                    title="What did we find? — In Simple Terms"
+                    title="What did we find? — Why did the model make this prediction?"
                     headline={`Record #${selectedRow}: Predicted "${prediction?.class}" ${probPercent ? `(${probPercent}% Confidence)` : ''}`}
-                    summary={factualSummary}
+                    summary={`${factualSummary} (Local reasoning does not prove real-world causation).`}
                     status="info"
                     badge={`Row ${selectedRow}`}
                   />

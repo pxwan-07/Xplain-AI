@@ -469,9 +469,9 @@ const SHAPAnalysis = () => {
                                 Phase 6 — Global Explainability
                             </span>
                         </div>
-                        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Feature Influence (SHAP)</h1>
+                        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Which columns influenced the model most?</h1>
                         <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
-                            Revealing which features drive model decisions across the dataset.
+                            Revealing which features the model relied on most when making predictions.
                         </p>
                     </div>
                 </div>
@@ -490,21 +490,21 @@ const SHAPAnalysis = () => {
                 <WhatIsThisCard
                     title="What is SHAP?"
                     badge="Global Attribution"
-                    description="SHAP (SHapley Additive exPlanations) evaluates every feature's impact on model predictions across the entire dataset to reveal which attributes have the highest leverage."
+                    description="SHAP evaluates every feature's influence on model predictions across the entire dataset to reveal which attributes the algorithm relied on most."
                 />
                 <WhyItMattersCard
                     title="Why does it matter?"
                     text="Auditing feature influence ensures the model makes decisions based on legitimate business factors rather than relying on demographic proxies, sensitive attributes, or statistical noise."
-                    recommendation="If sensitive demographic columns or their close proxies appear among the top drivers, investigate potential disparate impact."
+                    recommendation="Influence indicates predictive reliance for the model algorithm; it does not prove real-world causation."
                 />
             </motion.div>
 
             {/* Layer 2: What did we find? (Finding Card) */}
             <motion.div variants={itemVariants}>
                 <FindingCard
-                    title="What did we find? — Overall Feature Influence"
+                    title="What did we find? — Which columns influenced the model most?"
                     headline={`Top Influencer: ${topFeature}`}
-                    summary={factualSummary}
+                    summary={`${factualSummary} (Statistical influence does not imply real-world causation).`}
                     status="pass"
                     badge="Factual Driver"
                 />

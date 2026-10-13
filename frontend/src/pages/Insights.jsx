@@ -142,9 +142,9 @@ const Insights = () => {
                   Phase 7 — Synthesis
                 </span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Key Findings</h1>
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">What Xplain Found</h1>
               <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
-                Holistic synthesis of empirical evidence produced across all audit modules.
+                Clear, factual synthesis of empirical findings across Data Health, Historical Bias, Model Accuracy, and Explainability.
               </p>
             </div>
           </div>

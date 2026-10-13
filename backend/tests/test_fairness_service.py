@@ -273,3 +273,87 @@ def test_insufficient_group_data(tmpdir):
     
     black_disparity = next(d for d in result["disparities"] if d["group"] == "Black")
     assert black_disparity["disparate_impact"]["status"] == "INSUFFICIENT_DATA"
+
+def test_conditional_disparity_with_qualifications(tmpdir):
+    """Verify that FairnessService computes stratified conditional disparities when qualification columns exist."""
+    upload_folder = str(tmpdir)
+    file_path = os.path.join(upload_folder, "test_hiring_conditional.csv")
+
+    # Synthetic hiring dataset with CSE vs MCA and qualification columns (score, experience)
+    data = []
+    # CSE candidates with high score
+    for _ in range(15):
+        data.append({"degree": "CSE", "score": 88, "experience": 3, "hired": 1})
+    for _ in range(5):
+        data.append({"degree": "CSE", "score": 86, "experience": 3, "hired": 0})
+    # MCA candidates with similar high score but lower hiring rate
+    for _ in range(6):
+        data.append({"degree": "MCA", "score": 87, "experience": 3, "hired": 1})
+    for _ in range(14):
+        data.append({"degree": "MCA", "score": 88, "experience": 3, "hired": 0})
+
+    df = pd.DataFrame(data)
+    df.to_csv(file_path, index=False)
+
+    config = {
+        "protected_columns": ["degree"],
+        "target_column": "hired",
+        "positive_label": 1,
+        "minimum_group_size": 5
+    }
+
+    result, error = FairnessService.audit(file_path, [upload_folder], config)
+    assert error is None
+    assert "conditional_disparity" in result
+    cond = result["conditional_disparity"]
+    assert cond["available"] is True
+    assert "score" in cond["qualification_features"] or "experience" in cond["qualification_features"]
+    assert len(cond["strata"]) > 0
+    assert "diagnostic_note" in cond
+
+def test_conditional_disparity_unavailable_without_qual_columns(tmpdir):
+    """Verify graceful fallback when no numerical qualification columns are discovered."""
+    upload_folder = str(tmpdir)
+    file_path = os.path.join(upload_folder, "test_no_qual.csv")
+
+    df = pd.DataFrame({
+        "gender": ["Male", "Female"] * 10,
+        "hired": [1, 0] * 10
+    })
+    df.to_csv(file_path, index=False)
+
+    config = {
+        "protected_columns": ["gender"],
+        "target_column": "hired",
+        "positive_label": 1,
+        "minimum_group_size": 2
+    }
+
+    result, error = FairnessService.audit(file_path, [upload_folder], config)
+    assert error is None
+    assert result["conditional_disparity"]["available"] is False
+    assert "reason" in result["conditional_disparity"]
+
+def test_profiling_recommendation_classification(tmpdir):
+    """Verify config options properly categorize sensitive candidates, qualifications, and targets."""
+    upload_folder = str(tmpdir)
+    file_path = os.path.join(upload_folder, "test_classif.csv")
+
+    df = pd.DataFrame({
+        "candidate_id": [f"ID_{i}" for i in range(30)],
+        "department": ["Sales", "Engineering", "Marketing"] * 10,
+        "test_score": [75 + (i % 20) for i in range(30)],
+        "hired": [1 if i % 2 == 0 else 0 for i in range(30)]
+    })
+    df.to_csv(file_path, index=False)
+
+    options, error = FairnessService.get_config_options(file_path, [upload_folder])
+    assert error is None
+    # department should be suggested sensitive
+    assert "department" in options["suggested_sensitive_columns"]
+    # test_score should be discovered as qualification
+    qual_names = [q["column"] for q in options["qualification_columns"]]
+    assert "test_score" in qual_names
+    # candidate_id should NOT be recommended as target or qualification
+    assert options["recommended_target"] != "candidate_id"
+

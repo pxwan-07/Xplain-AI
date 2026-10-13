@@ -2,7 +2,8 @@ import React, { useContext, useState, useEffect } from 'react';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, FolderOpen, CheckCircle2, XCircle, Download, RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
+import { FileText, FolderOpen, CheckCircle2, XCircle, Download, RefreshCw, AlertCircle, ExternalLink, Sparkles } from 'lucide-react';
+import { getExecutiveAuditSummary } from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -171,6 +172,8 @@ const Report = () => {
     );
   }
 
+  const execSummary = getExecutiveAuditSummary(auditState);
+
   return (
     <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32 max-w-[800px] mx-auto">
       <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
@@ -181,6 +184,71 @@ const Report = () => {
           <div className="flex flex-col gap-1">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Audit Report Generation</h1>
             <p className="text-text-muted font-medium max-w-[60ch] mt-2">Generate a comprehensive PDF report summarizing all available audit evidence, insights, and recommendations.</p>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Executive Summary Hero Card */}
+      <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 space-y-6 border border-[var(--glass-border)] shadow-xl">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--glass-border)]">
+          <div className="flex items-center gap-2.5">
+            <Sparkles size={20} className="text-[var(--accent)]" />
+            <h2 className="text-xl font-bold text-text">Executive Summary</h2>
+          </div>
+          <span className="text-xs font-semibold text-text-muted">High-Level Governance Overview</span>
+        </div>
+
+        {/* 3 Status Badges Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted block">Dataset Bias</span>
+            <span className={`text-sm font-extrabold block truncate ${execSummary.datasetBiasTone === 'warning' ? 'text-[var(--orange)]' : (execSummary.datasetBiasTone === 'pass' ? 'text-[var(--green)]' : 'text-text-muted')}`}>
+              {execSummary.datasetBiasVerdict}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted block">Model Fairness</span>
+            <span className="text-sm font-extrabold text-text block truncate">
+              {execSummary.modelFairnessStatus}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted block">Explainability</span>
+            <span className="text-sm font-extrabold text-text block truncate">
+              {execSummary.explainabilityStatus}
+            </span>
+          </div>
+        </div>
+
+        {/* Core Findings Narrative */}
+        <div className="space-y-3.5 text-xs sm:text-sm">
+          <div className="p-4 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)]">
+            <strong className="text-text block font-bold mb-1 uppercase tracking-wider text-[11px] text-[var(--accent)]">
+              Main Finding:
+            </strong>
+            <p className="text-text leading-relaxed m-0 font-medium">
+              {execSummary.mainFinding}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[rgba(255,159,10,0.06)] border border-[rgba(255,159,10,0.2)]">
+            <strong className="text-[var(--orange)] block font-bold mb-1 uppercase tracking-wider text-[11px]">
+              Model Risk:
+            </strong>
+            <p className="text-text-muted leading-relaxed m-0">
+              {execSummary.risk}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[rgba(52,211,153,0.06)] border border-[rgba(52,211,153,0.2)]">
+            <strong className="text-[var(--green)] block font-bold mb-1 uppercase tracking-wider text-[11px]">
+              Recommended Next Step:
+            </strong>
+            <p className="text-text leading-relaxed m-0">
+              {execSummary.nextStep}
+            </p>
           </div>
         </div>
       </motion.div>

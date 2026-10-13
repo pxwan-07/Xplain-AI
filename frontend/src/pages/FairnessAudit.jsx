@@ -4,7 +4,7 @@ import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { motion } from 'framer-motion';
-import { Scale, ArrowRight, AlertTriangle, Brain, CheckCircle2, Lock, HelpCircle, Users, Target, ShieldCheck, Info } from 'lucide-react';
+import { Scale, ArrowRight, AlertTriangle, Brain, CheckCircle2, Lock, HelpCircle, Users, Target, ShieldCheck, Info, ShieldAlert, Sparkles } from 'lucide-react';
 import {
   WhatIsThisCard,
   FindingCard,
@@ -13,7 +13,7 @@ import {
   TechnicalDetails,
   StatusBadge
 } from '../components/explanations';
-import { getFairnessInterpretation } from '../utils/interpretation';
+import { getFairnessInterpretation, getDatasetBiasAuditSummary } from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -226,6 +226,7 @@ const FairnessAudit = () => {
   })) : [];
 
   const interp = getFairnessInterpretation(fairnessResults);
+  const biasSummary = getDatasetBiasAuditSummary(fairnessResults);
   const checkedGroupLabel = protected_columns ? protected_columns.join(' × ') : sensitive_column;
 
   return (
@@ -243,10 +244,10 @@ const FairnessAudit = () => {
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">
-              {intersectional ? 'Intersectional Bias Audit' : 'Dataset Bias & Fairness Audit'}
+              {intersectional ? 'Intersectional Dataset Bias Audit' : 'Dataset Bias Audit'}
             </h1>
             <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
-              Comparing outcomes across groups in <strong className="text-text font-mono">{checkedGroupLabel}</strong> for decision <strong className="text-text font-mono">{target_column} = {positive_label}</strong>
+              Investigating historical selection patterns across <strong className="text-text font-mono">{checkedGroupLabel}</strong> for decision <strong className="text-text font-mono">{target_column} = {positive_label}</strong>
             </p>
           </div>
         </div>
@@ -266,159 +267,186 @@ const FairnessAudit = () => {
         </div>
       </motion.div>
 
-      {/* Layer 1: What is this? & How was this check performed? */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <WhatIsThisCard
-          title="How was this fairness check performed?"
-          badge="Audit Basis"
-          description={`We compared the outcome rates of different groups within "${checkedGroupLabel}". The system evaluates whether some groups received favorable outcomes ("${target_column} = ${positive_label}") at substantially different rates than the comparison group ("${reference_group}").`}
-          bullets={[
-            `Target Decision: "${target_column}"`,
-            `Favorable Result: "${positive_label}"`,
-            `Comparison Baseline: "${reference_group}"`
-          ]}
-        />
-        <WhyItMattersCard
-          title="Why does it matter?"
-          text="Outcome differences in historical data can propagate systemic inequities or lead to biased AI models if left unaddressed. Identifying disparities early allows proactive rebalancing or mitigation."
-          recommendation="Observational differences suggest disparities in past outcomes, but do not by themselves prove legal discrimination or causality. Review with domain experts."
-        />
-      </motion.div>
-
-      {/* Layer 2: What did we find? (Finding Card) */}
-      <motion.div variants={itemVariants}>
-        <FindingCard
-          title="What did we find?"
-          headline={interp?.headline}
-          summary={interp?.summary}
-          status={interp?.status}
-          badge={<StatusBadge status={status} size="sm" />}
-        />
-      </motion.div>
-
-      {/* Audit Context Metric Cards (Plain Language) */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)]">
-          <span className="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Overall Fairness Verdict</span>
-          <div className="mt-1">
-            <StatusBadge status={status} />
-          </div>
-          <span className="text-[11px] text-text-muted mt-2">Evaluation against configured thresholds</span>
-        </div>
-
-        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)]">
-          <span className="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Group Being Checked</span>
-          <strong className="text-base sm:text-lg font-bold text-text font-mono truncate">{checkedGroupLabel}</strong>
-          <span className="text-[11px] text-text-muted mt-1">Evaluated demographic attribute</span>
-        </div>
-
-        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)]">
-          <span className="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Favorable Outcome</span>
-          <strong className="text-base sm:text-lg font-bold text-[var(--green)] truncate">{target_column} = {positive_label}</strong>
-          <span className="text-[11px] text-text-muted mt-1">The outcome considered successful</span>
-        </div>
-
-        <div className="glass p-5 flex flex-col justify-between rounded-xl border border-[var(--glass-border)] bg-[rgba(99,102,241,0.04)]">
-          <span className="text-xs font-bold text-[var(--accent)] uppercase tracking-wider mb-1">Comparison Baseline Group</span>
-          <strong className="text-base sm:text-lg font-bold text-[var(--accent)] truncate">{reference_group}</strong>
-          <span className="text-[11px] text-text-muted mt-1">Other groups are compared against this group</span>
-        </div>
-      </motion.div>
-
       {/* ========================================================================= */}
-      {/* SECTION 1: DATASET BIAS AUDIT (GROUP OUTCOMES TABLE)                      */}
+      {/* PART 1: DATASET BIAS AUDIT HERO                                           */}
       {/* ========================================================================= */}
-      <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[var(--glass-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-bold text-text">Group Outcome Comparisons</h3>
-            <p className="text-xs text-text-muted mt-0.5">
-              Breakdown of sample sizes, favorable decision counts, and positive rates across groups.
-            </p>
+      <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-9 border border-[var(--glass-border)] relative overflow-hidden shadow-2xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-[var(--glass-border)]">
+          <div className="flex items-center gap-3">
+            <div className={`w-3.5 h-3.5 rounded-full ${biasSummary?.badgeTone === 'warning' ? 'bg-[var(--orange)] shadow-[0_0_12px_rgba(255,159,10,0.6)] animate-pulse' : (biasSummary?.badgeTone === 'pass' ? 'bg-[var(--green)] shadow-[0_0_12px_rgba(52,211,153,0.6)]' : 'bg-text-muted')}`} />
+            <h2 className="text-2xl font-extrabold text-text tracking-tight">Dataset Bias Audit Result</h2>
           </div>
-          <span className="badge badge-neutral text-xs">{group_stats.length} Groups Evaluated</span>
+          <span className={`px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+            biasSummary?.badgeTone === 'warning' 
+              ? 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)] border border-[rgba(255,159,10,0.3)]' 
+              : (biasSummary?.badgeTone === 'pass' ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)] border border-[rgba(52,211,153,0.3)]' : 'bg-[var(--tile-bg)] text-text-muted')
+          }`}>
+            {biasSummary?.statusBadge}
+          </span>
         </div>
 
-        {/* Group Outcomes Table */}
-        <div className="max-h-[380px] overflow-y-auto">
-          <table className="w-full text-left border-collapse min-w-[620px]">
-            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
-              <tr>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Group</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Group Size & Share</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Favorable Outcomes</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Outcome Rate</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Subgroup Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--glass-border)]">
-              {group_stats.map((g, idx) => {
-                const isRef = g.group === reference_group;
-                const dItem = disparities.find(d => d.group === g.group);
-                const hasWarning = dItem && dItem.disparate_impact?.status === 'WARNING';
+        {/* Primary Simple English Status */}
+        <div className="space-y-4">
+          <p className="text-xl sm:text-2xl font-bold text-text leading-snug">
+            {biasSummary?.q2_selection.summary}
+          </p>
 
-                return (
-                  <tr key={idx} className={`hover:bg-[var(--hover-tonal)] transition-colors ${isRef ? 'bg-[rgba(99,102,241,0.05)]' : ''}`}>
-                    <td className="px-6 py-[14px] font-semibold text-text flex items-center gap-2">
-                      <span>{g.group}</span>
-                      {isRef && <span className="badge badge-active text-[10px] px-1.5 py-0.5">Comparison Baseline</span>}
-                    </td>
-                    <td className="px-6 py-[14px] text-xs sm:text-sm text-text">
-                      <strong>{g.count.toLocaleString()}</strong> records 
-                      <span className="text-text-muted ml-1">({g.percentage.toFixed(1)}% of dataset)</span>
-                    </td>
-                    <td className="px-6 py-[14px] text-right text-xs sm:text-sm font-medium">
-                      {g.positive_count.toLocaleString()} <span className="text-text-muted">/ {g.count}</span>
-                    </td>
-                    <td className="px-6 py-[14px] text-right font-bold font-mono text-sm">
-                      {g.insufficient_data ? (
-                        <span className="text-text-muted text-xs font-normal">Sample too small</span>
-                      ) : (
-                        <span className={hasWarning ? 'text-[var(--orange)]' : 'text-text'}>
-                          {g.positive_rate.toFixed(1)}%
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-[14px] text-right">
-                      {g.insufficient_data ? (
-                        <span className="text-[11px] font-bold text-text-muted px-2 py-0.5 rounded-full bg-[rgba(128,128,128,0.12)]">
-                          Not enough data
-                        </span>
-                      ) : isRef ? (
-                        <span className="text-[11px] font-bold text-[var(--accent)] px-2 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)]">
-                          Baseline
-                        </span>
-                      ) : hasWarning ? (
-                        <span className="text-[11px] font-bold text-[var(--orange)] px-2 py-0.5 rounded-full bg-[rgba(255,159,10,0.15)]">
-                          Potential difference
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-bold text-[var(--green)] px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.15)]">
-                          Within tolerance
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+          <p className="text-base text-text-muted leading-relaxed font-medium">
+            {biasSummary?.q3_similar.status === 'persists' ? (
+              <span className="text-[var(--orange)]">
+                The difference was still present among candidates with similar qualifications.
+              </span>
+            ) : biasSummary?.q3_similar.status === 'reduced' ? (
+              <span className="text-[var(--green)]">
+                The difference was substantially reduced when comparing candidates with similar qualifications.
+              </span>
+            ) : (
+              <span>
+                Xplain found a difference in selection rates, but could not confirm that the difference remains among candidates with similar qualifications.
+              </span>
+            )}
+          </p>
 
-        {/* Small Groups Explanation Callout */}
-        {group_stats.some(g => g.insufficient_data) && (
-          <div className="p-4 border-t border-[var(--glass-border)] bg-[rgba(255,159,10,0.04)] flex items-start gap-3">
-            <Info size={16} className="text-[var(--orange)] shrink-0 mt-0.5" />
-            <div className="text-xs text-text-muted leading-relaxed">
-              <strong className="text-text font-semibold">Small Sample Size Notice: </strong>
-              One or more groups have very few records. Because these groups are small, there is not enough statistical evidence to make a reliable conclusion on bias.
+          {/* What Xplain Found: Single Clear Sentence Box */}
+          <div className="mt-6 p-5 rounded-2xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex items-start gap-4">
+            <Sparkles size={20} className="text-[var(--accent)] shrink-0 mt-0.5" />
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)] block mb-1">
+                What Xplain Found
+              </span>
+              <p className="text-sm font-semibold text-text leading-relaxed m-0">
+                {biasSummary?.finalFinding}
+              </p>
             </div>
           </div>
-        )}
+        </div>
+      </motion.div>
+
+      {/* ========================================================================= */}
+      {/* THE 4-QUESTION INVESTIGATION FRAMEWORK                                    */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
-        {/* Outcome Rate Bar Chart */}
-        <div className="h-[280px] p-6 border-t border-[var(--glass-border)]">
-          <div className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Favorable Outcome Rate by Group (%)</div>
+        {/* Q1: Who is in the dataset? */}
+        <motion.div variants={itemVariants} className="glass rounded-[20px] p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-6 h-6 rounded-lg bg-[rgba(99,102,241,0.15)] text-[var(--accent)] text-xs font-extrabold flex items-center justify-center">1</span>
+              <h3 className="text-lg font-bold text-text">Who is in the dataset?</h3>
+            </div>
+            <p className="text-xs text-text-muted mb-4 leading-relaxed">
+              {biasSummary?.q1_representation.summary}
+            </p>
+            <div className="space-y-2.5">
+              {biasSummary?.q1_representation.groups.slice(0, 4).map((g, idx) => (
+                <div key={idx} className="flex justify-between items-center p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                  <span className="font-semibold text-sm text-text flex items-center gap-2">
+                    {g.name}
+                    {g.isRef && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[rgba(99,102,241,0.15)] text-[var(--accent)]">Baseline</span>}
+                  </span>
+                  <div className="text-right">
+                    <span className="font-bold text-sm text-text font-mono">{g.percentage.toFixed(1)}%</span>
+                    <span className="text-xs text-text-muted ml-1 font-mono">({g.count.toLocaleString()} records)</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Q2: Were groups selected at different rates? */}
+        <motion.div variants={itemVariants} className="glass rounded-[20px] p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-6 h-6 rounded-lg bg-[rgba(99,102,241,0.15)] text-[var(--accent)] text-xs font-extrabold flex items-center justify-center">2</span>
+              <h3 className="text-lg font-bold text-text">Were groups selected at different rates?</h3>
+            </div>
+            <p className="text-xs text-text-muted mb-4 leading-relaxed">
+              Comparison of positive outcome rates ({target_column} = {positive_label}) across groups.
+            </p>
+            {biasSummary?.q2_selection.topGroup && biasSummary?.q2_selection.bottomGroup ? (
+              <div className="space-y-3">
+                <div className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex justify-between items-center">
+                  <div>
+                    <span className="text-xs font-semibold text-text-muted block">{biasSummary.q2_selection.topGroup.name} (Higher rate)</span>
+                    <span className="text-xl font-extrabold text-text font-mono">{biasSummary.q2_selection.topGroup.rate}%</span>
+                  </div>
+                  <span className="text-xs font-bold px-2 py-1 rounded-full bg-[rgba(52,211,153,0.15)] text-[var(--green)]">Higher Outcome</span>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex justify-between items-center">
+                  <div>
+                    <span className="text-xs font-semibold text-text-muted block">{biasSummary.q2_selection.bottomGroup.name} (Lower rate)</span>
+                    <span className="text-xl font-extrabold text-[var(--orange)] font-mono">{biasSummary.q2_selection.bottomGroup.rate}%</span>
+                  </div>
+                  <span className="text-xs font-bold px-2 py-1 rounded-full bg-[rgba(255,159,10,0.15)] text-[var(--orange)]">Lower Outcome</span>
+                </div>
+                <div className="text-xs font-semibold text-text-muted pt-1 flex justify-between">
+                  <span>Selection Difference:</span>
+                  <strong className="text-text font-mono">{biasSummary.q2_selection.diffPoints} percentage points</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-text-muted m-0">Single group or evenly distributed outcomes.</p>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Q3: What happens when candidates are similar? (Controlled Comparison) */}
+        <motion.div variants={itemVariants} className="glass rounded-[20px] p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-6 h-6 rounded-lg bg-[rgba(99,102,241,0.15)] text-[var(--accent)] text-xs font-extrabold flex items-center justify-center">3</span>
+              <h3 className="text-lg font-bold text-text">What happens when candidates are similar?</h3>
+            </div>
+            <div className="mb-4">
+              <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${
+                biasSummary?.q3_similar.status === 'persists'
+                  ? 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)] border border-[rgba(255,159,10,0.3)]'
+                  : (biasSummary?.q3_similar.status === 'reduced' ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]' : 'bg-[var(--tile-bg)] text-text-muted')
+              }`}>
+                {biasSummary?.q3_similar.badge}
+              </span>
+              <p className="text-sm font-semibold text-text leading-relaxed">
+                {biasSummary?.q3_similar.summary}
+              </p>
+            </div>
+            {biasSummary?.q3_similar.qualFeatures.length > 0 && (
+              <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] text-xs">
+                <span className="text-text-muted block mb-1">Controlled qualification variables:</span>
+                <span className="font-mono font-bold text-[var(--accent)]">
+                  {biasSummary.q3_similar.qualFeatures.join(', ')}
+                </span>
+              </div>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Q4: Why does this matter? (Model Training Risk) */}
+        <motion.div variants={itemVariants} className="glass rounded-[20px] p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-6 h-6 rounded-lg bg-[rgba(99,102,241,0.15)] text-[var(--accent)] text-xs font-extrabold flex items-center justify-center">4</span>
+              <h3 className="text-lg font-bold text-text">Why does this matter?</h3>
+            </div>
+            <p className="text-sm font-bold text-text mb-2">
+              {biasSummary?.q4_model_risk.headline}
+            </p>
+            <p className="text-xs text-text-muted leading-relaxed mb-4">
+              {biasSummary?.q4_model_risk.riskNote}
+            </p>
+            <div className="p-3 rounded-xl bg-[rgba(255,159,10,0.06)] border border-[rgba(255,159,10,0.2)] text-[11px] text-text-muted leading-relaxed">
+              <strong className="text-[var(--orange)] font-semibold">Important Distinction: </strong>
+              This is a dataset-level risk warning. Observational imbalances indicate historical selection patterns that a future model could carry forward.
+            </div>
+          </div>
+        </motion.div>
+
+      </div>
+
+      {/* Outcome Rate Bar Chart */}
+      <motion.div variants={itemVariants} className="glass rounded-[20px] p-6">
+        <div className="text-xs font-bold uppercase tracking-wider text-text-muted mb-4">Favorable Outcome Rate by Group (%)</div>
+        <div className="h-[260px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--glass-border)" />
@@ -431,13 +459,13 @@ const FairnessAudit = () => {
         </div>
       </motion.div>
 
-      {/* Layer 3: Bottom Line Card */}
+      {/* Bottom Line Card */}
       <motion.div variants={itemVariants}>
         <BottomLineCard
           title="Bottom Line"
-          headline={interp?.headline}
-          text={interp?.bottom_line}
-          status={interp?.status}
+          headline={biasSummary?.statusBadge}
+          text={biasSummary?.bottomLine}
+          status={biasSummary?.badgeTone}
           actionButton={
             !hasModel ? (
               <button 
@@ -458,14 +486,27 @@ const FairnessAudit = () => {
         />
       </motion.div>
 
-      {/* Layer 4: Technical Details Progressive Disclosure */}
+      {/* ========================================================================= */}
+      {/* TECHNICAL DETAILS (PROGRESSIVE DISCLOSURE)                                */}
+      {/* ========================================================================= */}
       <motion.div variants={itemVariants}>
         <TechnicalDetails
           title="Technical Details — Disparity Metrics & Statistical Formulas"
-          subtitle="Formal Disparate Impact (DI) ratios, Demographic Parity Differences (DPD), and Equalized Odds"
+          subtitle="Formal Disparate Impact (DI) ratios, Demographic Parity Differences (DPD), and subgroup statistics"
         >
+          {/* Reference Group Explanation */}
+          <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] mb-4 text-xs">
+            <strong className="text-text font-bold block mb-1">
+              Reference Group: <span className="font-mono text-[var(--accent)]">{reference_group}</span>
+            </strong>
+            <p className="text-text-muted m-0 leading-relaxed">
+              Other groups are compared against <strong className="text-text">{reference_group}</strong> to measure differences in selection rates. 
+              Automatically selected by the system as the group with the highest historical positive rate (or configured by user).
+            </p>
+          </div>
+
           {/* Formal Disparities Table */}
-          <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)]">
+          <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] mb-4">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-[var(--glass-bg-strong)] text-text-muted">
                 <tr>
@@ -502,6 +543,30 @@ const FairnessAudit = () => {
                     <td className="px-4 py-2.5 text-text-muted text-[11px]">
                       {d.disparate_impact?.interpretation || d.demographic_parity_diff?.interpretation || 'Standard comparison.'}
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Group Outcomes Breakdown Table */}
+          <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] mb-4">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[var(--glass-bg-strong)] text-text-muted">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold uppercase">Group</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase">Sample Size</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Favorable Outcomes</th>
+                  <th className="px-4 py-2.5 font-semibold uppercase text-right">Positive Rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--glass-border)]">
+                {group_stats.map((g, idx) => (
+                  <tr key={idx} className="hover:bg-[var(--hover-tonal)]">
+                    <td className="px-4 py-2.5 font-mono font-bold text-text">{g.group}</td>
+                    <td className="px-4 py-2.5 text-text-muted">{g.count.toLocaleString()} ({g.percentage.toFixed(1)}%)</td>
+                    <td className="px-4 py-2.5 text-right font-mono">{g.positive_count.toLocaleString()} / {g.count}</td>
+                    <td className="px-4 py-2.5 text-right font-mono font-bold">{g.insufficient_data ? 'Sample too small' : `${g.positive_rate.toFixed(1)}%`}</td>
                   </tr>
                 ))}
               </tbody>

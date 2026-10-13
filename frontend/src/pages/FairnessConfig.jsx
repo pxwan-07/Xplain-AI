@@ -229,36 +229,54 @@ const FairnessConfig = () => {
           </div>
         </div>
 
-        {/* Attribute Checkboxes with Dynamic Classification */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        {/* Attribute Cards with Dynamic Classification and Plain-English Reasons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {options.columns.map(col => {
             const isSelected = config.protected_columns.includes(col.name);
-            const guidance = getFairnessAttributeGuidance(col.name, profilesMap[col.name]);
+            const guidance = getFairnessAttributeGuidance(col.name, profilesMap[col.name], options.qualification_columns);
             return (
               <label 
                 key={col.name} 
-                className={`flex flex-col justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${isSelected ? 'border-[var(--accent)] bg-[rgba(99,102,241,0.1)] ring-1 ring-[var(--accent)]' : 'border-[var(--glass-border)] bg-[var(--surface-glass)] hover:bg-[var(--hover-tonal)]'}`}
+                className={`flex flex-col justify-between p-4 rounded-xl border transition-all cursor-pointer ${
+                  isSelected 
+                    ? 'border-[var(--accent)] bg-[rgba(99,102,241,0.1)] ring-1 ring-[var(--accent)] shadow-sm' 
+                    : 'border-[var(--glass-border)] bg-[var(--surface-glass)] hover:bg-[var(--hover-tonal)]'
+                }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
-                      className="accent-[var(--accent)] w-4 h-4 cursor-pointer shrink-0"
-                      checked={isSelected}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setConfig({ ...config, protected_columns: [...config.protected_columns, col.name] });
-                        } else {
-                          setConfig({ ...config, protected_columns: config.protected_columns.filter(c => c !== col.name) });
-                        }
-                      }}
-                    />
-                    <span className="text-sm font-semibold text-text truncate font-mono">{col.name}</span>
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        className="accent-[var(--accent)] w-4 h-4 cursor-pointer shrink-0"
+                        checked={isSelected}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setConfig({ ...config, protected_columns: [...config.protected_columns, col.name] });
+                          } else {
+                            setConfig({ ...config, protected_columns: config.protected_columns.filter(c => c !== col.name) });
+                          }
+                        }}
+                      />
+                      <span className="text-sm font-bold text-text truncate font-mono">{col.name}</span>
+                    </div>
                   </div>
+
+                  <p className="text-[11px] text-text-muted leading-relaxed line-clamp-2 mb-3">
+                    {guidance.description}
+                  </p>
                 </div>
 
-                <div className="pt-2 border-t border-[var(--glass-border)] flex items-center justify-between">
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${guidance.status === 'success' ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)]' : guidance.status === 'warning' ? 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)]' : 'bg-[rgba(10,132,255,0.15)] text-[var(--blue)]'}`}>
+                <div className="pt-2.5 border-t border-[var(--glass-border)] flex items-center justify-between">
+                  <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                    guidance.badge === 'RECOMMENDED'
+                      ? 'bg-[rgba(52,211,153,0.15)] text-[var(--green)] border border-[rgba(52,211,153,0.3)]'
+                      : guidance.badge === 'NOT RECOMMENDED'
+                      ? 'bg-[rgba(255,159,10,0.15)] text-[var(--orange)] border border-[rgba(255,159,10,0.3)]'
+                      : guidance.badge === 'USE AS QUALIFICATION'
+                      ? 'bg-[rgba(10,132,255,0.15)] text-[var(--blue)] border border-[rgba(10,132,255,0.3)]'
+                      : 'bg-[var(--tile-bg)] text-text-muted'
+                  }`}>
                     {guidance.badge}
                   </span>
                   <span className="text-[10px] font-mono text-text-muted">{col.dtype}</span>

@@ -279,12 +279,23 @@ const DataHealth = () => {
                       </span>
                     </div>
 
-                    <p className="text-xs text-text leading-relaxed font-medium mb-4">
-                      {interpretation.interpretation}
-                    </p>
+                    <div className="space-y-2.5 text-xs">
+                      <div>
+                        <strong className="text-text block font-semibold mb-0.5">What this column contains:</strong>
+                        <p className="text-text-muted m-0 leading-relaxed">{interpretation.whatContains}</p>
+                      </div>
+                      <div>
+                        <strong className="text-text block font-semibold mb-0.5">What this may mean:</strong>
+                        <p className="text-text-muted m-0 leading-relaxed">{interpretation.whatMeans}</p>
+                      </div>
+                      <div>
+                        <strong className="text-text block font-semibold mb-0.5">Model impact:</strong>
+                        <p className="text-text-muted m-0 leading-relaxed">{interpretation.modelImpact}</p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[var(--glass-border)] space-y-2">
+                  <div className="pt-3 mt-4 border-t border-[var(--glass-border)] space-y-2">
                     <div className="flex justify-between items-center text-xs">
                       <span className="text-text-muted">Most frequent value:</span>
                       <strong className="text-text font-mono truncate max-w-[120px]">{cat.most_frequent}</strong>
@@ -295,9 +306,6 @@ const DataHealth = () => {
                     <div className="flex justify-between items-center text-[11px] text-text-muted">
                       <span>Share of records:</span>
                       <span className="font-bold text-text">{cat.most_frequent_percentage.toFixed(1)}%</span>
-                    </div>
-                    <div className="text-[11px] text-text-muted italic pt-1">
-                      Guidance: {interpretation.recommendation}
                     </div>
                   </div>
                 </div>

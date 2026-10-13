@@ -67,8 +67,8 @@ export function getFriendlyDataType(dtype, columnName = '') {
 /**
  * Classify a candidate attribute for fairness selection
  */
-export function getFairnessAttributeGuidance(columnName, profile = null) {
-  const name = String(columnName).toLowerCase();
+export function getFairnessAttributeGuidance(columnName, profile = null, qualificationColumns = []) {
+  const name = String(columnName).toLowerCase().trim();
   const dtype = profile?.data_type ? String(profile.data_type).toLowerCase() : '';
   const uniqueCount = profile?.unique_count;
   const uniquePct = profile?.unique_percentage;
@@ -82,62 +82,85 @@ export function getFairnessAttributeGuidance(columnName, profile = null) {
     name.includes('ticket') ||
     name.includes('passengerid') ||
     name.includes('account_number') ||
+    name.includes('candidate_no') ||
+    name.includes('employee_no') ||
     name.includes('ssn') ||
-    (uniquePct && uniquePct > 80 && uniqueCount > 50)
+    (uniquePct && uniquePct > 70 && uniqueCount > 30)
   ) {
     return {
       status: 'warning',
-      badge: 'Likely Identifier',
-      recommendation: 'Usually not suitable',
-      description: 'Identifies individual records rather than meaningful demographic groups.',
-      isRecommended: false
+      badge: 'NOT RECOMMENDED',
+      recommendation: 'Identifier Column',
+      description: 'Looks like an identifier. It does not represent a meaningful comparison group.',
+      isRecommended: false,
+      isId: true
     };
   }
 
-  // 2. High-priority demographic / protected attributes
+  // 2. Discovered qualification or performance columns (e.g. score, skills, experience, gpa, salary)
+  const qualificationKeywords = [
+    'score', 'skill', 'skills', 'experience', 'interview', 'gpa', 'cgpa',
+    'exam', 'test', 'rating', 'grade', 'income', 'salary', 'credit_score',
+    'performance', 'assessment', 'marks', 'tenure'
+  ];
+  const isQualCol = (Array.isArray(qualificationColumns) && qualificationColumns.some(q => (q.column || q) === columnName)) ||
+                    qualificationKeywords.some(k => name.includes(k));
+
+  if (isQualCol) {
+    return {
+      status: 'info',
+      badge: 'USE AS QUALIFICATION',
+      recommendation: 'Controlled Variable',
+      description: 'Useful for comparing candidates with similar performance or observed qualifications.',
+      isRecommended: false,
+      isQualification: true
+    };
+  }
+
+  // 3. High-priority demographic / protected attributes
   const demographicKeywords = [
     'gender', 'sex', 'race', 'ethnicity', 'department', 'dept', 
     'region', 'country', 'state', 'location', 'age', 'age_group', 
-    'marital', 'education', 'religion', 'disability', 'tier'
+    'marital', 'education', 'degree', 'religion', 'disability', 'campus'
   ];
 
   if (demographicKeywords.some(k => name.includes(k))) {
     return {
       status: 'success',
-      badge: 'Recommended',
-      recommendation: 'High-leverage group',
-      description: 'Standard demographic or organizational attribute commonly audited for fair treatment.',
+      badge: 'RECOMMENDED',
+      recommendation: 'Candidate Group',
+      description: `Contains groups (such as ${name}) that can be compared for outcome or selection differences.`,
       isRecommended: true
     };
   }
 
-  // 3. Numerical variables
+  // 4. Numerical variables
   if (dtype.includes('float') || dtype.includes('int')) {
     return {
       status: 'info',
-      badge: 'Numerical',
+      badge: 'NUMERICAL VARIABLE',
       recommendation: 'Select with intent',
       description: 'Continuous numerical variable; select only if you intentionally compare binned groups.',
       isRecommended: false
     };
   }
 
-  // 4. General categorical columns
+  // 5. General categorical columns with moderate cardinality
   if (uniqueCount && uniqueCount <= 20) {
     return {
       status: 'success',
-      badge: 'Categorical Group',
-      recommendation: 'Suitable group',
-      description: `${uniqueCount} distinct groups available for outcome comparison.`,
+      badge: 'RECOMMENDED',
+      recommendation: 'Categorical Group',
+      description: `${uniqueCount} distinct groups available for selection disparity comparison.`,
       isRecommended: true
     };
   }
 
   return {
     status: 'neutral',
-    badge: 'Categorical',
+    badge: 'OPTIONAL GROUP',
     recommendation: 'Verify suitability',
-    description: 'Ensure this column represents demographic or cohort groups before auditing.',
+    description: 'Ensure this column represents demographic, educational, or cohort groups before auditing.',
     isRecommended: false
   };
 }
@@ -241,7 +264,10 @@ export function interpretCategoricalColumn(cat, totalRows) {
                        lowerName.endsWith('_id') || 
                        lowerName === 'id' || 
                        lowerName.includes('ticket') ||
-                       lowerName.includes('passenger');
+                       lowerName.includes('passenger') ||
+                       lowerName.includes('uuid') ||
+                       lowerName.includes('candidate_no') ||
+                       lowerName.includes('employee_no');
 
   if (isIdentifier) {
     return {
@@ -249,6 +275,9 @@ export function interpretCategoricalColumn(cat, totalRows) {
       title: `${colName} (Likely Identifier)`,
       badge: 'Identifier Column',
       badgeColor: 'var(--orange)',
+      whatContains: `${count} different values found across ${totalRows} records.`,
+      whatMeans: 'This column may be an identifier because almost every row contains a different value. It identifies records rather than describing a meaningful group.',
+      modelImpact: 'Identifiers are usually excluded from model training to prevent overfitting, and are not suitable as fairness comparison groups.',
       interpretation: `${colName} contains ${count} distinct values across ${totalRows} records (${((count / totalRows) * 100).toFixed(0)}% unique). Almost every row has a unique value, meaning it identifies records rather than describing a meaningful group.`,
       recommendation: 'Exclude from model features and avoid using as a fairness protected attribute.'
     };
@@ -259,6 +288,11 @@ export function interpretCategoricalColumn(cat, totalRows) {
     title: colName,
     badge: `${count} Categories`,
     badgeColor: 'var(--indigo)',
+    whatContains: `${count} distinct categories found.`,
+    whatMeans: `Categorical columns contain labels or groups rather than continuous numbers. The most common category is "${mostFreq}", representing ${pct.toFixed(1)}% of all records.`,
+    modelImpact: count > 30
+      ? 'High cardinality group; rare categories should be binned during preprocessing before model training.'
+      : 'Well-formed categorical variable suitable for preprocessing encoding and subgroup fairness auditing.',
     interpretation: `${count} distinct categories found. The most common category is "${mostFreq}", representing ${pct.toFixed(1)}% of all records.`,
     recommendation: count > 30 
       ? 'High cardinality group; consider grouping rare categories during preprocessing.'
@@ -407,6 +441,176 @@ export function getModelPerformanceInterpretation(metrics, targetCol = '', posLa
 }
 
 /**
+ * Interpret Dataset Bias Audit (The 4-Question Hero Framework)
+ */
+export function getDatasetBiasAuditSummary(fairnessResults) {
+  if (!fairnessResults) return null;
+
+  const {
+    status,
+    sensitive_column,
+    protected_columns,
+    reference_group,
+    target_column,
+    positive_label,
+    group_stats = [],
+    disparities = [],
+    conditional_disparity
+  } = fairnessResults;
+
+  const checkedGroupLabel = protected_columns?.length > 1 
+    ? protected_columns.join(' × ') 
+    : (sensitive_column || 'Selected Groups');
+
+  // Valid groups
+  const validGroups = group_stats.filter(g => !g.insufficient_data);
+  const allInsufficient = validGroups.length < 2 && group_stats.length > 0;
+
+  // Sort groups by positive rate descending
+  const sortedByRate = [...validGroups].sort((a, b) => (b.positive_rate || 0) - (a.positive_rate || 0));
+  const topGroup = sortedByRate[0] || group_stats[0];
+  const bottomGroup = sortedByRate.length > 1 ? sortedByRate[sortedByRate.length - 1] : group_stats[group_stats.length - 1];
+
+  // Differences
+  const rateDiff = (topGroup && bottomGroup && topGroup !== bottomGroup) 
+    ? Math.max(0, topGroup.positive_rate - bottomGroup.positive_rate) 
+    : 0;
+
+  // Disparity warning flag from disparities array
+  const hasWarning = disparities.some(d => 
+    d.disparate_impact?.status === 'WARNING' || 
+    d.demographic_parity_difference?.status === 'WARNING'
+  );
+
+  // Controlled comparison details
+  const condAvail = conditional_disparity?.available;
+  const condPersists = conditional_disparity?.disparity_persists_in_strata;
+  const qualFeatures = conditional_disparity?.qualification_features || [];
+
+  // Determine overall verdict
+  let verdict = 'no_clear_bias';
+  let statusBadge = 'No Clear Selection Bias Detected';
+  let badgeTone = 'pass';
+
+  if (allInsufficient) {
+    verdict = 'insufficient_data';
+    statusBadge = 'Not Enough Data to Conclude';
+    badgeTone = 'neutral';
+  } else if (hasWarning || (rateDiff >= 15 && topGroup && bottomGroup && topGroup !== bottomGroup)) {
+    verdict = 'potential_bias';
+    statusBadge = 'Potential Selection Bias Detected';
+    badgeTone = 'warning';
+  }
+
+  // Q1: Representation
+  const topShareGroups = [...group_stats].sort((a, b) => b.count - a.count);
+  const q1_representation = {
+    title: '1. Who is in the dataset?',
+    groups: topShareGroups.map(g => ({
+      name: g.group,
+      count: g.count,
+      percentage: g.percentage,
+      isRef: g.group === reference_group
+    })),
+    summary: 'This describes who is represented in the dataset. Representation alone does not prove bias.'
+  };
+
+  // Q2: Selection Outcome
+  let q2_selection = {
+    title: '2. Were groups selected at different rates?',
+    topGroup: topGroup ? { name: topGroup.group, rate: topGroup.positive_rate.toFixed(1) } : null,
+    bottomGroup: (bottomGroup && bottomGroup !== topGroup) ? { name: bottomGroup.group, rate: bottomGroup.positive_rate.toFixed(1) } : null,
+    diffPoints: rateDiff.toFixed(1),
+    summary: ''
+  };
+
+  if (topGroup && bottomGroup && topGroup.group !== bottomGroup.group) {
+    if (rateDiff >= 5) {
+      q2_selection.summary = `${topGroup.group} candidates were selected more often (${topGroup.positive_rate.toFixed(1)}%) than ${bottomGroup.group} candidates (${bottomGroup.positive_rate.toFixed(1)}%). Difference: ${rateDiff.toFixed(1)} percentage points.`;
+    } else {
+      q2_selection.summary = `Selection rates are closely aligned across evaluated groups (${topGroup.positive_rate.toFixed(1)}% vs ${bottomGroup.positive_rate.toFixed(1)}%).`;
+    }
+  } else {
+    q2_selection.summary = 'Outcomes are distributed evenly across evaluated groups.';
+  }
+
+  // Q3: Similar candidate check
+  let q3_similar = {
+    title: '3. What happens when candidates are similar?',
+    status: 'unavailable',
+    badge: 'Unavailable',
+    summary: '',
+    qualFeatures,
+    strata: conditional_disparity?.strata || []
+  };
+
+  if (condAvail && condPersists) {
+    q3_similar.status = 'persists';
+    q3_similar.badge = 'Potential bias remains';
+    q3_similar.summary = `Among candidates with similar qualifications (controlled for observed indicators: ${qualFeatures.join(', ')}), ${topGroup?.group || 'higher-rated'} candidates were still selected more often.`;
+  } else if (condAvail && !condPersists) {
+    q3_similar.status = 'reduced';
+    q3_similar.badge = 'Disparity explained or reduced';
+    q3_similar.summary = `When comparing candidates with similar qualifications (controlled for observed indicators: ${qualFeatures.join(', ')}), the selection difference was substantially reduced or explained by qualification indicators.`;
+  } else {
+    q3_similar.status = 'not_available';
+    q3_similar.badge = 'Not enough data for matching';
+    q3_similar.summary = conditional_disparity?.reason || 'Not enough numerical qualification indicators or stratified data to perform a controlled comparison.';
+  }
+
+  // Q4: Model Risk
+  const q4_model_risk = {
+    title: '4. Why does this matter?',
+    headline: 'Machine-learning models learn patterns from historical data.',
+    riskNote: verdict === 'potential_bias'
+      ? `Because ${topGroup?.group || 'certain'} candidates were historically selected more often, a model trained on this dataset may learn that ${checkedGroupLabel} is associated with positive selection and could carry this historical pattern forward.`
+      : `If historical selection rates are balanced, a model is less likely to pick up an artificial preference based on ${checkedGroupLabel}.`
+  };
+
+  // One final finding
+  let finalFinding = '';
+  if (allInsufficient) {
+    finalFinding = 'Xplain could not reliably determine whether selection bias exists because some groups have too few records.';
+  } else if (verdict === 'potential_bias') {
+    if (condAvail && condPersists) {
+      finalFinding = `Potential selection bias detected: ${topGroup?.group} candidates were selected more often than ${bottomGroup?.group} candidates, and the difference remained among candidates with similar qualifications.`;
+    } else if (condAvail && !condPersists) {
+      finalFinding = `Potential selection imbalance observed: ${topGroup?.group} candidates had higher overall selection rates, but the difference was substantially reduced when comparing candidates with similar qualifications.`;
+    } else {
+      finalFinding = `Potential selection imbalance detected: ${topGroup?.group} candidates were selected more often than ${bottomGroup?.group} candidates in the historical dataset.`;
+    }
+  } else {
+    finalFinding = 'No clear selection bias was detected in the available data based on configured thresholds.';
+  }
+
+  // Bottom line
+  let bottomLine = '';
+  if (verdict === 'potential_bias') {
+    bottomLine = `Review historical selection patterns across ${checkedGroupLabel} before model training. An unaddressed selection disparity may be learned and perpetuated by future predictive models.`;
+  } else if (allInsufficient) {
+    bottomLine = 'Collect more representative records before using this dataset for high-impact decision models.';
+  } else {
+    bottomLine = `No significant selection disparity was detected across ${checkedGroupLabel} groups. You may proceed to baseline model training.`;
+  }
+
+  return {
+    verdict,
+    statusBadge,
+    badgeTone,
+    checkedGroupLabel,
+    reference_group,
+    target_column,
+    positive_label,
+    q1_representation,
+    q2_selection,
+    q3_similar,
+    q4_model_risk,
+    finalFinding,
+    bottomLine
+  };
+}
+
+/**
  * Interpret SHAP Global Feature Importance
  */
 export function getShapInterpretation(shapResults) {
@@ -427,11 +631,13 @@ export function getShapInterpretation(shapResults) {
   }
 
   return {
-    what_is_this: 'SHAP (SHapley Additive exPlanations) quantifies how much each input feature influences model predictions across the entire dataset.',
-    headline: `Top Driver: ${top1}`,
+    what_is_this: 'SHAP explains which columns influenced the model most when making predictions across the dataset.',
+    headline: `Which columns influenced the model most?`,
+    top_driver: top1,
     status: 'pass',
     summary: topSummary,
-    why_it_matters: 'Understanding overall feature influence ensures the model relies on legally sound, justifiable business criteria rather than inappropriate proxies or noise.',
+    causation_note: 'Influence indicates predictive importance for the model algorithm; it does not prove real-world causation.',
+    why_it_matters: 'Understanding overall feature influence ensures the model relies on justifiable, relevant criteria rather than inappropriate proxies or noise.',
     bottom_line: `Predictions across the dataset are primarily guided by ${top1}${top2 ? ` and ${top2}` : ''}. Verify that these high-leverage features align with domain ethics.`
   };
 }
@@ -451,18 +657,57 @@ export function getLimeInterpretation(limeResults, activeSample) {
 
   let summary = `For this individual record (Row #${activeSample.row_index + 1}), the model predicted "${predLabel}"${conf ? ` with ${conf} confidence` : ''}. `;
   if (posFactors.length > 0) {
-    summary += `The decision was pushed in favor of this outcome primarily by ${posFactors.slice(0, 2).join(' and ')}. `;
+    summary += `Factors that pushed the prediction higher included ${posFactors.slice(0, 2).join(' and ')}. `;
   }
   if (negFactors.length > 0) {
-    summary += `Factors pulling against this prediction included ${negFactors.slice(0, 2).join(' and ')}.`;
+    summary += `Factors that pushed the prediction lower included ${negFactors.slice(0, 2).join(' and ')}.`;
   }
 
   return {
-    what_is_this: 'LIME (Local Interpretable Model-agnostic Explanations) explains why the model made a specific prediction for this single individual record.',
-    headline: `Individual Record #${activeSample.row_index + 1}: ${predLabel}`,
+    what_is_this: 'Why did the model make this prediction? LIME explains the model’s reasoning for this one specific record.',
+    headline: `Record #${activeSample.row_index + 1} Prediction: ${predLabel}`,
+    confidence: conf,
     status: 'info',
     summary,
-    why_it_matters: 'Local explanations allow stakeholders and affected individuals to understand specific decisions, supporting transparency and the right to explanation.',
-    bottom_line: `This particular prediction was driven mainly by ${posFactors.slice(0, 2).join(' and ') || 'the observed feature values'}.`
+    pos_factors: posFactors,
+    neg_factors: negFactors,
+    causation_note: 'This explains the model’s internal reasoning for this specific record; it does not prove that the feature caused the real-world outcome.',
+    why_it_matters: 'Local explanations allow stakeholders and candidates to understand specific outcomes, supporting transparency and the right to explanation.',
+    bottom_line: `This prediction was influenced mainly by ${posFactors.slice(0, 2).join(' and ') || 'the observed feature values'}.`
+  };
+}
+
+/**
+ * Executive Summary for Audit Report
+ */
+export function getExecutiveAuditSummary(auditState) {
+  const { fairnessResults, modelResults, shapResults, limeResults, dataset } = auditState || {};
+
+  const datasetBias = getDatasetBiasAuditSummary(fairnessResults);
+
+  // Model status
+  const modelStatus = modelResults?.metrics
+    ? `Available (${((modelResults.metrics.accuracy || 0) * 100).toFixed(1)}% test accuracy)`
+    : 'Not Yet Evaluated';
+
+  // Explainability status
+  const expStatus = (shapResults?.available || limeResults?.available)
+    ? 'Available (SHAP / LIME computed)'
+    : 'Not Yet Evaluated';
+
+  let mainFinding = datasetBias?.finalFinding || 'Audit underway. Upload and configure dataset to generate findings.';
+  let risk = datasetBias?.q4_model_risk?.riskNote || 'Machine learning models can learn and propagate historical dataset disparities if uncorrected.';
+  let nextStep = datasetBias?.bottomLine || 'Review dataset health and proceed through the audit stages.';
+
+  return {
+    datasetBiasVerdict: datasetBias?.statusBadge || 'Not Yet Evaluated',
+    datasetBiasTone: datasetBias?.badgeTone || 'neutral',
+    modelFairnessStatus: modelStatus,
+    explainabilityStatus: expStatus,
+    mainFinding,
+    risk,
+    nextStep,
+    totalRecords: dataset?.num_rows || dataset?.rows || 'N/A',
+    checkedAttribute: datasetBias?.checkedGroupLabel || 'N/A'
   };
 }
