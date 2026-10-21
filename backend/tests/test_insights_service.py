@@ -48,6 +48,40 @@ def test_generate_fairness_insights():
     assert "Disparate Impact in Positive Rate" in titles
     assert "Demographic Parity Difference in Positive Rate" in titles
 
+def test_generate_fairness_with_dataset_bias_audit():
+    audit_state = {
+        "modelState": {"status": "baseline"},
+        "fairnessResults": {
+            "sensitive_column": "department",
+            "dataset_bias_audit": {
+                "available": True,
+                "verdict": "potential_bias",
+                "verdict_label": "Potential Selection Bias Detected",
+                "verdict_summary": "CSE candidates were selected more often than MCA candidates.",
+                "reference_group": "CSE",
+                "comparison_group": "MCA",
+                "adjusted_difference": -0.18,
+                "evidence_strength": "Moderate"
+            },
+            "disparities": [
+                {
+                    "group": "MCA",
+                    "disparate_impact": {"value": 0.55},
+                    "demographic_parity_difference": {"value": -0.22}
+                }
+            ]
+        }
+    }
+    res, status = InsightsService.generate_insights(audit_state)
+    assert status == 200
+    insights = res["insights"]
+    titles = [i["title"] for i in insights]
+    # Check that 'Unknown' is NOT generated in any title
+    assert all("Unknown" not in t for t in titles)
+    assert "Potential Selection Bias Detected" in titles
+    assert "Disparate Impact in MCA" in titles
+    assert "Demographic Parity Difference in MCA" in titles
+
 def test_generate_performance_insights():
     audit_state = {
         "modelState": {"status": "baseline"},

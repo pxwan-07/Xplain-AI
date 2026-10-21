@@ -349,8 +349,9 @@ def test_profiling_recommendation_classification(tmpdir):
 
     options, error = FairnessService.get_config_options(file_path, [upload_folder])
     assert error is None
-    # department should be suggested sensitive
-    assert "department" in options["suggested_sensitive_columns"]
+    # department must NOT be suggested sensitive group, but must be suggested decision pool
+    assert "department" not in options["suggested_sensitive_columns"]
+    assert "department" in options["suggested_decision_pools"]
     # test_score should be discovered as qualification
     qual_names = [q["column"] for q in options["qualification_columns"]]
     assert "test_score" in qual_names

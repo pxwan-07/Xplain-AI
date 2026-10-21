@@ -40,8 +40,14 @@ class ProfilingService:
 
     SENSITIVE_NAME_PATTERNS = [
         'gender', 'sex', 'race', 'ethnicity', 'age', 'degree', 'education',
-        'caste', 'religion', 'disability', 'handicap', 'location', 'nationality',
-        'marital', 'marital_status', 'citizenship', 'department', 'campus'
+        'caste', 'religion', 'disability', 'handicap', 'region', 'location',
+        'nationality', 'marital', 'marital_status', 'citizenship', 'college_type'
+    ]
+
+    DECISION_POOL_PATTERNS = [
+        'role', 'job', 'position', 'title', 'job_role', 'job_title',
+        'designation', 'occupation', 'dept', 'department',
+        'hiring_cycle', 'cycle', 'batch', 'cohort', 'division', 'team'
     ]
 
     TARGET_NAME_PATTERNS = [
@@ -54,39 +60,169 @@ class ProfilingService:
     QUALIFICATION_NAME_PATTERNS = [
         'score', 'skill', 'skills', 'experience', 'interview', 'gpa', 'cgpa',
         'exam', 'test', 'rating', 'grade', 'income', 'salary', 'credit_score',
-        'performance', 'assessment', 'marks', 'qualification', 'tenure'
+        'performance', 'assessment', 'marks', 'qualification', 'tenure', 'projects'
     ]
+
+    POST_DECISION_OR_PREDICTION_PATTERNS = [
+        'prediction', 'predicted', 'probability', 'proba', 'propensity',
+        'y_pred', 'y_hat', 'model_score', 'output_score', 'forecast'
+    ]
+
+    POSITIVE_SYNONYMS = {'1', '1.0', 'true', 'yes', 'y', 'hired', 'selected', 'approved', 'pass', 'positive'}
+    NEGATIVE_SYNONYMS = {'0', '0.0', 'false', 'no', 'n', 'rejected', 'not hired', 'not_hired', 'not approved', 'not_approved', 'fail', 'negative'}
 
     @classmethod
     def is_id_like(cls, col_name, series, total_rows):
-        """Determine if a column is an identifier/surrogate key."""
+        """
+        Determine if a column is an identifier/surrogate key candidate.
+        Uses multiple signals:
+        - Column naming patterns
+        - Uniqueness ratio (n_unique / non_null_count)
+        - Sequential integer progression (e.g. 1, 2, 3, ... N)
+        - Cardinality & near-100% uniqueness
+        - UUID / hash structure
+        """
         name_lower = col_name.lower().strip()
         non_null_s = series.dropna()
-        n_unique = non_null_s.nunique()
         n_count = len(non_null_s)
-
         if n_count == 0:
             return False, ""
 
-        # Pattern match in name
-        matched_pattern = any(re.search(pat, name_lower) for pat in cls.ID_NAME_PATTERNS)
-
-        # High uniqueness ratio
+        n_unique = int(non_null_s.nunique())
         uniqueness_ratio = n_unique / n_count
 
-        # ID classification requires explicit ID pattern match in column name
-        if matched_pattern and uniqueness_ratio > 0.3:
-            return True, f"Column name matches identifier pattern '{name_lower}' with high uniqueness ({uniqueness_ratio*100:.1f}%)."
+        # Exclude obvious feature names from being falsely classified as identifiers
+        feature_name_hints = ['feature', 'feat', 'f1', 'f2', 'target', 'label', 'cat_col', 'category', 'score', 'experience']
+        has_feature_hint = any(h in name_lower for h in feature_name_hints)
 
-        # For non-numeric (string/object) columns, 100% uniqueness with string length or token traits
-        if (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)) and matched_pattern:
-            return True, f"Column name matches identifier pattern '{name_lower}'."
+        # Signal 1: Name pattern match (e.g. candidate_id, applicant_id, emp_id, etc.)
+        matched_pattern = any(re.search(pat, name_lower) for pat in cls.ID_NAME_PATTERNS)
 
-        # For numeric columns, ONLY flag if column name suggests an ID, index, or key
-        if pd.api.types.is_numeric_dtype(series) and matched_pattern:
-            return True, f"Numeric column matches identifier pattern '{name_lower}'."
+        # Signal 2: UUID or hash structure
+        is_uuid_like = False
+        if (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)) and n_count > 0:
+            sample_val = str(non_null_s.iloc[0]).strip()
+            if re.match(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$', sample_val):
+                is_uuid_like = True
+            elif len(sample_val) in (32, 40, 64) and re.match(r'^[0-9a-fA-F]+$', sample_val):
+                is_uuid_like = True
+
+        if is_uuid_like:
+            return True, f"Xplain suggests this may be an identifier because values follow a UUID/hash pattern with {uniqueness_ratio*100:.1f}% uniqueness."
+
+        # Signal 3: Identifier name pattern match (works for numeric, string, or mixed)
+        # Even if numeric (e.g. candidate_id = 1, 2, ... 500), it is correctly identified!
+        if matched_pattern and (uniqueness_ratio > 0.3 or n_unique > 50):
+            return True, f"Xplain suggests this may be an identifier because column name matches identifier pattern '{col_name}' with {uniqueness_ratio*100:.1f}% uniqueness."
+
+        if has_feature_hint:
+            return False, ""
+
+        # Signal 4: Sequential integer progression for numeric data
+        is_numeric = pd.api.types.is_numeric_dtype(series)
+        is_sequential = False
+        if is_numeric and n_unique >= 5:
+            try:
+                sorted_vals = np.sort(non_null_s.values)
+                if np.all(np.equal(np.mod(sorted_vals, 1), 0)):
+                    diffs = np.diff(sorted_vals)
+                    if uniqueness_ratio > 0.95 and np.all(diffs == 1):
+                        is_sequential = True
+            except Exception:
+                pass
+
+        sequential_name_hints = ['id', 'seq', 'serial', 'row', 'record', 'num', 'number', 'no', 'idx', 'index', 'candidate', 'applicant', 'student', 'emp', 'order', 'roll']
+        has_seq_hint = any(h in name_lower for h in sequential_name_hints)
+
+        if is_sequential and has_seq_hint:
+            return True, f"Xplain suggests this may be an identifier because it exhibits sequential numeric progression and {uniqueness_ratio*100:.1f}% uniqueness."
+
+        # Sequential numeric column starting at 0 or 1 with 100% uniqueness and >= 20 rows
+        if is_sequential and uniqueness_ratio >= 0.99 and n_count >= 20:
+            min_val = float(non_null_s.min())
+            if min_val in (0.0, 1.0) and not any(pat in name_lower for pat in cls.QUALIFICATION_NAME_PATTERNS):
+                return True, f"Xplain suggests this numeric column may be an identifier because it is sequential integers starting at {int(min_val)} ({uniqueness_ratio*100:.1f}% unique)."
 
         return False, ""
+
+    @classmethod
+    def normalize_outcome(cls, series, col_name="outcome"):
+        """
+        Normalize raw outcome column to canonical binary 0/1 representation.
+        Preserves original values. Does NOT silently guess ambiguous labels.
+        """
+        non_null_s = series.dropna()
+        unique_vals = list(non_null_s.unique())
+        n_unique = len(unique_vals)
+
+        clean_classes = []
+        for u in unique_vals:
+            if isinstance(u, (np.integer, int)):
+                clean_classes.append(int(u))
+            elif isinstance(u, (np.floating, float)):
+                clean_classes.append(float(u))
+            else:
+                clean_classes.append(str(u))
+
+        if n_unique != 2:
+            return {
+                "is_binary": False,
+                "raw_classes": clean_classes,
+                "positive_label": None,
+                "negative_label": None,
+                "is_ambiguous": True,
+                "requires_confirmation": True,
+                "suggestion_message": f"Outcome column contains {n_unique} unique classes ({clean_classes}). Binary fairness analysis requires exactly 2 classes.",
+                "normalized_series": None
+            }
+
+        val0, val1 = clean_classes[0], clean_classes[1]
+        str0, str1 = str(val0).strip().lower(), str(val1).strip().lower()
+
+        pos_label, neg_label = None, None
+        is_ambiguous = False
+
+        if str0 in cls.POSITIVE_SYNONYMS and str1 in cls.NEGATIVE_SYNONYMS:
+            pos_label, neg_label = val0, val1
+        elif str1 in cls.POSITIVE_SYNONYMS and str0 in cls.NEGATIVE_SYNONYMS:
+            pos_label, neg_label = val1, val0
+        elif str0 in cls.POSITIVE_SYNONYMS and str1 not in cls.POSITIVE_SYNONYMS:
+            pos_label, neg_label = val0, val1
+        elif str1 in cls.POSITIVE_SYNONYMS and str0 not in cls.POSITIVE_SYNONYMS:
+            pos_label, neg_label = val1, val0
+        elif str0 in cls.NEGATIVE_SYNONYMS and str1 not in cls.NEGATIVE_SYNONYMS:
+            neg_label, pos_label = val0, val1
+        elif str1 in cls.NEGATIVE_SYNONYMS and str0 not in cls.NEGATIVE_SYNONYMS:
+            neg_label, pos_label = val1, val0
+        else:
+            is_ambiguous = True
+
+        if is_ambiguous:
+            return {
+                "is_binary": True,
+                "raw_classes": clean_classes,
+                "positive_label": None,
+                "negative_label": None,
+                "is_ambiguous": True,
+                "requires_confirmation": True,
+                "suggestion_message": f"Labels {clean_classes} for '{col_name}' are ambiguous. Please confirm which value indicates a positive selection.",
+                "normalized_series": None
+            }
+
+        # Build normalized series: 1 = positive, 0 = negative
+        is_pos = (series.astype(str).str.strip().str.lower() == str(pos_label).strip().lower())
+        norm_s = pd.Series(np.where(is_pos, 1, 0), index=series.index)
+
+        return {
+            "is_binary": True,
+            "raw_classes": clean_classes,
+            "positive_label": pos_label,
+            "negative_label": neg_label,
+            "is_ambiguous": False,
+            "requires_confirmation": False,
+            "suggestion_message": f"Xplain suggests positive outcome = '{pos_label}'.",
+            "normalized_series": norm_s
+        }
 
     @classmethod
     def is_datetime_or_unsupported(cls, col_name, series):
@@ -271,31 +407,54 @@ class ProfilingService:
         recommended_target = target_candidates[0]["column"] if len(target_candidates) > 0 else None
         recommended_target_info = target_candidates[0] if len(target_candidates) > 0 else None
 
-        # --- 2. SENSITIVE / PROTECTED ATTRIBUTE CANDIDATES ---
+        # --- 2. DECISION POOL CANDIDATES (For Pool Context: Department, Role, Cycle) ---
+        pool_candidates = []
+        for col in df.columns:
+            if col == recommended_target or col in id_columns or col in unsupported_columns or col in all_null_columns:
+                continue
+            name_lower = col.lower().strip()
+            s = df[col].dropna()
+            n_unique = s.nunique()
+            if 2 <= n_unique <= 50:
+                is_pool_match = any(pat in name_lower for pat in cls.DECISION_POOL_PATTERNS)
+                if is_pool_match:
+                    pool_candidates.append({
+                        "column": col,
+                        "unique_count": n_unique,
+                        "categories": [str(c) for c in s.unique()[:10]],
+                        "reason": f"Xplain suggests '{col}' as a possible decision pool because its values appear to represent distinct decision contexts or hiring rules."
+                    })
+
+        pool_col_names = set([p["column"] for p in pool_candidates])
+
+        # --- 3. SENSITIVE / PROTECTED ATTRIBUTE CANDIDATES (Demographic/Educational Groups) ---
+        # Pool columns (department, role) and qualifications (score, experience) MUST NEVER become fairness groups
         sensitive_candidates = []
         for col in df.columns:
-            if col == recommended_target:
+            if col == recommended_target or col in pool_col_names or col in id_columns:
                 continue
             name_lower = col.lower().strip()
             s = df[col].dropna()
             n_unique = s.nunique()
 
-            # Sensitive features are typically low-to-medium cardinality (2 to 30 categories)
+            # Sensitive demographic features are typically low-to-medium cardinality (2 to 30 categories)
             if 2 <= n_unique <= 30:
                 is_name_match = any(pat in name_lower for pat in cls.SENSITIVE_NAME_PATTERNS)
-                if is_name_match:
-                    reason = f"Recognized sensitive demographic attribute '{col}' ({n_unique} groups)"
+                is_qual_name = any(pat in name_lower for pat in cls.QUALIFICATION_NAME_PATTERNS)
+                if is_name_match and not is_qual_name:
+                    reason = f"Xplain suggests '{col}' as a candidate comparison group representing demographic or educational categories ({n_unique} groups)."
                     sensitive_candidates.append({
                         "column": col,
                         "unique_count": n_unique,
                         "reason": reason,
-                        "confidence": "high" if is_name_match else "moderate"
+                        "confidence": "high"
                     })
 
-        # --- 3. QUALIFICATION / PERFORMANCE COLUMNS (For Conditional Analysis) ---
+        # --- 4. QUALIFICATION / PERFORMANCE COLUMNS (For Conditional / Stratified Analysis) ---
         qualification_cols = []
+        sensitive_col_names = set([s["column"] for s in sensitive_candidates])
         for col in df.columns:
-            if col == recommended_target:
+            if col == recommended_target or col in pool_col_names or col in sensitive_col_names or col in id_columns:
                 continue
             name_lower = col.lower().strip()
             s = df[col].dropna()
@@ -303,6 +462,9 @@ class ProfilingService:
             
             # Numeric columns with performance/score/experience hints or continuous ranges
             if is_num and s.nunique() >= 2:
+                # Do NOT treat downstream model predictions / probabilities as pre-decision qualifications
+                if any(pat in name_lower for pat in cls.POST_DECISION_OR_PREDICTION_PATTERNS):
+                    continue
                 is_qual_name = any(pat in name_lower for pat in cls.QUALIFICATION_NAME_PATTERNS)
                 if is_qual_name:
                     qualification_cols.append({
@@ -313,11 +475,11 @@ class ProfilingService:
                         "mean": float(s.mean()) if not s.empty else 0
                     })
 
-        # --- 4. MODEL FEATURE CANDIDATES & EXCLUSIONS ---
+        # --- 5. MODEL FEATURE CANDIDATES & EXCLUSIONS ---
         # Excluded columns tracking with human-readable rationale
         excluded_columns = []
         for col, r in id_columns.items():
-            excluded_columns.append({"column": col, "reason": "Identifier column — causes data leakage or overfitting", "type": "identifier"})
+            excluded_columns.append({"column": col, "reason": r or "Xplain suggests this may be an identifier column — causes data leakage or overfitting", "type": "identifier"})
         for col, r in constant_columns.items():
             excluded_columns.append({"column": col, "reason": "Constant column — carries zero predictive variance", "type": "constant"})
         for col, r in unsupported_columns.items():
@@ -334,6 +496,13 @@ class ProfilingService:
         # Remaining usable columns
         feature_columns = [col for col in df.columns if col not in excluded_names]
 
+        # Normalized outcome details for recommended target if available
+        outcome_norm = None
+        if recommended_target and recommended_target in df.columns:
+            outcome_norm = cls.normalize_outcome(df[recommended_target], recommended_target)
+            # Remove non-serializable pandas series
+            outcome_norm = {k: v for k, v in outcome_norm.items() if k != "normalized_series"}
+
         return {
             "total_rows": total_rows,
             "total_columns": len(df.columns),
@@ -341,8 +510,11 @@ class ProfilingService:
             "recommended_target": recommended_target,
             "recommended_target_info": recommended_target_info,
             "target_candidates": target_candidates,
+            "outcome_normalization": outcome_norm,
             "feature_columns": feature_columns,
             "excluded_columns": excluded_columns,
+            "pool_candidates": pool_candidates,
             "sensitive_column_candidates": sensitive_candidates,
-            "qualification_columns": qualification_cols
+            "qualification_columns": qualification_cols,
+            "decision_contexts": ["Hiring", "Other"]
         }

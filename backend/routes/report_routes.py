@@ -11,12 +11,17 @@ def generate_report():
     if not audit_state or not isinstance(audit_state, dict):
         return error_response("Invalid JSON data. Expected audit state object.", 400)
 
-    result, status_code = ReportService.generate_report(audit_state)
+    try:
+        result, status_code = ReportService.generate_report(audit_state)
 
-    if status_code != 200:
-        return error_response(result.get("error", "Failed to generate report"), status_code)
+        if status_code != 200:
+            return error_response(result.get("error", "Failed to generate report"), status_code)
 
-    return success_response(result)
+        return success_response(result)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return error_response(f"Report generation error: {str(e)}", 500)
 
 @report_bp.route('/<report_id>/download', methods=['GET'])
 def download_report(report_id):

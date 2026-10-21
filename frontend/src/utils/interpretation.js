@@ -97,6 +97,26 @@ export function getFairnessAttributeGuidance(columnName, profile = null, qualifi
     };
   }
 
+  // 1b. Model prediction / downstream probability columns
+  if (
+    name.includes('prediction') ||
+    name.includes('probability') ||
+    name.includes('predicted') ||
+    name.includes('proba') ||
+    name.includes('y_pred') ||
+    name.includes('y_hat') ||
+    name.includes('propensity')
+  ) {
+    return {
+      status: 'warning',
+      badge: 'MODEL OUTPUT',
+      recommendation: 'Downstream Output',
+      description: 'Appears to be a model prediction or probability. Not recommended as a pre-decision comparison factor.',
+      isRecommended: false,
+      isPrediction: true
+    };
+  }
+
   // 2. Discovered qualification or performance columns (e.g. score, skills, experience, gpa, salary)
   const qualificationKeywords = [
     'score', 'skill', 'skills', 'experience', 'interview', 'gpa', 'cgpa',
@@ -273,13 +293,14 @@ export function interpretCategoricalColumn(cat, totalRows) {
     return {
       isIdentifier: true,
       title: `${colName} (Likely Identifier)`,
-      badge: 'Identifier Column',
+      badge: 'Likely Identifier',
       badgeColor: 'var(--orange)',
-      whatContains: `${count} different values found across ${totalRows} records.`,
-      whatMeans: 'This column may be an identifier because almost every row contains a different value. It identifies records rather than describing a meaningful group.',
-      modelImpact: 'Identifiers are usually excluded from model training to prevent overfitting, and are not suitable as fairness comparison groups.',
-      interpretation: `${colName} contains ${count} distinct values across ${totalRows} records (${((count / totalRows) * 100).toFixed(0)}% unique). Almost every row has a unique value, meaning it identifies records rather than describing a meaningful group.`,
-      recommendation: 'Exclude from model features and avoid using as a fairness protected attribute.'
+      whatContains: 'Unique candidate identifiers or reference numbers.',
+      whatNoticed: `${count} different values were found. Most values appear only once.`,
+      whatMeans: 'Xplain considers this likely to be an identifier rather than a useful prediction feature.',
+      modelImpact: 'Identifier-like columns can cause a model to memorize individual records instead of learning useful patterns.',
+      interpretation: `${colName} contains unique values for almost every record. It identifies records rather than describing candidate qualifications.`,
+      recommendation: 'Excluded from model features and fair candidate comparisons.'
     };
   }
 
@@ -288,51 +309,66 @@ export function interpretCategoricalColumn(cat, totalRows) {
     title: colName,
     badge: `${count} Categories`,
     badgeColor: 'var(--indigo)',
-    whatContains: `${count} distinct categories found.`,
-    whatMeans: `Categorical columns contain labels or groups rather than continuous numbers. The most common category is "${mostFreq}", representing ${pct.toFixed(1)}% of all records.`,
-    modelImpact: count > 30
-      ? 'High cardinality group; rare categories should be binned during preprocessing before model training.'
-      : 'Well-formed categorical variable suitable for preprocessing encoding and subgroup fairness auditing.',
+    whatContains: `Contains candidate category values (e.g. "${mostFreq}").`,
+    whatNoticed: `${count} distinct categories were found across all candidates.`,
+    whatMeans: 'Represents demographic, educational, or organizational candidate groups.',
+    modelImpact: 'Can be evaluated to check if different candidate groups experience different outcomes.',
     interpretation: `${count} distinct categories found. The most common category is "${mostFreq}", representing ${pct.toFixed(1)}% of all records.`,
-    recommendation: count > 30 
-      ? 'High cardinality group; consider grouping rare categories during preprocessing.'
-      : 'Well-formed categorical variable suitable for subgroup fairness auditing.'
+    recommendation: 'Suitable for selection rate comparisons and fairness review.'
   };
 }
+
+/**
+ * Generate bottom-line takeaway for Data Health
+ */
+export function getDataHealthTakeaway(quality, dataset) {
+  if (!quality || !quality.summary) return '';
+  const totalRows = dataset?.num_rows || dataset?.rows || 100;
+  const idCols = quality.categorical_analysis?.filter(c => {
+    const interp = interpretCategoricalColumn(c, totalRows);
+    return interp.isIdentifier;
+  }).map(c => c.column) || [];
+  
+  const hasMissing = quality.summary.missing_cells > 0;
+  const hasDuplicates = quality.summary.duplicate_rows > 0;
+  
+  if (idCols.length > 0 && hasMissing) {
+    return `Your dataset is usable for further analysis, but ${idCols.join(', ')} contains many unique values and should be treated as an identifier. Preprocessing will handle missing values and exclude identifiers from predictive modeling.`;
+  } else if (idCols.length > 0) {
+    return `Your dataset is usable for further analysis, but ${idCols.join(', ')} contains many unique values and should be treated as an identifier rather than a candidate qualification feature.`;
+  } else if (hasMissing) {
+    return `Your dataset is usable, but some values are missing across columns. Preprocessing will prepare these fields before model training.`;
+  } else if (hasDuplicates) {
+    return `Your dataset is usable for further analysis. A small number of duplicate records were found and can be reviewed in preprocessing.`;
+  }
+  return `Your dataset is in excellent condition with zero missing values or duplicate records. It is ready for preprocessing and model analysis.`;
+}
+
 
 /**
  * Interpret a numerical column's distribution
  */
 export function interpretNumericalColumn(col) {
-  const { column, mean, median, min, max, potential_outlier_count } = col;
+  const { column, mean, median, min, max } = col;
 
   if (mean == null || median == null) {
     return {
       title: column,
-      summary: `Numerical values range between ${min ?? 'N/A'} and ${max ?? 'N/A'}.`,
-      skewNote: 'Sufficient numerical data.'
+      summary: `Numeric score or measurement for each candidate.`,
+      skewNote: 'Useful for comparing candidates with similar scores.',
+      whatContains: 'Numeric measurement for each candidate.',
+      whatMeans: 'Quantitative factor (such as test score, marks, or years of experience).',
+      modelImpact: 'Useful for comparing candidates with similar scores.'
     };
-  }
-
-  const diffPct = Math.abs(mean - median) / (Math.abs(mean) || 1);
-  let skewNote = 'Mean and median are well-aligned, indicating a balanced distribution.';
-  if (diffPct > 0.15) {
-    if (mean > median) {
-      skewNote = `The average (${mean.toFixed(1)}) is higher than the median (${median.toFixed(1)}), suggesting higher values are pulling the average upward.`;
-    } else {
-      skewNote = `The average (${mean.toFixed(1)}) is lower than the median (${median.toFixed(1)}), suggesting lower values are pulling the average downward.`;
-    }
-  }
-
-  let outlierNote = '';
-  if (potential_outlier_count > 0) {
-    outlierNote = ` Contains ${potential_outlier_count} potential outlier values outside 1.5× IQR.`;
   }
 
   return {
     title: column,
-    summary: `Values range from ${min} to ${max}. Median is ${median.toFixed(1)}, while average is ${mean.toFixed(1)}.`,
-    skewNote: `${skewNote}${outlierNote}`
+    summary: `Numeric score ranging from ${min} to ${max} (typical value: ${median.toFixed(1)}).`,
+    skewNote: 'Useful for comparing candidates with similar scores to see if selection was fair.',
+    whatContains: `Numeric scores ranging from ${min} to ${max}.`,
+    whatMeans: 'Quantitative factor (such as test score, marks, or years of experience).',
+    modelImpact: 'Useful for comparing candidates with similar scores to see if selection was fair.'
   };
 }
 
@@ -430,11 +466,23 @@ export function getModelPerformanceInterpretation(metrics, targetCol = '', posLa
     }
   }
 
+  let plainMeaning = 'The model shows good overall predictive performance, but performance should be considered together with the fairness results.';
+  if (acc !== null) {
+    if (acc >= 75) {
+      plainMeaning = 'The model performs well on the held-out test data. The next step is to check whether it treats different groups fairly.';
+    } else if (acc >= 60) {
+      plainMeaning = 'The model shows moderate predictive performance. It provides a reasonable baseline, but its predictions and fairness results should be considered together.';
+    } else {
+      plainMeaning = 'The model has limited predictive performance. Its fairness and explainability results should therefore be interpreted with caution.';
+    }
+  }
+
   return {
     what_is_this: 'Model Performance measures how accurately the model predicts outcomes on a held-out test dataset that the model never saw during training.',
     headline,
     status,
     summary,
+    plainMeaning,
     why_it_matters: 'High accuracy alone does not guarantee fairness or reliability. Balancing precision and recall ensures that positive opportunities are neither falsely withheld nor mistakenly granted.',
     bottom_line: bottomLine
   };
@@ -462,6 +510,84 @@ export function getDatasetBiasAuditSummary(fairnessResults) {
     ? protected_columns.join(' × ') 
     : (sensitive_column || 'Selected Groups');
 
+  // Check if Dataset Bias Audit 2.0 payload is available
+  const dba = fairnessResults.dataset_bias_audit;
+  if (dba) {
+    const vKey = dba.verdict?.key || 'not_enough_evidence';
+    let badgeTone = 'pass';
+    if (vKey === 'potential_bias') badgeTone = 'warning';
+    else if (vKey === 'not_enough_evidence') badgeTone = 'neutral';
+    else if (vKey === 'difference_explained') badgeTone = 'pass';
+
+    const topShareGroups = [...group_stats].sort((a, b) => b.count - a.count);
+    const q1_representation = {
+      title: '1. Who is in the dataset?',
+      groups: topShareGroups.map(g => ({
+        name: g.group,
+        count: g.count,
+        percentage: g.percentage,
+        isRef: g.group === dba.reference_group
+      })),
+      summary: 'Describes who is represented in this dataset. Representation differences alone do not prove bias.'
+    };
+
+    const q2_selection = {
+      title: '2. Were groups selected at different rates?',
+      topGroup: { name: dba.reference_group, rate: (group_stats.find(g => String(g.group) === String(dba.reference_group))?.positive_rate || 0).toFixed(1) },
+      bottomGroup: { name: dba.comparison_group, rate: (group_stats.find(g => String(g.group) === String(dba.comparison_group))?.positive_rate || 0).toFixed(1) },
+      diffPoints: (dba.overall_selection_difference || 0).toFixed(1),
+      summary: `${dba.reference_group} candidates had an overall selection rate of ${(group_stats.find(g => String(g.group) === String(dba.reference_group))?.positive_rate || 0).toFixed(1)}%, compared to ${(group_stats.find(g => String(g.group) === String(dba.comparison_group))?.positive_rate || 0).toFixed(1)}% for ${dba.comparison_group}. Overall difference: ${(dba.overall_selection_difference || 0).toFixed(1)} percentage points.`
+    };
+
+    const q3_similar = {
+      title: '3. What happens when comparing similar candidates?',
+      status: vKey,
+      badge: dba.verdict?.badge,
+      summary: dba.verdict?.explanation,
+      qualFeatures: dba.control_factors || [],
+      similarDiff: dba.similar_candidates_selection_difference,
+      coveragePct: dba.candidates_included_percentage,
+      strata: dba.strata_details || []
+    };
+
+    const q4_model_risk = {
+      title: '4. Why does this matter?',
+      headline: 'A predictive machine learning model may learn and carry forward this historical selection pattern.',
+      riskNote: vKey === 'potential_bias'
+        ? `Because ${dba.reference_group} candidates were selected more often even after considering similar available factors, a model trained on this historical data could learn an unfair association.`
+        : vKey === 'difference_explained'
+        ? `Because the historical difference becomes much smaller after considering decision-relevant factors, model training risks can be mitigated by ensuring features are balanced.`
+        : 'Observational dataset patterns inform training risks before deployment.'
+    };
+
+    return {
+      isV2: true,
+      dba,
+      verdict: vKey,
+      statusBadge: dba.verdict?.badge || 'Dataset Bias Audit',
+      badgeTone,
+      checkedGroupLabel,
+      reference_group: dba.reference_group,
+      comparison_group: dba.comparison_group,
+      target_column,
+      positive_label,
+      q1_representation,
+      q2_selection,
+      q3_similar,
+      q4_model_risk,
+      finalFinding: dba.verdict?.finding,
+      bottomLine: dba.verdict?.explanation,
+      safe_disclaimer: dba.verdict?.safe_disclaimer,
+      evidence_strength: dba.evidence_strength,
+      confidence: dba.confidence,
+      robustness: dba.robustness,
+      missing_factors: dba.missing_factors,
+      safe_attribute_note: dba.safe_attribute_note,
+      dataset_limitation_note: dba.dataset_limitation_note
+    };
+  }
+
+  // Fallback for legacy results
   // Valid groups
   const validGroups = group_stats.filter(g => !g.insufficient_data);
   const allInsufficient = validGroups.length < 2 && group_stats.length > 0;
@@ -711,3 +837,155 @@ export function getExecutiveAuditSummary(auditState) {
     checkedAttribute: datasetBias?.checkedGroupLabel || 'N/A'
   };
 }
+
+/**
+ * Convert technical/preprocessed feature names into human-readable labels
+ * Examples:
+ * - 'num__test_score' -> 'Test Score'
+ * - 'num__experience_years' -> 'Experience'
+ * - 'cat__education_Bachelor' -> 'Education: Bachelor'
+ * - 'cat__department_Engineering' -> 'Department: Engineering'
+ */
+export function formatFeatureName(rawName) {
+  if (!rawName || typeof rawName !== 'string') return rawName || '';
+  
+  let clean = rawName.trim();
+  
+  // Remove num__ and cat__ prefixes
+  if (clean.startsWith('num__')) clean = clean.slice(5);
+  else if (clean.startsWith('cat__')) clean = clean.slice(5);
+  
+  // Handle column_category patterns
+  const parts = clean.split('_');
+  if (parts.length >= 2) {
+    const firstWord = parts[0];
+    const rest = parts.slice(1).join(' ');
+    const knownCats = ['education', 'department', 'gender', 'role', 'position', 'city', 'region', 'state', 'country', 'school', 'degree', 'race', 'status'];
+    if (knownCats.includes(firstWord.toLowerCase())) {
+      const capFirst = firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+      const capRest = rest.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      return `${capFirst}: ${capRest}`;
+    }
+  }
+
+  // Handle common column abbreviations/synonyms
+  if (clean.toLowerCase() === 'experience_years' || clean.toLowerCase() === 'exp_years') return 'Experience';
+  if (clean.toLowerCase() === 'test_score') return 'Test Score';
+  if (clean.toLowerCase() === 'interview_score') return 'Interview Score';
+
+  // General formatting: replace underscores with spaces and capitalize words
+  return clean
+    .split('_')
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+/**
+ * Format LIME rule into a user-friendly factor description
+ */
+export function formatLimeRuleLabel(ruleStr) {
+  if (!ruleStr || typeof ruleStr !== 'string') return ruleStr || '';
+  
+  let s = ruleStr.replace(/num__/g, '').replace(/cat__/g, '').trim();
+
+  // Extract variable name from inequality expressions
+  const tokens = s.split(/\s*(?:<=|>=|<|>|=)\s*/);
+  const varToken = tokens.find(t => /[a-zA-Z]/.test(t));
+  
+  if (varToken) {
+    const rawVar = varToken.trim();
+    const isNegativeCheck = s.includes('<= 0.00') || s.includes('<= 0');
+    const formatted = formatFeatureName(rawVar);
+    if (isNegativeCheck && formatted.includes(':')) {
+      const [col, val] = formatted.split(':').map(x => x.trim());
+      return `${col}: Other than ${val}`;
+    }
+    return formatted;
+  }
+  
+  return formatFeatureName(s);
+}
+
+/**
+ * Get human-readable outcome label (e.g. "Selected" instead of 1)
+ */
+export function getOutcomeLabel(rawClass, positiveLabel = 'Selected', negativeLabel = 'Not Selected') {
+  if (rawClass === null || rawClass === undefined) return 'Unknown';
+  const str = String(rawClass).trim();
+  const pos = positiveLabel || 'Selected';
+  const neg = negativeLabel || 'Not Selected';
+  if (str === '1' || str.toLowerCase() === 'true' || str.toLowerCase() === pos.toLowerCase()) {
+    return pos;
+  }
+  if (str === '0' || str.toLowerCase() === 'false' || str.toLowerCase() === neg.toLowerCase()) {
+    return neg;
+  }
+  return str;
+}
+
+/**
+ * Format candidate stratum profile into clean, human-readable labels
+ * Example: 'test_score: Lower | experience_years: Lower' -> 'Test Score: Lower • Experience: Lower'
+ */
+export function formatStratumLabel(stratum) {
+  if (!stratum || typeof stratum !== 'string') return stratum || 'General';
+  const segments = stratum.split('|').map(s => s.trim()).filter(Boolean);
+  if (segments.length === 0) return stratum;
+
+  return segments.map(seg => {
+    if (seg.includes(':')) {
+      const [col, val] = seg.split(':').map(x => x.trim());
+      const cleanCol = formatFeatureName(col);
+      return `${cleanCol}: ${val}`;
+    }
+    return formatFeatureName(seg);
+  }).join(' • ');
+}
+
+/**
+ * Friendly, user-first column description for non-technical users
+ */
+export function getColumnSimpleDescription(columnName, dtype = '') {
+  if (!columnName) return '';
+  const name = String(columnName).toLowerCase().trim();
+  const dt = String(dtype).toLowerCase();
+
+  if (name.endsWith('_id') || name === 'id' || name.includes('uuid') || name.includes('ssn') || name.includes('candidate_no') || name.includes('ticket')) {
+    return 'Unique identifier for each candidate. Excluded from prediction to prevent memorization.';
+  }
+  if (name.includes('prediction') || name.includes('probability') || name.includes('predicted') || name.includes('proba') || name.includes('y_pred') || name.includes('y_hat')) {
+    return 'Model prediction or probability output. Excluded from pre-decision historical fairness comparisons.';
+  }
+  if (name === 'hired' || name === 'target' || name === 'outcome' || name === 'selected' || name === 'label' || name === 'decision') {
+    return 'The historical decision outcome being audited and predicted.';
+  }
+  if (name.includes('score') || name.includes('test') || name.includes('exam') || name.includes('gpa') || name.includes('rating')) {
+    return 'Quantitative candidate performance or qualification measure.';
+  }
+  if (name.includes('exp') || name.includes('year') || name.includes('tenure')) {
+    return 'Prior experience or tenure recorded for the candidate.';
+  }
+  if (name.includes('dept') || name.includes('department')) {
+    return 'Candidate department or field of study (e.g. CSE, MCA, IT).';
+  }
+  if (name.includes('role') || name.includes('job') || name.includes('position')) {
+    return 'Specific role or applied position context.';
+  }
+  if (name.includes('gender') || name.includes('sex')) {
+    return 'Candidate demographic group attribute.';
+  }
+  if (name.includes('edu') || name.includes('degree') || name.includes('qualification')) {
+    return 'Candidate educational background or highest degree.';
+  }
+  if (name.includes('age') || name.includes('salary') || name.includes('income')) {
+    return 'Quantitative demographic or economic metric.';
+  }
+  if (dt.includes('int') || dt.includes('float') || dt.includes('number')) {
+    return 'Numerical measurement or quantitative factor.';
+  }
+  if (dt.includes('bool')) {
+    return 'Binary indicator factor.';
+  }
+  return 'Categorical grouping or descriptive characteristic.';
+}
+

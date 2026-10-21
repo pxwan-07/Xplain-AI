@@ -15,6 +15,7 @@ import Report from './pages/Report';
 
 import { AuditProvider } from './context/AuditContext';
 import AppLayout from './components/layout/AppLayout';
+import ErrorBoundary from './components/ErrorBoundary';
 import './styles/design-system.css';
 
 function App() {
@@ -22,7 +23,8 @@ function App() {
     <AuditProvider>
       <Router>
         <AppLayout>
-          <Routes>
+          <ErrorBoundary>
+            <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/upload" element={<Upload />} />
             <Route path="/dataset" element={<DatasetOverview />} />
@@ -33,11 +35,13 @@ function App() {
             <Route path="/fairness-audit" element={<FairnessAudit />} />
             <Route path="/model-performance" element={<ModelPerformance />} />
             <Route path="/shap" element={<SHAPAnalysis />} />
+            <Route path="/shap-analysis" element={<SHAPAnalysis />} />
             <Route path="/lime" element={<LIMEAnalysis />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/report" element={<Report />} />
           </Routes>
-        </AppLayout>
+        </ErrorBoundary>
+      </AppLayout>
       </Router>
     </AuditProvider>
   );

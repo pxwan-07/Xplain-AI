@@ -2,27 +2,25 @@ import React, { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import { motion } from 'framer-motion';
-import { Database, FileText, ArrowRight, List, Grid } from 'lucide-react';
+import { Database, ArrowRight, Sparkles } from 'lucide-react';
+import { TechnicalDetails } from '../components/explanations';
 import {
-  WhatIsThisCard,
-  FindingCard,
-  WhyItMattersCard,
-  BottomLineCard,
-  TechnicalDetails
-} from '../components/explanations';
-import { getFriendlyDataType, getDatasetOverviewInterpretation } from '../utils/interpretation';
+  getFriendlyDataType,
+  formatFeatureName,
+  getColumnSimpleDescription
+} from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.1 }
+    transition: { staggerChildren: 0.08 }
   },
   exit: { opacity: 0, transition: { duration: 0.2 } }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
 };
 
@@ -46,222 +44,257 @@ const DatasetOverview = () => {
     );
   }
 
-  const interp = getDatasetOverviewInterpretation(dataset, quality);
+  const rows = dataset.num_rows || dataset.rows || 0;
+  const cols = dataset.num_columns || dataset.columns?.length || 0;
+  const dataTypes = dataset.data_types || {};
+
+  let numCount = 0;
+  let catCount = 0;
+  let idCount = 0;
+
+  Object.entries(dataTypes).forEach(([col, dt]) => {
+    const f = getFriendlyDataType(dt, col);
+    if (f.isId) idCount++;
+    else if (f.isNumber) numCount++;
+    else catCount++;
+  });
+
+  // Identify candidate outcome / target column if known
+  const columnsList = dataset.columns || Object.keys(dataTypes);
+  const detectedOutcomeCol = columnsList.find(c => {
+    const l = c.toLowerCase();
+    return l === 'hired' || l === 'target' || l === 'outcome' || l === 'selected' || l === 'decision' || l === 'label';
+  }) || 'Detected during configuration';
 
   return (
-    <motion.div 
-      initial="hidden" 
-      animate="visible" 
-      exit="exit" 
-      variants={containerVariants} 
-      className="space-y-8 max-w-5xl mx-auto pb-16"
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      variants={containerVariants}
+      className="space-y-10 pb-24 max-w-5xl mx-auto"
     >
-      {/* Header Block */}
-      <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+      {/* Page Header */}
+      <motion.div variants={itemVariants} className="glass px-7 py-7 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
             <Database size={24} />
           </div>
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)]">
-                Phase 1 — Discovery
-              </span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Dataset Overview</h1>
-            <p className="text-text-muted font-medium max-w-[60ch] mt-1 text-sm">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)] inline-block mb-1">
+              Phase 1 — Discovery
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text">
+              Dataset Overview
+            </h1>
+            <p className="text-text-muted font-medium mt-1 text-xs sm:text-sm">
               Source file: <strong className="text-text font-mono">{dataset.filename}</strong>
             </p>
           </div>
         </div>
-        <div className="flex gap-4 w-full sm:w-auto">
-          <button onClick={() => navigate('/upload')} className="btn btn-tonal flex-1 sm:flex-none">Change File</button>
-          <button onClick={() => navigate('/data-health')} className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2">
-            Proceed to Data Health <ArrowRight size={16} />
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <button onClick={() => navigate('/upload')} className="btn btn-tonal text-xs flex-1 sm:flex-none">
+            Change File
           </button>
         </div>
       </motion.div>
 
-      {/* Layer 1: What is this? & Why does it matter? */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <WhatIsThisCard
-          title="What is this?"
-          badge="Orientation"
-          description={interp?.what_is_this}
-        />
-        <WhyItMattersCard
-          title="Why does it matter?"
-          text={interp?.why_it_matters}
-        />
-      </motion.div>
-
-      {/* Layer 2: What did we find? (Dataset at a Glance) */}
-      <motion.div variants={itemVariants}>
-        <FindingCard
-          title="What did we find? — Dataset at a Glance"
-          headline={interp?.headline}
-          summary={interp?.summary}
-          badge="Verified"
-          status="pass"
-        >
-          {interp?.preparation_note && (
-            <div className="mt-3 p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] text-xs sm:text-sm text-text-muted leading-relaxed">
-              <strong className="text-text font-semibold">Preparation note: </strong>
-              {interp.preparation_note}
-            </div>
-          )}
-        </FindingCard>
-      </motion.div>
-
-      {/* Glass Stat Cards Grid */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
-          <div className="w-14 h-14 rounded-2xl bg-[rgba(94,92,230,0.15)] text-[var(--indigo)] flex items-center justify-center shrink-0">
-            <List size={28} />
+      {/* ========================================================================= */}
+      {/* SECTION A — EXECUTIVE HERO (WHAT DID XPLAIN FIND?)                        */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="glass-section glass-section-success p-7 sm:p-9 space-y-5">
+        <div className="glass-section-header">
+          <div className="flex items-center gap-3">
+            <div className="w-3.5 h-3.5 rounded-full status-dot-pulse bg-[var(--green)] shadow-[0_0_12px_rgba(52,211,153,0.6)]" />
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
+              Inventory Check
+            </span>
           </div>
-          <div className="flex flex-col">
-            <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Total Records (Rows)</span>
-            <span className="text-3xl sm:text-4xl font-bold text-text tracking-tight">{dataset.num_rows.toLocaleString()}</span>
-            <span className="text-xs text-text-muted mt-1">Individual observations in file</span>
-          </div>
+          <span className="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[rgba(52,211,153,0.15)] text-[var(--green)] border border-[rgba(52,211,153,0.3)] backdrop-blur-md shadow-sm">
+            Dataset Verified
+          </span>
         </div>
-        
-        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
-          <div className="w-14 h-14 rounded-2xl bg-[rgba(10,132,255,0.15)] text-[var(--blue)] flex items-center justify-center shrink-0">
-            <Grid size={28} />
+
+        {/* Primary Finding Layer */}
+        <div className="glass-section-finding space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+            WHAT DID XPLAIN FIND?
+          </h2>
+          <h3 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight leading-snug">
+            Your dataset contains {rows.toLocaleString()} candidates and {cols} columns.
+          </h3>
+          <p className="text-base text-text-muted font-medium leading-relaxed max-w-[68ch] m-0">
+            Xplain identified the main outcome, candidate information, and columns that may be useful for analysis.
+          </p>
+        </div>
+
+        {/* Section Divider */}
+        <div className="glass-divider my-2" />
+
+        {/* Clean glance row — Refined Mini-Glass Panels */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="mini-glass-panel p-3.5">
+            <span className="text-[10px] uppercase font-bold text-text-muted block tracking-wide">Records (Rows)</span>
+            <span className="text-text font-black font-mono text-base mt-0.5 block">{rows.toLocaleString()}</span>
           </div>
-          <div className="flex flex-col">
-            <span className="text-text-muted text-xs font-semibold uppercase tracking-wider mb-1">Total Columns (Features)</span>
-            <span className="text-3xl sm:text-4xl font-bold text-text tracking-tight">{dataset.num_columns}</span>
-            <span className="text-xs text-text-muted mt-1">Numerical, categorical, or identifier fields</span>
+          <div className="mini-glass-panel p-3.5">
+            <span className="text-[10px] uppercase font-bold text-text-muted block tracking-wide">Columns</span>
+            <span className="text-text font-black font-mono text-base mt-0.5 block">{cols}</span>
+          </div>
+          <div className="mini-glass-panel p-3.5">
+            <span className="text-[10px] uppercase font-bold text-text-muted block tracking-wide">Decision Outcome</span>
+            <span className="text-text font-bold font-mono text-sm mt-0.5 block truncate">{detectedOutcomeCol}</span>
+          </div>
+          <div className="mini-glass-panel p-3.5">
+            <span className="text-[10px] uppercase font-bold text-text-muted block tracking-wide">Column Mix</span>
+            <span className="text-text font-semibold text-xs mt-0.5 block truncate">{numCount} Num, {catCount} Cat{idCount > 0 ? `, ${idCount} ID` : ''}</span>
           </div>
         </div>
       </motion.div>
 
-      {/* Column Data Types Table with Human Meanings */}
-      <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[var(--glass-border)] flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <h3 className="text-lg font-bold text-text">Column Data Types & Meanings</h3>
-            <p className="text-xs text-text-muted mt-0.5">
-              Human-friendly classifications identifying numbers, categories, and potential identifiers.
-            </p>
+      {/* ========================================================================= */}
+      {/* SECTION B — WHAT DOES THIS DATASET CONTAIN?                               */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 space-y-6 border border-[var(--glass-border)]">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles size={18} className="text-[var(--accent)]" />
+            <h3 className="text-lg font-bold text-text">WHAT DOES THIS DATASET CONTAIN?</h3>
           </div>
-          <span className="badge badge-neutral text-xs">{Object.keys(dataset.data_types || {}).length} Columns</span>
+          <p className="text-xs text-text-muted m-0">
+            A plain-English overview of the columns recorded in your dataset and their role in the analysis.
+          </p>
         </div>
-        <div className="max-h-[460px] overflow-y-auto">
-          <table className="w-full text-left border-collapse min-w-[620px]">
-            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
-              <tr>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Type</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider">Meaning</th>
-                <th className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Technical Dtype</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--glass-border)]">
-              {Object.entries(dataset.data_types).map(([col, type]) => {
-                const friendly = getFriendlyDataType(type, col);
-                return (
-                  <tr key={col} className="hover:bg-[var(--hover-tonal)] transition-colors group">
-                    <td className="px-6 py-[14px] font-semibold text-text">{col}</td>
-                    <td className="px-6 py-[14px]">
-                      <span className="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-lg" style={{ backgroundColor: `${friendly.badgeColor}20`, color: friendly.badgeColor }}>
-                        {friendly.type}
-                      </span>
-                    </td>
-                    <td className="px-6 py-[14px] text-xs sm:text-sm text-text-muted">
-                      {friendly.meaning}
-                    </td>
-                    <td className="px-6 py-[14px] text-right">
-                      <span className="bg-[rgba(128,128,128,0.1)] px-2.5 py-1 rounded-lg text-xs font-mono text-text-muted group-hover:text-text transition-colors">
-                        {type}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Object.entries(dataTypes).map(([col, type]) => {
+            const friendly = getFriendlyDataType(type, col);
+            const isOutcome = col.toLowerCase() === detectedOutcomeCol.toLowerCase();
+            return (
+              <div
+                key={col}
+                className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex flex-col justify-between space-y-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h4 className="text-sm font-bold text-text truncate font-mono">
+                      {formatFeatureName(col)}
+                    </h4>
+                    <span
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                      style={{
+                        backgroundColor: `${friendly.badgeColor}18`,
+                        color: friendly.badgeColor,
+                        border: `1px solid ${friendly.badgeColor}30`
+                      }}
+                    >
+                      {isOutcome ? 'Outcome' : friendly.type}
+                    </span>
+                  </div>
+                  <p className="text-xs text-text-muted leading-relaxed m-0">
+                    {getColumnSimpleDescription(col, type)}
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-[var(--glass-border)] flex items-center justify-between text-[11px] text-text-muted">
+                  <span>Column: <code className="text-text font-mono">{col}</code></span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </motion.div>
 
-      {/* Data Preview */}
-      <motion.div variants={itemVariants} className="glass rounded-[20px] overflow-hidden">
-        <div className="px-6 py-5 border-b border-[var(--glass-border)] flex justify-between items-center flex-wrap gap-2">
-          <div>
-            <h3 className="text-lg font-bold text-text">Dataset Preview</h3>
-            <p className="text-xs text-text-muted mt-0.5">
-              This is a sample of actual records in your dataset to verify columns and sample values.
-            </p>
-          </div>
-          <span className="badge badge-neutral text-xs">First {dataset.preview.length} sample records</span>
-        </div>
-        <div className="max-h-[460px] overflow-auto">
-          <table className="w-full text-left border-collapse min-w-[700px]">
-            <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10">
-              <tr>
-                {dataset.columns.map((col) => (
-                  <th key={col} className="px-6 py-3.5 text-xs font-semibold text-text-muted uppercase tracking-wider whitespace-nowrap">{col}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--glass-border)]">
-              {dataset.preview.map((row, index) => (
-                <tr key={index} className="hover:bg-[var(--hover-tonal)] transition-colors">
-                  {dataset.columns.map((col) => (
-                    <td key={col} className="px-6 py-[14px] whitespace-nowrap max-w-[200px] overflow-hidden text-ellipsis text-sm text-text-muted">
-                      {row[col] !== null ? String(row[col]) : <span className="opacity-50 italic">N/A</span>}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {/* ========================================================================= */}
+      {/* SECTION C — WHY THIS MATTERS                                              */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 space-y-3 border border-[var(--glass-border)]">
+        <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)] block">
+          WHY THIS MATTERS
+        </span>
+        <p className="text-base text-text leading-relaxed font-medium m-0">
+          Understanding the dataset helps Xplain identify which information can be used for analysis and which columns should be treated carefully.
+        </p>
+        <p className="text-xs text-text-muted leading-relaxed m-0 pt-2 border-t border-[var(--glass-border)]">
+          Selecting clean qualifications while excluding candidate identifiers prevents artificial data leakage and guarantees meaningful fairness comparisons.
+        </p>
       </motion.div>
 
-      {/* Layer 3: Bottom Line Card */}
-      <motion.div variants={itemVariants}>
-        <BottomLineCard
-          title="Bottom Line"
-          headline="Dataset Ready for Quality Audit"
-          text={interp?.bottom_line}
-          status="pass"
-          actionButton={
-            <button 
-              onClick={() => navigate('/data-health')}
-              className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
-            >
-              Examine Data Health <ArrowRight size={16} />
-            </button>
-          }
-        />
-      </motion.div>
-
-      {/* Layer 4: Technical Details Progressive Disclosure */}
+      {/* ========================================================================= */}
+      {/* SECTION D — TECHNICAL DETAILS (COLLAPSED BY DEFAULT)                      */}
+      {/* ========================================================================= */}
       <motion.div variants={itemVariants}>
         <TechnicalDetails
-          title="Technical Details — Raw Metadata"
-          subtitle="File path, internal schema mappings, and storage hashes"
+          title="Technical Details — Schema Map & Sample Records"
+          subtitle="Exact technical dtypes, file storage path, and raw sample records"
         >
+          {/* Data Preview Table */}
+          {dataset.preview && dataset.preview.length > 0 && (
+            <div className="mb-6 space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                First {dataset.preview.length} Sample Records
+              </h4>
+              <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] max-h-[300px]">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-[var(--glass-bg-strong)] text-text-muted sticky top-0">
+                    <tr>
+                      {dataset.columns.map(col => (
+                        <th key={col} className="px-4 py-2.5 font-semibold uppercase whitespace-nowrap">{col}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--glass-border)]">
+                    {dataset.preview.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-[var(--hover-tonal)] font-mono text-[11px]">
+                        {dataset.columns.map(col => (
+                          <td key={col} className="px-4 py-2 whitespace-nowrap max-w-[180px] truncate text-text-muted">
+                            {row[col] !== null ? String(row[col]) : <span className="opacity-40 italic">N/A</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Raw Metadata */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
             <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
               <span className="text-text-muted block mb-1">SAVED PATH:</span>
               <span className="text-text break-all">{dataset.saved_path || 'N/A'}</span>
             </div>
             <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
-              <span className="text-text-muted block mb-1">ORIGINAL FILENAME:</span>
+              <span className="text-text-muted block mb-1">FILENAME:</span>
               <span className="text-text">{dataset.filename}</span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] text-xs">
-            <span className="text-text-muted block mb-2 font-mono">RAW DATA TYPE MAP:</span>
-            <pre className="text-text font-mono text-[11px] overflow-x-auto p-2 rounded bg-[rgba(0,0,0,0.1)]">
-              {JSON.stringify(dataset.data_types, null, 2)}
-            </pre>
-          </div>
         </TechnicalDetails>
+      </motion.div>
+
+      {/* ========================================================================= */}
+      {/* SECTION E — ONE CLEAR NEXT ACTION                                         */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border border-[rgba(99,102,241,0.25)] bg-[rgba(99,102,241,0.04)]">
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] block mb-1">
+            Next Action
+          </span>
+          <h3 className="text-lg font-bold text-text">
+            NEXT: CHECK DATA HEALTH
+          </h3>
+          <p className="text-xs text-text-muted mt-0.5 max-w-[55ch]">
+            Inspect data cleanliness, missing cell patterns, and column distributions before proceeding.
+          </p>
+        </div>
+
+        <button
+          onClick={() => navigate('/data-health')}
+          className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2 text-sm font-semibold shadow-md whitespace-nowrap"
+        >
+          NEXT: CHECK DATA HEALTH →
+        </button>
       </motion.div>
     </motion.div>
   );

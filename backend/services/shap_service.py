@@ -18,7 +18,7 @@ from services.model_service import ServiceError
 # Maximum number of rows to run SHAP over (avoid runaway computation)
 MAX_SHAP_ROWS = 100
 # Maximum number of local explanation samples to return
-MAX_LOCAL_SAMPLES = 5
+MAX_LOCAL_SAMPLES = 20
 
 ALLOWED_MODEL_EXTENSIONS = {'pkl', 'joblib'}
 MAX_MODEL_SIZE_BYTES = 100 * 1024 * 1024  # 100 MB
@@ -364,6 +364,36 @@ class ShapService:
         except Exception as e:
             return None, None, f"No compatible SHAP explainer found for {model_type}: {str(e)}"
 
+    @staticmethod
+    def format_feature_display_name(feature_raw, original_columns=None):
+        """
+        Creates a clean display label for one-hot encoded or scaled features:
+        e.g., 'cat__education_MBA' -> 'Education = MBA'
+              'num__experience_years' -> 'Experience Years'
+        Preserves original transformed name if mapping cannot be cleanly established.
+        """
+        feat = str(feature_raw)
+        for prefix in ['cat__', 'num__', 'remainder__']:
+            if feat.startswith(prefix):
+                feat = feat[len(prefix):]
+                break
+
+        if original_columns:
+            for orig in original_columns:
+                prefix = f"{orig}_"
+                if feat.startswith(prefix):
+                    val = feat[len(prefix):]
+                    orig_label = orig.replace('_', ' ').title()
+                    return f"{orig_label} = {val}"
+
+        if '_' in feat:
+            parts = feat.split('_', 1)
+            if len(parts) == 2 and parts[0].islower() and (parts[1].isupper() or parts[1].istitle() or len(parts[1]) <= 4):
+                return f"{parts[0].replace('_', ' ').title()} = {parts[1]}"
+            return feat.replace('_', ' ').title()
+
+        return feat
+
     # ------------------------------------------------------------------
     # Core SHAP analysis
     # ------------------------------------------------------------------
@@ -481,29 +511,80 @@ class ShapService:
             key=lambda x: x[1],
             reverse=True
         )
-        global_importance = [
-            {"feature": feat, "mean_abs_shap": round(val, 6)}
-            for feat, val in importance_pairs[:max_display]
-        ]
+        total_importance = float(sum(mean_abs)) if len(mean_abs) > 0 else 1.0
+        global_importance = []
+        for feat, val in importance_pairs[:max_display]:
+            idx = shap_features.index(feat)
+            mean_sign = float(shap_vals[:, idx].mean())
+            direction = "positive" if mean_sign >= 0 else "negative"
+            global_importance.append({
+                "feature": feat,
+                "display_name": cls.format_feature_display_name(feat, feature_columns),
+                "mean_abs_shap": round(val, 4),
+                "relative_pct": round((val / total_importance * 100), 1) if total_importance > 0 else 0.0,
+                "direction": direction,
+                "mean_direction_val": round(mean_sign, 4)
+            })
 
-        # 13. Local explanations — first MAX_LOCAL_SAMPLES rows
+        # 13. Local explanations — held-out test samples
         local_samples = []
-        for i in range(min(MAX_LOCAL_SAMPLES, explained_rows)):
+        max_samples = min(MAX_LOCAL_SAMPLES, explained_rows)
+        for i in range(max_samples):
             row_explanations = []
             for j, feat in enumerate(shap_features):
-                # Using the transformed value for local explanation display if it's a pipeline
-                # Otherwise using original values
                 val = shap_X.iloc[i][feat]
+                contrib = round(float(shap_vals[i, j]), 4)
                 row_explanations.append({
                     "feature": feat,
+                    "display_name": cls.format_feature_display_name(feat, feature_columns),
                     "value": cls._json_safe(val),
-                    "shap_contribution": round(float(shap_vals[i, j]), 6),
+                    "shap_contribution": contrib,
                 })
             # Sort by |SHAP| descending for readability
             row_explanations.sort(key=lambda x: abs(x["shap_contribution"]), reverse=True)
+
+            pos_contribs = [item for item in row_explanations if item["shap_contribution"] > 0]
+            pos_contribs.sort(key=lambda x: x["shap_contribution"], reverse=True)
+
+            neg_contribs = [item for item in row_explanations if item["shap_contribution"] < 0]
+            neg_contribs.sort(key=lambda x: x["shap_contribution"])
+
+            # Model prediction and probability on this sample
+            pred_label = None
+            pred_proba = None
+            if 'baseline_prediction_label' in df.columns and i < len(df):
+                pred_label = df.iloc[i]['baseline_prediction_label']
+            elif hasattr(model, 'predict'):
+                try:
+                    pred_label = model.predict(X_sample.iloc[[i]])[0]
+                except Exception:
+                    pass
+
+            if 'baseline_prediction_proba' in df.columns and i < len(df):
+                pred_proba = float(df.iloc[i]['baseline_prediction_proba'])
+            elif hasattr(model, 'predict_proba'):
+                try:
+                    proba_arr = model.predict_proba(X_sample.iloc[[i]])
+                    pos_idx = 1 if proba_arr.shape[1] > 1 else 0
+                    pred_proba = float(proba_arr[0, pos_idx])
+                except Exception:
+                    pass
+
+            # Raw unencoded candidate features from dataset for easy context
+            raw_features = {}
+            for col in feature_columns:
+                if col in df.columns and i < len(df):
+                    raw_features[col] = cls._json_safe(df.iloc[i][col])
+
             local_samples.append({
                 "row_index": i,
-                "explanations": row_explanations
+                "candidate_id": f"Candidate #{i + 1} (Test Set)",
+                "prediction": cls._json_safe(pred_label),
+                "probability": round(pred_proba, 4) if pred_proba is not None else None,
+                "top_positive": pos_contribs[:5],
+                "top_negative": neg_contribs[:5],
+                "explanations": row_explanations,
+                "candidate_features": raw_features
             })
 
         model_info = cls.inspect_model(model)
@@ -513,15 +594,18 @@ class ShapService:
             "explainer_type": explainer_name,
             "summary": {
                 "model_type": model_info["model_type"],
-                "n_features": len(shap_features),
+                "n_features": len(feature_columns),
+                "original_feature_count": len(feature_columns),
+                "transformed_feature_count": len(shap_features),
                 "requested_rows": original_rows,
                 "original_rows": original_rows,
                 "explained_rows": explained_rows,
                 "sampled": sampled,
                 "configured_max_rows": max_shap_rows,
                 "configured_max_background_rows": getattr(Config, 'MAX_SHAP_BACKGROUND_ROWS', 50),
-                "background_rows": min(getattr(Config, 'MAX_SHAP_BACKGROUND_ROWS', 50), len(shap_X)) if explainer_name == "KernelExplainer" else None,
+                "background_rows": min(getattr(Config, 'MAX_SHAP_BACKGROUND_ROWS', 50), len(shap_X)) if explainer_name == "KernelExplainer" else len(shap_X),
                 "max_display": max_display,
+                "model_path": model_path
             },
             "global_importance": global_importance,
             "local_samples": local_samples,

@@ -1,3 +1,6 @@
+import os
+import joblib
+from config import Config
 from flask import Blueprint, request
 from services.shap_service import ShapService
 from utils.response_utils import success_response, error_response
@@ -21,21 +24,44 @@ def upload_model():
 
 @shap_bp.route('/explain', methods=['POST'])
 def explain_model():
-    """Run SHAP explainability analysis."""
+    """Run SHAP explainability analysis on existing trained model."""
     data = request.json
     if not data:
         return error_response("No request body provided.", 400, code="SHAP_INVALID_INPUT")
         
-    model_id = data.get("model_id") or ("baseline" if data.get("model_path") else None)
+    audit_id = data.get("audit_id") or data.get("auditId")
+    model_id = data.get("model_id") or (str(audit_id).strip() if audit_id else None) or ("baseline" if data.get("model_path") else None)
     model_path = data.get("model_path")
-    dataset_path = data.get("dataset_path") or data.get("filepath")
+    
+    # Auto-resolve model_path from audit_id if not given
+    if audit_id and not model_path:
+        cand_path = os.path.join(os.path.abspath(Config.MODELS_FOLDER), f"{str(audit_id).strip()}_baseline_model.joblib")
+        if os.path.exists(cand_path):
+            model_path = cand_path
+
+    dataset_path = data.get("dataset_path") or data.get("test_predictions_path") or data.get("filepath")
+    # Prefer held-out test predictions if available for this audit
+    if audit_id and (not dataset_path or not os.path.exists(dataset_path)):
+        cand_test_path = os.path.join(os.path.abspath(Config.MODELS_FOLDER), f"{str(audit_id).strip()}_baseline_test_predictions.csv")
+        if os.path.exists(cand_test_path):
+            dataset_path = cand_test_path
+
     feature_columns = data.get("feature_columns")
+    # Auto-resolve feature_columns from model if available
+    if not feature_columns and model_path and os.path.exists(model_path):
+        try:
+            m = joblib.load(model_path)
+            if hasattr(m, 'feature_names_in_'):
+                feature_columns = list(m.feature_names_in_)
+        except Exception:
+            pass
+
     max_display = data.get("max_display", 20)
     
-    if not model_id:
-        return error_response("model_id is required.", 400, code="SHAP_INVALID_INPUT")
+    if not model_id and not model_path:
+        return error_response("model_id or audit_id is required.", 400, code="SHAP_INVALID_INPUT")
     if not dataset_path:
-        return error_response("dataset_path is required.", 400, code="SHAP_INVALID_INPUT")
+        return error_response("dataset_path or test_predictions_path is required.", 400, code="SHAP_INVALID_INPUT")
     if not feature_columns or not isinstance(feature_columns, list) or len(feature_columns) == 0:
         return error_response("feature_columns must be a non-empty list.", 400, code="SHAP_INVALID_INPUT")
         

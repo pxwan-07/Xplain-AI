@@ -8,15 +8,10 @@ import {
 import { motion } from 'framer-motion';
 import {
   Fingerprint, Brain, Play, AlertCircle, Hash, ListFilter,
-  Search, ArrowRight, RefreshCw, CheckCircle2, TrendingUp, TrendingDown, Sparkles, FileText
+  ArrowRight, RefreshCw, TrendingUp, TrendingDown, Sparkles, FileText
 } from 'lucide-react';
-import {
-  WhatIsThisCard,
-  FindingCard,
-  WhyItMattersCard,
-  BottomLineCard,
-  TechnicalDetails
-} from '../components/explanations';
+import { TechnicalDetails } from '../components/explanations';
+import { formatLimeRuleLabel, getOutcomeLabel } from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -38,7 +33,10 @@ const CustomTooltip = ({ active, payload }) => {
     const isPos = data.contribution > 0;
     return (
       <div className="glass-strong p-3.5 rounded-xl border border-[var(--glass-border)] shadow-xl text-xs space-y-1">
-        <div className="font-bold text-text">{data.feature}</div>
+        <div className="font-bold text-text">{data.displayName || data.feature}</div>
+        {data.displayName && data.displayName !== data.feature && (
+          <div className="text-[10px] text-text-muted font-mono">{data.feature}</div>
+        )}
         <div className="text-text-muted">
           Value: <span className="font-mono text-text">{data.value !== null ? String(data.value) : 'N/A'}</span>
         </div>
@@ -49,7 +47,7 @@ const CustomTooltip = ({ active, payload }) => {
           </span>
         </div>
         <div className="text-[10px] text-text-muted italic">
-          {isPos ? 'Supports this prediction' : 'Opposes this prediction'}
+          {isPos ? 'Supported this prediction' : 'Lowered this prediction'}
         </div>
       </div>
     );
@@ -203,8 +201,12 @@ function LIMEAnalysis() {
   const localExplanation = limeResults?.local_explanation || [];
   const metadata = limeResults?.metadata || {};
 
+  const positiveLabel = auditState.fairnessConfig?.target_column_positive_value || modelState?.data?.positive_label || 'Selected';
+  const predictedOutcome = getOutcomeLabel(prediction?.class, positiveLabel, 'Not Selected');
+
   const chartData = localExplanation.map((item) => ({
     feature: item.feature,
+    displayName: formatLimeRuleLabel(item.feature),
     contribution: item.contribution,
     value: item.value,
     direction: item.direction
@@ -221,9 +223,14 @@ function LIMEAnalysis() {
             <Fingerprint size={26} />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">LIME Instance Analysis</h1>
-            <p className="text-text-muted font-medium max-w-[60ch] mt-1">
-              Local Interpretable Model-agnostic Explanations for individual predictions.
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)] inline-block mb-1 w-fit">
+              Local Explainability
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text">
+              Individual Prediction Explanation (LIME)
+            </h1>
+            <p className="text-text-muted font-medium mt-1 text-xs sm:text-sm">
+              Inspect which specific candidate attributes pushed the model toward or away from selection.
             </p>
           </div>
         </div>
@@ -248,7 +255,7 @@ function LIMEAnalysis() {
           </div>
           <div className="flex items-center gap-2">
             <span className="badge badge-pass">Active</span>
-            <span className="text-xs text-text-muted">{activeFeatures?.length || 0} features mapped</span>
+            <span className="text-xs text-text-muted">{activeFeatures?.length || 0} factors mapped</span>
           </div>
         </div>
 
@@ -263,7 +270,7 @@ function LIMEAnalysis() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
           <div className="md:col-span-5 space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-              <Hash size={14} /> Instance Row Index
+              <Hash size={14} /> SELECT A CANDIDATE / SAMPLE
             </label>
             <div className="flex items-center gap-3">
               <input
@@ -272,27 +279,27 @@ function LIMEAnalysis() {
                 value={selectedRow}
                 onChange={(e) => setSelectedRow(Math.max(0, parseInt(e.target.value, 10) || 0))}
                 className="w-full p-3 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] text-text outline-none font-mono text-sm"
-                placeholder="e.g. 0"
+                placeholder="e.g. 5"
               />
               <span className="text-xs text-text-muted whitespace-nowrap">
-                {metadata.total_rows ? `of ${metadata.total_rows} rows` : '0-indexed'}
+                {metadata.total_rows ? `Candidate #${selectedRow + 1} of ${metadata.total_rows}` : `Candidate #${selectedRow + 1} (Row ${selectedRow})`}
               </span>
             </div>
           </div>
 
           <div className="md:col-span-4 space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-              <ListFilter size={14} /> Top Features to Explain
+              <ListFilter size={14} /> Factors to Display
             </label>
             <select
               value={numFeatures}
               onChange={(e) => setNumFeatures(parseInt(e.target.value, 10))}
               className="w-full p-3 rounded-xl bg-[var(--surface-glass)] border border-[var(--glass-border)] focus:ring-2 focus:ring-[var(--accent)] text-text outline-none text-sm"
             >
-              <option value={5}>Top 5 Features</option>
-              <option value={8}>Top 8 Features</option>
-              <option value={10}>Top 10 Features</option>
-              <option value={15}>Top 15 Features</option>
+              <option value={5}>Top 5 Factors</option>
+              <option value={8}>Top 8 Factors</option>
+              <option value={10}>Top 10 Factors</option>
+              <option value={15}>Top 15 Factors</option>
             </select>
           </div>
 
@@ -310,7 +317,7 @@ function LIMEAnalysis() {
               ) : (
                 <>
                   <Play size={16} />
-                  <span>Explain Row {selectedRow}</span>
+                  <span>Explain this prediction</span>
                 </>
               )}
             </button>
@@ -330,7 +337,7 @@ function LIMEAnalysis() {
                   : 'bg-[var(--hover-tonal)] text-text hover:bg-[var(--glass-bg-strong)] border border-[var(--glass-border)]'
               }`}
             >
-              Sample #{idx + 1} (Row {idx})
+              Candidate #{idx + 1}
             </button>
           ))}
         </div>
@@ -340,110 +347,130 @@ function LIMEAnalysis() {
       {loading && (
         <motion.div variants={itemVariants} className="glass p-12 text-center max-w-md mx-auto rounded-2xl">
           <Brain className="mx-auto mb-4 text-[var(--accent)] animate-pulse" size={44} />
-          <h3 className="text-lg font-bold mb-2">Perturbing Instance & Computing LIME Weights...</h3>
-          <p className="text-text-muted text-xs">Training an interpretable local surrogate model for row {selectedRow}.</p>
+          <h3 className="text-lg font-bold mb-2">Analyzing Candidate #{selectedRow + 1}...</h3>
+          <p className="text-text-muted text-xs">Evaluating local decision factors for this individual candidate.</p>
         </motion.div>
       )}
 
       {/* RESULTS DISPLAY */}
       {limeResults && !loading && (
-        <>
-          {/* Layer 1: What is this? & Why does it matter? */}
-          <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <WhatIsThisCard
-              title="Why did the model make this prediction?"
-              badge="Local Attribution"
-              description="LIME explains the model’s reasoning for this one specific record by analyzing which observed values supported or opposed the predicted outcome."
-            />
-            <WhyItMattersCard
-              title="Why does it matter?"
-              text="Individual explanations support accountability, transparency, and the right to explanation. When an automated decision affects a person, LIME reveals the exact contributing factors."
-              recommendation="This explains the model's internal reasoning for this specific record; it does not prove that the feature caused the outcome in the real world."
-            />
-          </motion.div>
-
-          {/* Layer 2: What did we find? (Finding Card) */}
+        <div className="space-y-10 pt-4">
           {(() => {
-            const posFactors = chartData.filter(c => c.contribution > 0).map(c => c.feature);
-            const negFactors = chartData.filter(c => c.contribution < 0).map(c => c.feature);
-            const topPos = posFactors.slice(0, 2).join(' and ');
-            const topNeg = negFactors.slice(0, 2).join(' and ');
-            const factualSummary = topPos
-              ? `The model predicted "${prediction?.class}" mainly because factors that pushed the prediction higher were: ${topPos}.${topNeg ? ` Factors that pushed the prediction lower were: ${topNeg}.` : ''}`
-              : `The model predicted "${prediction?.class}".`;
-            const bottomLineText = topPos
-              ? `This individual decision was influenced mainly by ${topPos}. Ensure these decision drivers are justifiable for this person.`
-              : `This particular decision was evaluated with local surrogate perturbation weights.`;
+            const posFactors = chartData.filter(c => c.contribution > 0).map(c => c.displayName);
+            const negFactors = chartData.filter(c => c.contribution < 0).map(c => c.displayName);
 
             return (
               <>
-                <motion.div variants={itemVariants}>
-                  <FindingCard
-                    title="What did we find? — Why did the model make this prediction?"
-                    headline={`Record #${selectedRow}: Predicted "${prediction?.class}" ${probPercent ? `(${probPercent}% Confidence)` : ''}`}
-                    summary={`${factualSummary} (Local reasoning does not prove real-world causation).`}
-                    status="info"
-                    badge={`Row ${selectedRow}`}
-                  />
-                </motion.div>
-
-                {/* Prediction Overview Card */}
-                <motion.div variants={itemVariants} className="glass p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 border-l-4 border-l-[var(--green)]">
-                  <div className="space-y-1">
-                    <span className="text-xs uppercase font-bold text-text-muted tracking-wider">Model Decision for Record #{selectedRow}</span>
+                {/* SECTION A — EXECUTIVE SUMMARY (HERO: WHY DID THE MODEL MAKE THIS PREDICTION?) */}
+                <motion.div variants={itemVariants} className="glass-section glass-section-ready p-7 sm:p-9 space-y-5">
+                  <div className="glass-section-header">
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl font-extrabold text-text">
-                        Predicted Outcome: <span className="text-[var(--accent)] font-mono">{prediction?.class}</span>
+                      <div className="w-3.5 h-3.5 rounded-full status-dot-pulse bg-[var(--green)] shadow-[0_0_12px_rgba(52,211,153,0.6)]" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                        Candidate #{selectedRow + 1}
                       </span>
-                      <span className="badge badge-pass flex items-center gap-1">
-                        <CheckCircle2 size={13} /> Evaluated
+                    </div>
+                    <span className="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[rgba(52,211,153,0.15)] text-[var(--green)] border border-[rgba(52,211,153,0.3)] backdrop-blur-md shadow-sm">
+                      Predicted: {predictedOutcome}
+                    </span>
+                  </div>
+
+                  {/* Primary Finding Layer */}
+                  <div className="glass-section-finding space-y-2">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+                      WHY DID THE MODEL MAKE THIS PREDICTION?
+                    </h2>
+                    <div className="flex flex-wrap items-baseline gap-3">
+                      <span className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight leading-snug">
+                        Prediction: <span className="text-[var(--green)]">{predictedOutcome}</span>
                       </span>
+                      {probPercent && (
+                        <span className="text-sm font-bold text-text-muted font-mono">
+                          ({probPercent}% Confidence)
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  {probPercent && (
-                    <div className="glass-strong p-4 rounded-xl flex items-center gap-4 min-w-[240px]">
-                      <div className="flex-1">
-                        <div className="flex justify-between text-xs font-semibold mb-1.5">
-                          <span className="text-text-muted">Prediction Probability</span>
-                          <span className="text-[var(--green)] font-bold font-mono">{probPercent}%</span>
+                  {/* Section Divider */}
+                  <div className="glass-divider my-2" />
+
+                  {/* Clean What Increased vs Decreased Row — Mini-Glass Panels */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="mini-glass-panel p-4 border-l-2 border-l-[var(--green)] space-y-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--green)] flex items-center gap-1.5">
+                        <TrendingUp size={14} /> WHAT INCREASED THE PREDICTION
+                      </span>
+                      {posFactors.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {posFactors.map(f => (
+                            <span key={f} className="px-2 py-0.5 rounded-md bg-[rgba(52,211,153,0.15)] text-text font-medium text-xs">
+                              {f}
+                            </span>
+                          ))}
                         </div>
-                        <div className="w-full bg-[rgba(255,255,255,0.1)] h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-[var(--green)] h-full rounded-full transition-all duration-500"
-                            style={{ width: `${probPercent}%` }}
-                          />
-                        </div>
-                      </div>
+                      ) : (
+                        <span className="text-text-muted italic">No strong positive factors</span>
+                      )}
                     </div>
-                  )}
+
+                    <div className="mini-glass-panel p-4 border-l-2 border-l-[var(--red)] space-y-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--red)] flex items-center gap-1.5">
+                        <TrendingDown size={14} /> WHAT DECREASED THE PREDICTION
+                      </span>
+                      {negFactors.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {negFactors.map(f => (
+                            <span key={f} className="px-2 py-0.5 rounded-md bg-[rgba(255,69,58,0.15)] text-text font-medium text-xs">
+                              {f}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-text-muted italic">No strong negative factors</span>
+                      )}
+                    </div>
+                  </div>
                 </motion.div>
 
-                {/* Diverging Bar Chart */}
-                <motion.div variants={itemVariants} className="glass rounded-2xl overflow-hidden flex flex-col p-6 sm:p-7 space-y-4">
+                {/* SECTION B — WHAT DOES THIS MEAN? */}
+                <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 space-y-3 border border-[var(--glass-border)]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)] block">
+                    WHAT DOES THIS MEAN?
+                  </span>
+                  <p className="text-base sm:text-lg text-text leading-relaxed font-medium m-0">
+                    These factors influenced this individual prediction. They do not necessarily mean they caused the real-world outcome.
+                  </p>
+                  <p className="text-xs text-text-muted leading-relaxed m-0 pt-2 border-t border-[var(--glass-border)]">
+                    Local instance explanations reveal why an automated system arrived at a decision for a particular candidate, supporting transparency and individual inquiry.
+                  </p>
+                </motion.div>
+
+                {/* SECTION C — DIVERGING BAR CHART */}
+                <motion.div variants={itemVariants} className="glass rounded-[24px] overflow-hidden flex flex-col p-7 sm:p-8 space-y-4 border border-[var(--glass-border)]">
                   <div className="border-b border-[var(--glass-border)] pb-4 flex items-center justify-between flex-wrap gap-2">
                     <div>
-                      <h3 className="text-xl font-bold text-text">Factors Influencing This Prediction</h3>
-                      <p className="text-xs sm:text-sm text-text-muted mt-0.5">
-                        Green bars pushed toward "{prediction?.class}", while Red bars pushed in the opposite direction.
+                      <h3 className="text-lg font-bold text-text">WHAT PUSHED THE PREDICTION HIGHER OR LOWER?</h3>
+                      <p className="text-xs text-text-muted mt-0.5">
+                        Green bars pushed toward "{predictedOutcome}", while red bars pushed the prediction lower.
                       </p>
                     </div>
                     <div className="flex items-center gap-4 text-xs font-semibold">
                       <span className="flex items-center gap-1.5 text-[var(--green)]">
-                        <TrendingUp size={15} /> Supporting (+)
+                        <TrendingUp size={14} /> Pushed higher (+)
                       </span>
                       <span className="flex items-center gap-1.5 text-[var(--red)]">
-                        <TrendingDown size={15} /> Opposing (-)
+                        <TrendingDown size={14} /> Pushed lower (-)
                       </span>
                     </div>
                   </div>
 
-                  <div className="h-[380px] w-full pt-2">
+                  <div className="h-[340px] w-full pt-2">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={chartData}
                         layout="vertical"
-                        margin={{ top: 10, right: 30, left: 110, bottom: 10 }}
+                        margin={{ top: 10, right: 30, left: 130, bottom: 10 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--glass-border)" />
                         <XAxis
@@ -453,12 +480,12 @@ function LIMEAnalysis() {
                           tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                         />
                         <YAxis
-                          dataKey="feature"
+                          dataKey="displayName"
                           type="category"
                           axisLine={false}
                           tickLine={false}
                           tick={{ fill: 'var(--text)', fontSize: 11, fontWeight: 600 }}
-                          width={130}
+                          width={150}
                         />
                         <Tooltip content={<CustomTooltip />} />
                         <ReferenceLine x={0} stroke="var(--glass-border)" strokeWidth={2} />
@@ -475,25 +502,7 @@ function LIMEAnalysis() {
                   </div>
                 </motion.div>
 
-                {/* Layer 3: Bottom Line Card */}
-                <motion.div variants={itemVariants}>
-                  <BottomLineCard
-                    title="Bottom Line"
-                    headline={`Record #${selectedRow} Decision Explained`}
-                    text={bottomLineText}
-                    status="info"
-                    actionButton={
-                      <button 
-                        onClick={() => navigate('/insights')}
-                        className="btn btn-primary px-6 h-[46px] flex items-center gap-2 whitespace-nowrap"
-                      >
-                        Proceed to Key Findings <ArrowRight size={16} />
-                      </button>
-                    }
-                  />
-                </motion.div>
-
-                {/* Layer 4: Technical Details Progressive Disclosure */}
+                {/* SECTION D — TECHNICAL DETAILS (COLLAPSED BY DEFAULT) */}
                 <motion.div variants={itemVariants}>
                   <TechnicalDetails
                     title="Technical Details — Local Rules & Surrogate Regression Weights"
@@ -537,10 +546,32 @@ function LIMEAnalysis() {
                     </div>
                   </TechnicalDetails>
                 </motion.div>
+
+                {/* SECTION E — ONE CLEAR NEXT ACTION */}
+                <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border border-[rgba(99,102,241,0.25)] bg-[rgba(99,102,241,0.04)]">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] block mb-1">
+                      Next Step
+                    </span>
+                    <h3 className="text-lg font-bold text-text">
+                      NEXT: REVIEW SYNTHESIS
+                    </h3>
+                    <p className="text-xs text-text-muted mt-0.5 max-w-[55ch]">
+                      Synthesize findings across dataset bias, model performance, and explainability into prioritized insights.
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => navigate('/insights')}
+                    className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2 text-sm font-semibold shadow-md whitespace-nowrap"
+                  >
+                    NEXT: REVIEW SYNTHESIS →
+                  </button>
+                </motion.div>
               </>
             );
           })()}
-        </>
+        </div>
       )}
     </motion.div>
   );

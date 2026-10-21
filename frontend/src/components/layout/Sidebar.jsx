@@ -24,7 +24,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
   return (
     <div 
       className={`
-        fixed inset-y-0 left-0 z-50 w-[272px] glass-panel
+        fixed inset-y-0 left-0 z-50 w-[272px] shrink-0 glass-panel
         transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0
         flex flex-col h-full
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}

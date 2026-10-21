@@ -23,19 +23,41 @@ from routes.insights_routes import insights_bp
 from routes.report_routes import report_bp
 
 import math
+import numpy as np
 from flask.json.provider import DefaultJSONProvider
 
 class SafeJSONProvider(DefaultJSONProvider):
+    def default(self, obj):
+        if isinstance(obj, (np.bool_,)):
+            return bool(obj)
+        if isinstance(obj, (np.integer,)):
+            return int(obj)
+        if isinstance(obj, (np.floating,)):
+            if math.isnan(obj) or math.isinf(obj):
+                return None
+            return float(obj)
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        return super().default(obj)
+
     def dumps(self, obj, **kwargs):
         kwargs.setdefault("allow_nan", False)
         try:
             return super().dumps(obj, **kwargs)
-        except ValueError:
+        except (ValueError, TypeError):
             def clean(x):
-                if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
-                    return None
+                if isinstance(x, (np.bool_,)):
+                    return bool(x)
+                if isinstance(x, (np.integer,)):
+                    return int(x)
+                if isinstance(x, (np.floating, float)):
+                    if math.isnan(x) or math.isinf(x):
+                        return None
+                    return float(x)
+                if isinstance(x, np.ndarray):
+                    return [clean(v) for v in x.tolist()]
                 if isinstance(x, dict):
-                    return {k: clean(v) for k, v in x.items()}
+                    return {str(k): clean(v) for k, v in x.items()}
                 if isinstance(x, list):
                     return [clean(v) for v in x]
                 return x

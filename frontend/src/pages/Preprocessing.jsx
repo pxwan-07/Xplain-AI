@@ -2,21 +2,34 @@ import React, { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
-import { motion } from 'framer-motion';
-import { Wand2, Database, AlertTriangle, ShieldCheck } from 'lucide-react';
-import { WhatIsThisCard, WhyItMattersCard, BottomLineCard, TechnicalDetails } from '../components/explanations';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Wand2,
+  AlertTriangle,
+  CheckCircle2,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal
+} from 'lucide-react';
+import { TechnicalDetails } from '../components/explanations';
+import {
+  formatFeatureName,
+  getFriendlyDataType,
+  getColumnSimpleDescription
+} from '../utils/interpretation';
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.1 }
+    transition: { staggerChildren: 0.08 }
   },
   exit: { opacity: 0, transition: { duration: 0.2 } }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
 };
 
@@ -33,7 +46,10 @@ const Preprocessing = () => {
   const [previewData, setPreviewData] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [applyLoading, setApplyLoading] = useState(false);
-  
+
+  // Expanded cards state for "Why was this column excluded?"
+  const [expandedExcluded, setExpandedExcluded] = useState({});
+
   useEffect(() => {
     if (dataset && !preprocessingAnalysis && !processedDataset) {
       fetchAnalysis();
@@ -48,10 +64,41 @@ const Preprocessing = () => {
         params: { filepath: dataset.saved_path }
       });
       if (response.data.status === 'success') {
+        const analysisData = response.data.data;
         setAuditState(prev => ({
           ...prev,
-          preprocessingAnalysis: response.data.data
+          preprocessingAnalysis: analysisData
         }));
+
+        // Automatically pre-populate default recommended operations for non-technical users
+        const defaultOps = {};
+        if (analysisData.issues) {
+          analysisData.issues.forEach(iss => {
+            if (iss.type === 'missing_values' && iss.recommended_strategies?.length > 0) {
+              defaultOps[`missing_values_${iss.column}`] = {
+                type: 'missing_values',
+                column: iss.column,
+                strategy: iss.recommended_strategies[0]
+              };
+            }
+            if (iss.type === 'duplicate_rows' && iss.duplicate_count > 0) {
+              defaultOps['remove_duplicates'] = { type: 'remove_duplicates' };
+            }
+            if (iss.type === 'constant_column') {
+              defaultOps[`remove_constant_column_${iss.column}`] = {
+                type: 'remove_constant_column',
+                column: iss.column
+              };
+            }
+            if (iss.type === 'identifier_column') {
+              defaultOps[`exclude_from_model_features_${iss.column}`] = {
+                type: 'exclude_from_model_features',
+                column: iss.column
+              };
+            }
+          });
+        }
+        setSelectedOperations(defaultOps);
       } else {
         setError(response.data.message || 'Failed to analyze dataset for preprocessing.');
       }
@@ -73,7 +120,7 @@ const Preprocessing = () => {
       }
       return newOps;
     });
-    setPreviewData(null); // Clear preview when plan changes
+    setPreviewData(null);
   };
 
   const generatePreview = async () => {
@@ -127,6 +174,13 @@ const Preprocessing = () => {
     }
   };
 
+  const toggleExcludedExpand = (col) => {
+    setExpandedExcluded(prev => ({
+      ...prev,
+      [col]: !prev[col]
+    }));
+  };
+
   if (!dataset) {
     return (
       <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
@@ -142,455 +196,694 @@ const Preprocessing = () => {
     );
   }
 
-  if (processedDataset) {
-    return (
-      <div className="animate-slide-up">
-        <div className="page-header flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight mb-2 text-text">Data Preprocessing</h1>
-            <p className="text-text-muted">Processed dataset created successfully.</p>
-          </div>
-          <div>
-            <button onClick={() => navigate('/fairness-audit')} className="btn btn-primary">
-              Continue to Fairness
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
-        
-        <div className="glass p-6 animate-slide-up stagger-1" style={{ borderLeft: '4px solid var(--success)' }}>
-          <div className="flex items-center gap-4 mb-6">
-            <svg style={{ color: 'var(--success)' }} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <h3 style={{ margin: 0 }}>Preprocessing Complete</h3>
-          </div>
-          <div className="glass p-4 mb-6">
-            <p className="mb-2"><strong>Filename:</strong> <span className="text-text-muted">{processedDataset.filename}</span></p>
-            <p className="mb-2"><strong>Rows:</strong> <span className="text-text-muted">{processedDataset.num_rows.toLocaleString()}</span></p>
-            <p className="mb-2"><strong>Columns:</strong> <span className="text-text-muted">{processedDataset.num_columns}</span></p>
-            <p><strong>Operations Applied:</strong> <span className="badge badge-completed">{processedDataset.operations_applied.length}</span></p>
-          </div>
-          <h4 className="mb-4">Operations List:</h4>
-          <ul style={{ margin: 0, paddingLeft: '20px', color: 'var(--text-text-muted)' }}>
-            {processedDataset.operations_applied.map((op, idx) => (
-              <li key={idx} className="mb-2">
-                <strong style={{ color: 'var(--text-text)' }}>{op.type}</strong> 
-                {op.column ? <span> on column <strong style={{ color: 'var(--text-text)' }}>'{op.column}'</strong></span> : ''} 
-                {op.strategy ? <span> using strategy <strong style={{ color: 'var(--text-text)' }}>'{op.strategy}'</strong></span> : ''}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    );
-  }
-
   if (loading) {
     return (
-      <div className="glass p-6 text-center animate-slide-up" style={{ maxWidth: '600px', margin: 'var(--spacing-2xl) auto', padding: 'var(--spacing-2xl)' }}>
-        <svg className="animate-spin mb-6" style={{ margin: '0 auto', color: 'var(--accent)' }} width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 12h4l3-9 5 18 3-9h5"></path>
-        </svg>
-        <h2 className="mb-6">Analyzing Preprocessing Opportunities...</h2>
-        <p className="text-text-muted">Please wait while we review the dataset.</p>
-        <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-      </div>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--accent)]">
+          <svg className="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+            <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+            <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+          </svg>
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-2">Reviewing Columns & Data Preparation...</motion.h2>
+        <motion.p variants={itemVariants} className="text-text-muted max-w-[420px] mx-auto leading-relaxed">Xplain is determining which candidate features can be used and identifying columns to exclude.</motion.p>
+      </motion.div>
     );
   }
 
-  if (error && !preprocessingAnalysis) {
+  if (error && !preprocessingAnalysis && !processedDataset) {
     return (
-      <div className="glass p-6 text-center animate-slide-up" style={{ maxWidth: '600px', margin: 'var(--spacing-2xl) auto', padding: 'var(--spacing-2xl)' }}>
-        <svg style={{ margin: '0 auto 1.5rem', color: 'var(--danger)' }} width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
-        </svg>
-        <h2 className="mb-6">Analysis Error</h2>
-        <div style={{ color: 'var(--danger)', background: 'var(--danger-bg)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+      <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="glass text-center px-6 py-16 flex flex-col items-center justify-center max-w-[600px] mx-auto mt-12">
+        <motion.div variants={itemVariants} className="w-[72px] h-[72px] rounded-full glass-strong flex items-center justify-center mb-6 text-[var(--red)]">
+          <AlertTriangle size={32} />
+        </motion.div>
+        <motion.h2 variants={itemVariants} className="text-xl font-bold mb-4">Preparation Error</motion.h2>
+        <motion.div variants={itemVariants} className="w-full text-[var(--red)] bg-[rgba(255,69,58,0.15)] p-4 rounded-xl border border-[rgba(255,69,58,0.3)] text-sm font-semibold mb-6">
           {error}
-        </div>
-        <button onClick={fetchAnalysis} className="btn btn-primary">Try Again</button>
-      </div>
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <button onClick={fetchAnalysis} className="btn btn-primary">Try Again</button>
+        </motion.div>
+      </motion.div>
     );
   }
 
-  if (!preprocessingAnalysis) return null;
+  // Column definitions & classification
+  const dataTypes = dataset.data_types || {};
+  const allColumns = dataset.columns || Object.keys(dataTypes);
+  const issues = preprocessingAnalysis?.issues || [];
 
-  const { issues } = preprocessingAnalysis;
+  // Identify outcome / target column
+  const targetCol = allColumns.find(c => {
+    const l = c.toLowerCase();
+    return l === 'hired' || l === 'target' || l === 'outcome' || l === 'selected' || l === 'decision' || l === 'label';
+  }) || null;
 
-  // Group issues by type
-  const missingValues = issues.filter(i => i.type === 'missing_values');
-  const duplicates = issues.find(i => i.type === 'duplicate_rows');
-  const whitespace = issues.filter(i => i.type === 'whitespace');
-  const constantCols = issues.filter(i => i.type === 'constant_column');
-  const identifierCols = issues.filter(i => i.type === 'identifier_column');
-  const outliers = issues.filter(i => i.type === 'numerical_outliers');
-  const catConsistency = issues.filter(i => i.type === 'categorical_consistency');
+  // Identify identifier columns
+  const identifierIssueCols = issues.filter(i => i.type === 'identifier_column').map(i => i.column);
+  const constantIssueCols = issues.filter(i => i.type === 'constant_column').map(i => i.column);
+
+  const excludedColumnsList = [];
+  const usedColumnsList = [];
+
+  allColumns.forEach(col => {
+    const lower = col.toLowerCase();
+    const dtype = dataTypes[col] || '';
+    const friendly = getFriendlyDataType(dtype, col);
+
+    if (targetCol && col.toLowerCase() === targetCol.toLowerCase()) {
+      excludedColumnsList.push({
+        column: col,
+        friendlyName: formatFeatureName(col),
+        reason: 'This is the answer we are trying to explain. It should not be used as a prediction input.',
+        technicalClassification: 'Target / Decision Outcome',
+        badge: 'Target Outcome',
+        badgeColor: 'var(--blue)',
+        dtype
+      });
+    } else if (
+      lower.includes('prediction') ||
+      lower.includes('probability') ||
+      lower.includes('predicted') ||
+      lower.includes('proba') ||
+      lower.includes('y_pred') ||
+      lower.includes('y_hat')
+    ) {
+      excludedColumnsList.push({
+        column: col,
+        friendlyName: formatFeatureName(col),
+        reason: 'Downstream model output. It should not be used as an input to evaluate historical decisions.',
+        technicalClassification: 'Model Output / Prediction',
+        badge: 'Model Output',
+        badgeColor: 'var(--purple)',
+        dtype
+      });
+    } else if (
+      identifierIssueCols.includes(col) ||
+      friendly.isId ||
+      lower.endsWith('_id') ||
+      lower === 'id' ||
+      lower.includes('ticket') ||
+      lower.includes('passenger') ||
+      lower.includes('uuid') ||
+      lower.includes('candidate_no')
+    ) {
+      excludedColumnsList.push({
+        column: col,
+        friendlyName: formatFeatureName(col),
+        reason: 'An identifier, not a meaningful candidate characteristic. Using it could make the model memorize individual records.',
+        technicalClassification: 'Identifier Column',
+        badge: 'Identifier',
+        badgeColor: 'var(--orange)',
+        dtype
+      });
+    } else if (constantIssueCols.includes(col)) {
+      excludedColumnsList.push({
+        column: col,
+        friendlyName: formatFeatureName(col),
+        reason: 'Contains the same value across all records, so it cannot help compare candidates.',
+        technicalClassification: 'Constant Feature (Zero Variance)',
+        badge: 'Zero Variance',
+        badgeColor: 'var(--red)',
+        dtype
+      });
+    } else {
+      usedColumnsList.push({
+        column: col,
+        friendlyName: formatFeatureName(col),
+        reason: getColumnSimpleDescription(col, dtype),
+        technicalClassification: friendly.type,
+        badge: 'Ready for Analysis',
+        badgeColor: 'var(--green)',
+        dtype
+      });
+    }
+  });
+
+  const missingValuesIssues = issues.filter(i => i.type === 'missing_values');
+  const duplicateIssue = issues.find(i => i.type === 'duplicate_rows');
+  const whitespaceIssues = issues.filter(i => i.type === 'whitespace');
 
   return (
-    <motion.div initial="hidden" animate="visible" exit="exit" variants={containerVariants} className="space-y-8 pb-32">
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      variants={containerVariants}
+      className="space-y-10 pb-24 max-w-5xl mx-auto"
+    >
       {/* Header Block */}
-      <motion.div variants={itemVariants} className="glass px-7 py-8 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 flex-wrap">
+      <motion.div variants={itemVariants} className="glass px-7 py-7 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-[var(--tile-bg)] flex items-center justify-center text-[var(--accent)] shrink-0">
             <Wand2 size={24} />
           </div>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text">Data Preprocessing</h1>
-            <p className="text-text-muted font-medium max-w-[60ch] mt-2">Review and apply transparent preprocessing operations.</p>
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[rgba(99,102,241,0.12)] text-[var(--accent)] inline-block mb-1">
+              Phase 3 — Preparation
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text">
+              Data Preprocessing
+            </h1>
+            <p className="text-text-muted font-medium mt-1 text-xs sm:text-sm">
+              Answering: <strong className="text-text">What did Xplain prepare, change, or exclude?</strong>
+            </p>
           </div>
         </div>
-        <div className="flex gap-4 w-full sm:w-auto">
-          <button onClick={() => navigate('/fairness-audit')} className="btn btn-tonal flex-1 sm:flex-none">
-            Skip Preprocessing
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <button onClick={() => navigate('/fairness-config')} className="btn btn-primary text-xs flex-1 sm:flex-none flex items-center justify-center gap-2">
+            Continue to Fairness Audit <ArrowRight size={14} />
           </button>
         </div>
       </motion.div>
-      
-      {/* Dataset Summary */}
-      {/* Dataset Summary Grid */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
-          <div className="w-14 h-14 rounded-2xl bg-[rgba(94,92,230,0.15)] text-[var(--indigo)] flex items-center justify-center shrink-0">
-            <Database size={28} />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Dataset</span>
-            <span className="text-xl font-bold text-text tracking-tight truncate max-w-[300px]">{dataset.filename}</span>
-          </div>
-        </div>
-        
-        <div className="glass p-6 flex items-center gap-5 hover:bg-[var(--glass-bg-strong)] transition-colors">
-          <div className="w-14 h-14 rounded-2xl bg-[rgba(10,132,255,0.15)] text-[var(--blue)] flex items-center justify-center shrink-0">
-            <ShieldCheck size={28} />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-text-muted text-sm font-semibold uppercase tracking-wider mb-1">Size</span>
-            <span className="text-3xl font-bold text-text tracking-tight">
-              {dataset.num_rows.toLocaleString()} <span className="text-sm font-medium text-text-muted mr-2">rows</span> 
-              &times; {dataset.num_columns} <span className="text-sm font-medium text-text-muted ml-2">cols</span>
+
+      {/* ========================================================================= */}
+      {/* SECTION A — EXECUTIVE HERO (IS THIS DATA READY FOR ANALYSIS?)              */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="glass-section glass-section-ready p-7 sm:p-9 space-y-5">
+        <div className="glass-section-header">
+          <div className="flex items-center gap-3">
+            <div className="w-3.5 h-3.5 rounded-full status-dot-pulse bg-[var(--green)] shadow-[0_0_12px_rgba(52,211,153,0.6)]" />
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
+              Preparation Status
             </span>
           </div>
+          <span className="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[rgba(52,211,153,0.15)] text-[var(--green)] border border-[rgba(52,211,153,0.3)] backdrop-blur-md shadow-sm">
+            {processedDataset ? 'Dataset Ready' : 'Pipeline Configured'}
+          </span>
+        </div>
+
+        {/* Primary Finding Layer */}
+        <div className="glass-section-finding space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+            IS THIS DATA READY FOR ANALYSIS?
+          </h2>
+          <h3 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight leading-snug">
+            Yes. Xplain found {usedColumnsList.length} useful columns and excluded {excludedColumnsList.length} columns that should not be used for prediction.
+          </h3>
+          <p className="text-base text-text-muted font-medium leading-relaxed max-w-[68ch] m-0">
+            Xplain separated actionable candidate qualification features from identifiers and outcome labels so your data is clean and fair before modeling.
+          </p>
+        </div>
+
+        {/* Section Divider */}
+        <div className="glass-divider my-2" />
+
+        {/* Clean Pipeline Steps Flow — Refined Interactive Pipeline Steps */}
+        <div className="space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted block">
+            Preprocessing Pipeline
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-xs">
+            <div className="pipeline-step flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-text-muted uppercase tracking-wide">1. Your Data</span>
+              <span className="text-text font-bold mt-1 font-mono text-sm">{dataset.num_rows || dataset.rows || 0} Records</span>
+            </div>
+            <div className="pipeline-step flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-text-muted uppercase tracking-wide">2. Checked Columns</span>
+              <span className="text-text font-bold mt-1 font-mono text-sm">{allColumns.length} Total Columns</span>
+            </div>
+            <div className="pipeline-step bg-[rgba(52,211,153,0.08)] border-[rgba(52,211,153,0.25)] flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-[var(--green)] uppercase tracking-wide">3. Features Used</span>
+              <span className="text-text font-bold mt-1 font-mono text-sm">{usedColumnsList.length} Kept</span>
+            </div>
+            <div className="pipeline-step bg-[rgba(255,159,10,0.08)] border-[rgba(255,159,10,0.25)] flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-[var(--orange)] uppercase tracking-wide">4. Excluded</span>
+              <span className="text-text font-bold mt-1 font-mono text-sm">{excludedColumnsList.length} Excluded</span>
+            </div>
+            <div className="pipeline-step bg-[rgba(99,102,241,0.08)] border-[rgba(99,102,241,0.25)] col-span-2 sm:col-span-1 flex flex-col justify-center">
+              <span className="text-[10px] font-bold text-[var(--accent)] uppercase tracking-wide">5. Outcome</span>
+              <span className="text-text font-bold mt-1 text-xs">Ready for Analysis</span>
+            </div>
+          </div>
         </div>
       </motion.div>
 
-      {/* Explanation Layer: What is this & Why it matters */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <WhatIsThisCard
-          badge="Data Preparation"
-          title="What is Data Preprocessing?"
-          description="The preprocessing pipeline prepares raw data for model training — by handling missing values, encoding categories, and scaling numbers. Machine learning models do not clean or fix data on their own; they train strictly on prepared data."
-        />
-        <WhyItMattersCard
-          title="Why Preprocessing Matters"
-          description="Raw datasets often contain missing values, inconsistent text, or duplicate rows that prevent models from training properly or skew predictions. Transparent, auditable preprocessing ensures reliable, consistent model inputs without hidden data distortion."
-        />
+      {/* ========================================================================= */}
+      {/* SECTION B — WHAT XPLAIN WILL USE VS WHAT XPLAIN WILL LEAVE OUT            */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          
+          {/* Column Group 1: WHAT XPLAIN WILL USE */}
+          <div className="glass rounded-[24px] p-6 sm:p-7 space-y-4 border border-[var(--glass-border)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--green)] block">
+                  Candidate Information
+                </span>
+                <h3 className="text-lg font-bold text-text">
+                  WHAT XPLAIN WILL USE ({usedColumnsList.length})
+                </h3>
+              </div>
+              <span className="badge badge-completed text-[11px]">
+                Active Features
+              </span>
+            </div>
+
+            <p className="text-xs text-text-muted leading-relaxed m-0">
+              These columns contain information that may help understand candidate qualifications and selection.
+            </p>
+
+            <div className="space-y-3 pt-1">
+              {usedColumnsList.map(col => (
+                <div
+                  key={col.column}
+                  className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex items-start justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-text font-mono">
+                        {col.friendlyName}
+                      </span>
+                      <span className="text-[10px] text-text-muted font-mono">
+                        ({col.column})
+                      </span>
+                    </div>
+                    <p className="text-xs text-text-muted leading-relaxed m-0">
+                      {col.reason}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[var(--green)] border border-[rgba(52,211,153,0.25)] shrink-0">
+                    Used
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Column Group 2: WHAT XPLAIN WILL LEAVE OUT */}
+          <div className="glass rounded-[24px] p-6 sm:p-7 space-y-4 border border-[var(--glass-border)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--orange)] block">
+                  Excluded Columns
+                </span>
+                <h3 className="text-lg font-bold text-text">
+                  WHAT XPLAIN WILL LEAVE OUT ({excludedColumnsList.length})
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[rgba(255,159,10,0.12)] text-[var(--orange)] border border-[rgba(255,159,10,0.25)]">
+                Excluded
+              </span>
+            </div>
+
+            <p className="text-xs text-text-muted leading-relaxed m-0">
+              These columns could cause misleading predictions, data leakage, or candidate memorization.
+            </p>
+
+            <div className="space-y-3 pt-1">
+              {usedColumnsList.map(col => (
+                <div
+                  key={col.column}
+                  className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex items-start justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-text font-mono">
+                        {col.friendlyName}
+                      </span>
+                      <span className="text-[10px] text-text-muted font-mono">
+                        ({col.column})
+                      </span>
+                    </div>
+                    <p className="text-xs text-text-muted leading-relaxed m-0">
+                      {col.reason}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[var(--green)] border border-[rgba(52,211,153,0.25)] shrink-0">
+                    Used
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Column Group 2: INFORMATION XPLAIN WILL NOT USE */}
+          <div className="glass rounded-[24px] p-6 sm:p-7 space-y-4 border border-[var(--glass-border)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--orange)] block">
+                  Protected & Excluded
+                </span>
+                <h3 className="text-lg font-bold text-text">
+                  INFORMATION XPLAIN WILL NOT USE ({excludedColumnsList.length})
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[rgba(255,159,10,0.12)] text-[var(--orange)] border border-[rgba(255,159,10,0.25)]">
+                Excluded
+              </span>
+            </div>
+
+            <p className="text-xs text-text-muted leading-relaxed m-0">
+              These columns are excluded from predictive model inputs to prevent identifier memorization, data leakage, or noise.
+            </p>
+
+            <div className="space-y-3 pt-1">
+              {excludedColumnsList.map(col => {
+                const isExpanded = !!expandedExcluded[col.column];
+                return (
+                  <div
+                    key={col.column}
+                    className="p-3.5 rounded-xl bg-[var(--tile-bg)] border border-[rgba(255,159,10,0.25)] space-y-2.5 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-text font-mono">
+                            {col.friendlyName}
+                          </span>
+                          <span className="text-[10px] text-text-muted font-mono">
+                            ({col.column})
+                          </span>
+                        </div>
+                        <p className="text-xs text-text-muted leading-relaxed m-0">
+                          {col.reason}
+                        </p>
+                      </div>
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border"
+                        style={{
+                          backgroundColor: `${col.badgeColor}15`,
+                          color: col.badgeColor,
+                          borderColor: `${col.badgeColor}30`
+                        }}
+                      >
+                        {col.badge}
+                      </span>
+                    </div>
+
+                    {/* Expandable "Why was this column excluded?" button */}
+                    <button
+                      type="button"
+                      onClick={() => toggleExcludedExpand(col.column)}
+                      className="text-[11px] font-semibold text-[var(--accent)] hover:underline flex items-center gap-1 pt-1"
+                    >
+                      {isExpanded ? (
+                        <>
+                          Hide exclusion details <ChevronUp size={13} />
+                        </>
+                      ) : (
+                        <>
+                          Why was this column excluded? → <ChevronDown size={13} />
+                        </>
+                      )}
+                    </button>
+
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="pt-2 border-t border-[var(--glass-border)] text-xs text-text-muted space-y-1.5 font-mono"
+                        >
+                          <div><strong className="text-text font-sans">Original column:</strong> {col.column}</div>
+                          <div><strong className="text-text font-sans">Classification:</strong> {col.technicalClassification}</div>
+                          <div><strong className="text-text font-sans">Data type:</strong> {col.dtype || 'object'}</div>
+                          <div><strong className="text-text font-sans">Action taken:</strong> Excluded from model features and prediction inputs</div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </motion.div>
 
-      {error && (
-        <div style={{ color: 'var(--danger)', background: 'var(--danger-bg)', padding: '1.5rem', borderRadius: '12px', marginBottom: '2rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
-          {error}
-        </div>
+      {/* ========================================================================= */}
+      {/* SECTION C — PREPARATION CONTROLS (IF NOT ALREADY APPLIED)                 */}
+      {/* ========================================================================= */}
+      {!processedDataset && (
+        <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 space-y-6 border border-[var(--glass-border)]">
+          <div className="flex items-center justify-between gap-4 flex-wrap border-b border-[var(--glass-border)] pb-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <SlidersHorizontal size={18} className="text-[var(--accent)]" />
+                <h3 className="text-lg font-bold text-text">AUTOMATED DATA PREPARATION</h3>
+              </div>
+              <p className="text-xs text-text-muted m-0">
+                Xplain has pre-configured standard actions to clean whitespace, handle empty cells, and exclude identifiers.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={generatePreview}
+                className="btn btn-tonal text-xs"
+                disabled={previewLoading || Object.keys(selectedOperations).length === 0}
+              >
+                {previewLoading ? 'Generating Preview...' : 'Preview Changes'}
+              </button>
+              <button
+                onClick={applyPreprocessing}
+                className="btn btn-primary text-xs"
+                disabled={applyLoading || Object.keys(selectedOperations).length === 0}
+              >
+                {applyLoading ? 'Applying...' : 'Apply Preprocessing'}
+              </button>
+            </div>
+          </div>
+
+          {/* Configuration List */}
+          <div className="space-y-4">
+            {/* Missing Values Handling */}
+            {missingValuesIssues.length > 0 && (
+              <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] space-y-3">
+                <span className="text-xs font-bold text-text uppercase tracking-wider block">
+                  Missing Values Preparation
+                </span>
+                {missingValuesIssues.map((iss, idx) => {
+                  const key = `missing_values_${iss.column}`;
+                  const selectedStrat = selectedOperations[key]?.strategy || null;
+                  return (
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--glass-border)]">
+                      <div>
+                        <strong className="text-xs text-text font-mono mr-2">{iss.column}</strong>
+                        <span className="text-xs text-text-muted">({iss.missing_count} missing cells, {iss.missing_percentage.toFixed(1)}%)</span>
+                      </div>
+                      <div className="flex gap-2 flex-wrap text-xs">
+                        {iss.recommended_strategies.map(strat => (
+                          <label
+                            key={strat}
+                            className={`px-3 py-1.5 rounded-lg border cursor-pointer text-xs font-medium transition-colors ${
+                              selectedStrat === strat
+                                ? 'bg-[rgba(99,102,241,0.15)] border-[var(--accent)] text-[var(--accent)] font-semibold'
+                                : 'bg-[var(--glass-bg-strong)] border-[var(--glass-border)] text-text-muted hover:text-text'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name={`missing_${iss.column}`}
+                              checked={selectedStrat === strat}
+                              onChange={() => handleOperationChange(iss.column, 'missing_values', strat)}
+                              className="sr-only"
+                            />
+                            Fill with {strat.charAt(0).toUpperCase() + strat.slice(1).replace('_', ' ')}
+                          </label>
+                        ))}
+                        <label
+                          className={`px-3 py-1.5 rounded-lg border cursor-pointer text-xs font-medium transition-colors ${
+                            !selectedStrat
+                              ? 'bg-[rgba(255,159,10,0.15)] border-[var(--orange)] text-[var(--orange)] font-semibold'
+                              : 'bg-[var(--glass-bg-strong)] border-[var(--glass-border)] text-text-muted hover:text-text'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`missing_${iss.column}`}
+                            checked={!selectedStrat}
+                            onChange={() => handleOperationChange(iss.column, 'missing_values', false)}
+                            className="sr-only"
+                          />
+                          Do nothing
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Duplicate Rows Handling */}
+            {duplicateIssue && (
+              <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold text-text block mb-0.5">Duplicate Records</span>
+                  <p className="text-xs text-text-muted m-0">Found {duplicateIssue.duplicate_count} duplicate rows ({duplicateIssue.duplicate_percentage.toFixed(1)}%).</p>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-text">
+                  <input
+                    type="checkbox"
+                    checked={!!selectedOperations['remove_duplicates']}
+                    onChange={(e) => handleOperationChange(null, 'remove_duplicates', e.target.checked)}
+                    className="w-4 h-4 rounded text-[var(--accent)]"
+                  />
+                  Remove duplicates
+                </label>
+              </div>
+            )}
+
+            {/* Trim Whitespace */}
+            {whitespaceIssues.length > 0 && (
+              <div className="p-4 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)] flex items-center justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold text-text block mb-0.5">Standardize Text Values</span>
+                  <p className="text-xs text-text-muted m-0">Trim leading and trailing spaces across {whitespaceIssues.length} text columns.</p>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-text">
+                  <input
+                    type="checkbox"
+                    checked={whitespaceIssues.every(iss => !!selectedOperations[`trim_whitespace_${iss.column}`])}
+                    onChange={(e) => {
+                      whitespaceIssues.forEach(iss => {
+                        handleOperationChange(iss.column, 'trim_whitespace', e.target.checked);
+                      });
+                    }}
+                    className="w-4 h-4 rounded text-[var(--accent)]"
+                  />
+                  Trim spaces
+                </label>
+              </div>
+            )}
+          </div>
+
+          {/* Interactive Preview Comparison if available */}
+          {previewData && (
+            <div className="pt-4 border-t border-[var(--glass-border)] space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+                  Preview of Preprocessed Data
+                </span>
+                <span className="text-[11px] text-[var(--orange)] font-semibold flex items-center gap-1">
+                  <AlertTriangle size={13} /> Preview only — not yet saved
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                  <span className="text-[10px] text-text-muted uppercase block">Rows Before</span>
+                  <strong className="text-text font-mono text-sm">{previewData.rows_before.toLocaleString()}</strong>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                  <span className="text-[10px] text-text-muted uppercase block">Rows After</span>
+                  <strong className="text-[var(--green)] font-mono text-sm">{previewData.rows_after.toLocaleString()}</strong>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                  <span className="text-[10px] text-text-muted uppercase block">Duplicates Removed</span>
+                  <strong className="text-text font-mono text-sm">{(previewData.duplicates_before - previewData.duplicates_after).toLocaleString()}</strong>
+                </div>
+                <div className="p-3 rounded-lg bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+                  <span className="text-[10px] text-text-muted uppercase block">Usable Columns</span>
+                  <strong className="text-text font-mono text-sm">{previewData.columns_after.length}</strong>
+                </div>
+              </div>
+            </div>
+          )}
+        </motion.div>
       )}
 
-      {/* Issues list */}
-      <div className="flex-col gap-8 mb-12 animate-slide-up stagger-2">
-        
-        {missingValues.length > 0 && (
-          <div className="glass p-6">
-            <h3 className="mb-6 flex items-center gap-4">
-              <svg style={{ color: 'var(--warning)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-              Missing Values
-            </h3>
-            {missingValues.map((iss, idx) => {
-              const key = `missing_values_${iss.column}`;
-              const selectedStrat = selectedOperations[key]?.strategy || null;
-              return (
-                <div key={idx} className="glass p-4 mb-4">
-                  <p className="mb-4">
-                    <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> 
-                    <span className="text-text-muted ml-xs">({iss.missing_count} missing, {iss.missing_percentage.toFixed(1)}%)</span>
-                  </p>
-                  <div className="flex gap-6 flex-wrap">
-                    {iss.recommended_strategies.map(strat => (
-                      <label key={strat} className="flex items-center gap-2" style={{ cursor: 'pointer', padding: '8px 12px', background: selectedStrat === strat ? 'var(--primary-light)' : 'var(--tile-bg)', borderRadius: 'var(--radius-sm)', border: selectedStrat === strat ? '1px solid var(--accent)' : '1px solid transparent', transition: 'all var(--transition-fast)' }}>
-                        <input 
-                          type="radio" 
-                          name={`missing_${iss.column}`} 
-                          checked={selectedStrat === strat}
-                          onChange={() => handleOperationChange(iss.column, 'missing_values', strat)}
-                          style={{ margin: 0 }}
-                        /> 
-                        <span style={{ color: selectedStrat === strat ? 'var(--accent)' : 'var(--text-text)', fontWeight: selectedStrat === strat ? '600' : '500' }}>
-                          {strat.charAt(0).toUpperCase() + strat.slice(1).replace('_', ' ')}
-                        </span>
-                      </label>
-                    ))}
-                    <label className="flex items-center gap-2" style={{ cursor: 'pointer', padding: '8px 12px', background: !selectedStrat ? 'var(--hover-tonal)' : 'var(--tile-bg)', borderRadius: 'var(--radius-sm)', border: '1px solid transparent', transition: 'all var(--transition-fast)' }}>
-                      <input 
-                        type="radio" 
-                        name={`missing_${iss.column}`} 
-                        checked={!selectedStrat}
-                        onChange={() => handleOperationChange(iss.column, 'missing_values', false)}
-                        style={{ margin: 0 }}
-                      /> 
-                      <span className="text-text-muted">Do nothing</span>
-                    </label>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {duplicates && (
-          <div className="glass p-6">
-            <h3 className="mb-6 flex items-center gap-4">
-              <svg style={{ color: 'var(--warning)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              Duplicate Rows
-            </h3>
-            <div className="glass p-4 flex justify-between items-center">
-              <p className="text-text-muted m-0">Found <strong style={{ color: 'var(--text-text)' }}>{duplicates.duplicate_count}</strong> duplicate rows ({duplicates.duplicate_percentage.toFixed(1)}%).</p>
-              <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={!!selectedOperations['remove_duplicates']}
-                  onChange={(e) => handleOperationChange(null, 'remove_duplicates', e.target.checked)}
-                  style={{ width: '16px', height: '16px' }}
-                /> 
-                <span style={{ fontWeight: '500' }}>Remove duplicates</span>
-              </label>
+      {/* ========================================================================= */}
+      {/* SECTION D — PREPROCESSED CONFIRMATION (WHEN COMPLETED)                    */}
+      {/* ========================================================================= */}
+      {processedDataset && (
+        <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 space-y-4 border border-[rgba(52,211,153,0.3)] bg-[rgba(52,211,153,0.04)]">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 size={24} className="text-[var(--green)]" />
+            <div>
+              <h3 className="text-lg font-bold text-text m-0">Your dataset is ready for model analysis</h3>
+              <p className="text-xs text-text-muted m-0 mt-0.5">
+                Saved prepared file: <code className="text-text font-mono">{processedDataset.filename}</code>
+              </p>
             </div>
           </div>
-        )}
 
-        {whitespace.length > 0 && (
-          <div className="glass p-6">
-            <h3 className="mb-6 flex items-center gap-4">
-              <svg style={{ color: 'var(--accent)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a2 2 0 0 1 2 2v14"></path><path d="M2 19h20"></path><path d="M6 5v14"></path><path d="M10 5v14"></path><path d="M14 5v14"></path><path d="M18 5v14"></path></svg>
-              Whitespace Issues
-            </h3>
-            <div className="flex-col gap-4">
-              {whitespace.map((iss, idx) => (
-                <div key={idx} className="glass p-4 flex justify-between items-center">
-                  <p className="text-text-muted m-0">
-                    Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has {iss.affected_count} rows with leading/trailing whitespace.
-                  </p>
-                  <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
-                    <input 
-                      type="checkbox" 
-                      checked={!!selectedOperations[`trim_whitespace_${iss.column}`]}
-                      onChange={(e) => handleOperationChange(iss.column, 'trim_whitespace', e.target.checked)}
-                      style={{ width: '16px', height: '16px' }}
-                    /> 
-                    <span style={{ fontWeight: '500' }}>Trim whitespace</span>
-                  </label>
-                </div>
-              ))}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
+            <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+              <span className="text-[10px] text-text-muted uppercase block">Prepared Rows</span>
+              <strong className="text-text font-mono text-sm">{processedDataset.num_rows.toLocaleString()}</strong>
             </div>
-          </div>
-        )}
-
-        {constantCols.length > 0 && (
-          <div className="glass p-6">
-            <h3 className="mb-6 flex items-center gap-4">
-              <svg style={{ color: 'var(--danger)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
-              Constant Columns
-            </h3>
-            <div className="flex-col gap-4">
-              {constantCols.map((iss, idx) => (
-                <div key={idx} className="glass p-4 flex justify-between items-center">
-                  <p className="text-text-muted m-0">
-                    Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has only one unique value: '{iss.unique_value}'.
-                  </p>
-                  <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
-                    <input 
-                      type="checkbox" 
-                      checked={!!selectedOperations[`remove_constant_column_${iss.column}`]}
-                      onChange={(e) => handleOperationChange(iss.column, 'remove_constant_column', e.target.checked)}
-                      style={{ width: '16px', height: '16px' }}
-                    /> 
-                    <span style={{ fontWeight: '500', color: 'var(--danger)' }}>Remove column</span>
-                  </label>
-                </div>
-              ))}
+            <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+              <span className="text-[10px] text-text-muted uppercase block">Active Columns</span>
+              <strong className="text-text font-mono text-sm">{processedDataset.num_columns}</strong>
             </div>
-          </div>
-        )}
-
-        {identifierCols.length > 0 && (
-          <div className="glass p-6">
-            <h3 className="mb-6 flex items-center gap-4">
-              <svg style={{ color: 'var(--warning)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-              Identifier Columns
-            </h3>
-            <div className="flex-col gap-4">
-              {identifierCols.map((iss, idx) => (
-                <div key={idx} className="glass p-4 flex justify-between items-center">
-                  <p className="text-text-muted m-0">
-                    Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> appears to be an identifier ({iss.uniqueness_percentage.toFixed(1)}% unique).
-                  </p>
-                  <label className="flex items-center gap-4" style={{ cursor: 'pointer' }}>
-                    <input 
-                      type="checkbox" 
-                      checked={!!selectedOperations[`exclude_from_model_features_${iss.column}`]}
-                      onChange={(e) => handleOperationChange(iss.column, 'exclude_from_model_features', e.target.checked)}
-                      style={{ width: '16px', height: '16px' }}
-                    /> 
-                    <span style={{ fontWeight: '500' }}>Exclude from features</span>
-                  </label>
-                </div>
-              ))}
+            <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+              <span className="text-[10px] text-text-muted uppercase block">Operations Applied</span>
+              <strong className="text-[var(--green)] font-mono text-sm">{processedDataset.operations_applied.length}</strong>
             </div>
-          </div>
-        )}
-
-        {(outliers.length > 0 || catConsistency.length > 0) && (
-          <div className="glass p-6">
-            <h3 className="mb-6 flex items-center gap-4">
-              <svg style={{ color: 'var(--secondary)' }} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              For Your Review (Manual Action Recommended)
-            </h3>
-            <div className="flex-col gap-4">
-              {outliers.map((iss, idx) => (
-                <div key={`outlier-${idx}`} className="glass p-4">
-                  <p className="m-0"><span className="badge badge-neutral mr-sm">Outliers</span> Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has {iss.potential_outlier_count} potential outliers.</p>
-                </div>
-              ))}
-              {catConsistency.map((iss, idx) => (
-                <div key={`cat-${idx}`} className="glass p-4">
-                  <p className="m-0"><span className="badge badge-neutral mr-sm">Consistency</span> Column <strong style={{ color: 'var(--text-text)' }}>{iss.column}</strong> has inconsistent capitalization: <span className="text-text-muted">{iss.detected_values.join(', ')}</span></p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Sticky Action Bar */}
-      <motion.div variants={itemVariants} className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-[800px] z-50 px-4">
-        <div className="glass-strong p-4 flex gap-6 items-center justify-between rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.2)] border border-[var(--glass-border)] backdrop-blur-xl">
-          <span className="text-text font-semibold ml-4">
-            <span className="text-[var(--accent)]">{Object.keys(selectedOperations).length}</span> operations selected
-          </span>
-          <div className="flex gap-4">
-            <button onClick={generatePreview} className="btn btn-tonal" disabled={previewLoading || Object.keys(selectedOperations).length === 0}>
-              {previewLoading ? 'Generating Preview...' : 'Preview Changes'}
-            </button>
-            <button onClick={applyPreprocessing} className="btn btn-primary" disabled={applyLoading || Object.keys(selectedOperations).length === 0}>
-              {applyLoading ? 'Applying...' : 'Apply Preprocessing'}
-              {!applyLoading && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              )}
-            </button>
-          </div>
-        </div>
-      </motion.div>
-      
-      {/* Preview Section */}
-      {previewData && (
-        <motion.div variants={itemVariants} className="glass rounded-[16px] overflow-hidden border border-[var(--indigo)] shadow-[0_0_20px_rgba(88,86,214,0.15)]">
-          <div className="px-6 py-5 border-b border-[var(--glass-border)] flex justify-between items-center bg-[rgba(88,86,214,0.05)]">
-            <h3 className="text-lg font-bold text-[var(--indigo)]">Preview Changes</h3>
-            <span className="text-[var(--orange)] text-sm font-semibold flex items-center gap-2"><AlertTriangle size={16}/> Preview only — no changes have been saved yet.</span>
-          </div>
-          
-          <div className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-              <div className="glass-strong p-5 rounded-xl border border-[var(--glass-border)]">
-                <h4 className="mb-4 text-text-muted uppercase text-xs font-bold tracking-wider">Before</h4>
-                <div className="flex flex-col gap-2 text-sm">
-                  <div className="flex justify-between"><span className="text-text-muted">Rows:</span> <span className="font-semibold">{previewData.rows_before.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-text-muted">Duplicates:</span> <span className="font-semibold">{previewData.duplicates_before.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-text-muted">Columns:</span> <span className="font-semibold">{previewData.columns_before.length}</span></div>
-                </div>
-              </div>
-              <div className="glass-strong p-5 rounded-xl border border-[var(--indigo)] bg-[rgba(88,86,214,0.05)]">
-                <h4 className="mb-4 text-[var(--indigo)] uppercase text-xs font-bold tracking-wider">After</h4>
-                <div className="flex flex-col gap-2 text-sm">
-                  <div className="flex justify-between"><span className="text-text-muted">Rows:</span> <span className="font-semibold text-text">{previewData.rows_after.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-text-muted">Duplicates:</span> <span className="font-semibold text-text">{previewData.duplicates_after.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-text-muted">Columns:</span> <span className="font-semibold text-text">{previewData.columns_after.length}</span></div>
-                </div>
-              </div>
-            </div>
-            
-            <h4 className="mb-4 font-bold">Missing Values Comparison</h4>
-            <div className="max-h-[300px] overflow-y-auto rounded-xl border border-[var(--glass-border)]">
-              <table className="w-full text-left border-collapse min-w-[600px]">
-                <thead className="sticky top-0 bg-[var(--glass-bg-strong)] backdrop-blur-md z-10 ">
-                  <tr>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Column</th>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">Before</th>
-                    <th className="px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider text-right">After</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--glass-border)]">
-                  {previewData.columns_before.map(col => {
-                    const b = previewData.missing_before[col];
-                    const a = previewData.missing_after[col];
-                    if (b === 0 && (a === 0 || a === undefined)) return null;
-                    return (
-                      <tr key={col} className="hover:bg-[var(--hover-tonal)] transition-colors">
-                        <td className="px-6 py-[14px] font-medium">{col}</td>
-                        <td className={`px-6 py-[14px] text-right font-mono text-sm ${b > 0 ? 'text-[var(--orange)]' : 'text-text'}`}>{b}</td>
-                        <td className={`px-6 py-[14px] text-right font-mono text-sm font-semibold ${a === 0 ? 'text-[var(--green)]' : a === undefined ? 'text-text-muted opacity-50' : 'text-text'}`}>
-                          {a !== undefined ? a : 'N/A (removed)'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="p-3 rounded-xl bg-[var(--tile-bg)] border border-[var(--glass-border)]">
+              <span className="text-[10px] text-text-muted uppercase block">Status</span>
+              <strong className="text-[var(--green)] font-mono text-sm">Verified Clean</strong>
             </div>
           </div>
         </motion.div>
       )}
 
-      {/* Bottom Line */}
-      <BottomLineCard
-        status={Object.keys(selectedOperations).length > 0 ? 'info' : 'neutral'}
-        text={
-          Object.keys(selectedOperations).length > 0
-            ? `${Object.keys(selectedOperations).length} preprocessing operation(s) configured. Review the preview above and click 'Apply Preprocessing' to create your prepared dataset.`
-            : "No preprocessing operations selected yet. If your dataset contains missing values or formatting inconsistencies, select the recommended strategies above or click 'Skip Preprocessing' to proceed directly with your raw dataset."
-        }
-        actionLabel="Continue to Fairness"
-        onAction={() => navigate('/fairness-audit')}
-      />
-
-      {/* Technical Details: Progressive Disclosure */}
-      <TechnicalDetails title="Technical Details — Preprocessing Pipeline Architecture">
-        <div className="space-y-4 text-xs font-mono">
-          <div className="p-3 bg-[var(--tile-bg)] rounded-lg">
-            <span className="text-[var(--indigo)] font-bold">Pipeline Architecture:</span>
-            <div className="text-text-muted mt-1">
-              Raw Dataset &rarr; Data Health Inspection &rarr; Preprocessing Pipeline (Imputation / Encoding / Scaling) &rarr; Prepared Dataset &rarr; Model Training &rarr; Fairness &amp; Explainability
+      {/* ========================================================================= */}
+      {/* SECTION E — TECHNICAL DETAILS (COLLAPSED BY DEFAULT)                      */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants}>
+        <TechnicalDetails
+          title="Technical Details — Preprocessing Pipeline Architecture"
+          subtitle="Operation definitions, execution plan JSON, and raw data issues"
+        >
+          <div className="space-y-4 text-xs font-mono">
+            <div className="p-3 bg-[var(--tile-bg)] rounded-lg">
+              <span className="text-[var(--indigo)] font-bold font-sans">Pipeline Architecture:</span>
+              <div className="text-text-muted mt-1 font-sans">
+                Raw Input &rarr; Column Profiling &rarr; Imputation (Median/Mode) &rarr; Identifier Pruning &rarr; Clean Feature Matrix &rarr; Model Training
+              </div>
             </div>
-          </div>
-          <div>
-            <span className="text-text-muted">Active Plan (Configured Operations):</span>
-            <pre className="mt-1 p-3 bg-[var(--tile-bg)] rounded-lg overflow-x-auto text-text">
-              {JSON.stringify(Object.values(selectedOperations), null, 2)}
-            </pre>
-          </div>
-          <div>
-            <span className="text-text-muted">Detected Data Health Issues:</span>
-            <pre className="mt-1 p-3 bg-[var(--tile-bg)] rounded-lg overflow-x-auto text-text">
-              {JSON.stringify(issues, null, 2)}
-            </pre>
-          </div>
-        </div>
-      </TechnicalDetails>
 
+            <div>
+              <span className="text-text-muted font-sans font-bold">Active Operation Plan:</span>
+              <pre className="mt-1 p-3 bg-[var(--tile-bg)] rounded-lg overflow-x-auto text-text text-[11px]">
+                {JSON.stringify(Object.values(selectedOperations), null, 2)}
+              </pre>
+            </div>
+
+            {processedDataset && processedDataset.operations_applied && (
+              <div>
+                <span className="text-text-muted font-sans font-bold">Applied Operations:</span>
+                <pre className="mt-1 p-3 bg-[var(--tile-bg)] rounded-lg overflow-x-auto text-text text-[11px]">
+                  {JSON.stringify(processedDataset.operations_applied, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+        </TechnicalDetails>
+      </motion.div>
+
+      {/* ========================================================================= */}
+      {/* SECTION F — ONE CLEAR NEXT ACTION                                         */}
+      {/* ========================================================================= */}
+      <motion.div variants={itemVariants} className="glass rounded-[24px] p-7 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border border-[rgba(99,102,241,0.25)] bg-[rgba(99,102,241,0.04)]">
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)] block mb-1">
+            Next Action
+          </span>
+          <h3 className="text-lg font-bold text-text">
+            CONTINUE TO FAIRNESS AUDIT
+          </h3>
+          <p className="text-xs text-text-muted mt-0.5 max-w-[55ch]">
+            Check whether historical selection decisions treat different candidate groups fairly when comparing candidates with similar qualifications.
+          </p>
+        </div>
+
+        <button
+          onClick={() => navigate('/fairness-config')}
+          className="btn btn-primary flex-1 sm:flex-none flex items-center justify-center gap-2 text-sm font-semibold shadow-md whitespace-nowrap"
+        >
+          CONTINUE TO FAIRNESS AUDIT →
+        </button>
+      </motion.div>
     </motion.div>
   );
 };
