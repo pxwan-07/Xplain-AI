@@ -293,7 +293,7 @@ p {
   -webkit-backdrop-filter: var(--blur-sm);
   font-family: var(--font-family);
   font-size: 14px;
-  color: var(--text-primary);
+  color: var(--text);
   transition: all var(--transition-normal);
   box-sizing: border-box;
 }
@@ -304,9 +304,51 @@ p {
 
 .glass-input:focus {
   outline: none;
-  border-color: rgba(10, 132, 255, 0.55);
+  border-color: var(--accent);
   background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+/* Light theme overrides for design-system */
+[data-theme="light"] {
+  --text-primary: #0B1B3A;
+  --text-secondary: rgba(11, 27, 58, 0.70);
+  --text-muted: rgba(11, 27, 58, 0.50);
+  --text-inverse: #0B1B3A;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-bg-strong: rgba(255, 255, 255, 0.95);
+  --glass-border: rgba(11, 27, 58, 0.15);
+}
+
+[data-theme="light"] .glass-input {
+  background: rgba(255, 255, 255, 0.9);
+  color: #0B1B3A !important;
+  border-color: rgba(11, 27, 58, 0.2);
+}
+
+[data-theme="light"] .glass-input::placeholder {
+  color: rgba(11, 27, 58, 0.45) !important;
+}
+
+[data-theme="light"] .glass-input:focus {
+  background: #ffffff;
+  color: #0B1B3A !important;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+}
+
+[data-theme="light"] .glass-input::selection,
+[data-theme="light"] input::selection,
+[data-theme="light"] textarea::selection {
+  background: rgba(79, 70, 229, 0.25);
+  color: #0B1B3A;
+}
+
+[data-theme="dark"] .glass-input::selection,
+[data-theme="dark"] input::selection,
+[data-theme="dark"] textarea::selection {
+  background: rgba(99, 102, 241, 0.4);
+  color: #ffffff;
 }
 
 .glass-select {

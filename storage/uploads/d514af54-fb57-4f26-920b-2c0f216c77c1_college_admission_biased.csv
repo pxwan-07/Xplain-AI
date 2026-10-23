@@ -1,0 +1,1201 @@
+applicant_id,school_type,gender,entrance_score,board_percentage,interview_score,extracurricular_score,first_generation,course,admission_approved
+A0001,Government,Male,87.0,70.6,9.0,8.5,No,Biotechnology,0
+A0002,Private,Male,71.0,77.5,7.2,5.6,No,Biotechnology,0
+A0003,Private,Female,75.0,73.2,8.5,5.8,No,Business,0
+A0004,Government,Female,52.0,83.3,4.5,10.0,No,Business,0
+A0005,Government,Male,65.0,81.2,6.4,9.3,No,Commerce,0
+A0006,Government,Male,77.0,72.3,7.5,4.9,No,Business,0
+A0007,Private,Female,84.0,80.8,8.4,9.1,Yes,Business,1
+A0008,Private,Male,84.0,71.9,8.0,4.5,No,Computer Science,0
+A0009,Government,Female,51.0,80.6,7.9,5.7,No,Biotechnology,0
+A0010,Government,Female,53.0,80.7,8.4,5.9,No,Business,0
+A0011,Government,Male,80.0,98.0,7.6,6.4,Yes,Biotechnology,0
+A0012,Government,Female,62.0,72.6,4.2,7.6,No,Commerce,0
+A0013,Government,Male,84.0,74.6,8.9,6.7,No,Biotechnology,0
+A0014,Government,Male,51.0,69.5,5.9,7.6,No,Computer Science,0
+A0015,Government,Female,71.0,65.7,7.4,5.8,No,Commerce,0
+A0016,Government,Female,72.0,71.4,7.2,7.2,Yes,Biotechnology,0
+A0017,Government,Female,78.0,82.7,7.1,6.6,No,Business,0
+A0018,Private,Female,59.0,83.4,5.6,4.0,No,Business,0
+A0019,Government,Female,46.0,79.0,4.5,7.4,No,Computer Science,0
+A0020,Government,Female,74.0,73.0,5.7,6.7,No,Biotechnology,0
+A0021,Government,Male,79.0,71.1,8.1,5.2,Yes,Biotechnology,0
+A0022,Private,Male,85.0,66.8,5.1,5.7,No,Commerce,0
+A0023,Private,Female,67.0,70.4,5.9,5.8,No,Biotechnology,0
+A0024,Government,Male,82.0,63.0,7.5,6.1,No,Commerce,0
+A0025,Government,Female,78.0,89.6,5.7,9.7,Yes,Business,0
+A0026,Private,Female,89.0,94.4,6.3,10.0,No,Commerce,0
+A0027,Private,Male,71.0,56.6,7.1,1.6,Yes,Computer Science,0
+A0028,Government,Female,50.0,78.9,7.4,7.4,Yes,Biotechnology,0
+A0029,Government,Male,71.0,78.7,5.6,8.2,No,Business,0
+A0030,Private,Male,73.0,78.1,7.2,6.1,Yes,Biotechnology,0
+A0031,Private,Male,79.0,70.1,7.5,8.2,Yes,Business,0
+A0032,Private,Male,52.0,86.2,5.3,9.5,No,Business,0
+A0033,Private,Male,68.0,80.1,7.3,4.0,No,Biotechnology,0
+A0034,Private,Male,83.0,86.3,6.1,6.7,No,Biotechnology,0
+A0035,Government,Male,71.0,68.6,7.2,10.0,No,Computer Science,0
+A0036,Government,Male,68.0,62.2,7.9,4.3,No,Computer Science,0
+A0037,Private,Male,97.0,80.3,6.8,6.3,Yes,Biotechnology,0
+A0038,Private,Female,58.0,66.4,8.2,5.7,No,Biotechnology,0
+A0039,Government,Female,88.0,86.5,8.0,8.4,No,Biotechnology,0
+A0040,Private,Male,85.0,54.7,8.2,8.6,Yes,Commerce,0
+A0041,Government,Male,69.0,71.3,7.5,6.8,No,Computer Science,0
+A0042,Private,Female,72.0,69.8,8.4,6.6,No,Biotechnology,0
+A0043,Government,Male,72.0,72.7,7.5,3.4,Yes,Business,0
+A0044,Government,Female,74.0,78.6,4.8,9.1,Yes,Commerce,0
+A0045,Private,Male,64.0,80.0,6.0,5.9,No,Computer Science,0
+A0046,Government,Male,66.0,82.4,6.7,6.2,Yes,Computer Science,0
+A0047,Government,Female,67.0,83.5,6.9,8.2,Yes,Business,0
+A0048,Private,Female,68.0,74.3,7.5,6.9,No,Commerce,0
+A0049,Government,Male,68.0,97.1,6.0,8.3,No,Business,0
+A0050,Private,Male,43.0,89.9,9.6,7.6,No,Business,0
+A0051,Government,Female,73.0,72.9,6.9,6.9,No,Biotechnology,0
+A0052,Government,Male,65.0,74.6,7.0,7.1,No,Commerce,0
+A0053,Private,Male,48.0,72.7,6.1,4.5,No,Biotechnology,0
+A0054,Private,Male,67.0,79.6,5.7,6.2,Yes,Commerce,0
+A0055,Private,Male,67.0,66.3,6.8,8.5,Yes,Commerce,0
+A0056,Government,Female,89.0,68.1,7.0,4.9,Yes,Commerce,0
+A0057,Private,Male,65.0,54.3,6.9,5.2,No,Business,0
+A0058,Private,Male,81.0,72.0,9.2,4.9,No,Commerce,1
+A0059,Government,Male,90.0,86.6,6.8,6.8,No,Computer Science,0
+A0060,Government,Female,64.0,74.5,6.9,9.0,Yes,Biotechnology,0
+A0061,Government,Female,71.0,75.0,8.1,7.5,No,Commerce,0
+A0062,Government,Male,94.0,78.8,6.8,2.6,Yes,Commerce,0
+A0063,Private,Male,75.0,66.0,7.7,7.7,Yes,Business,0
+A0064,Government,Male,77.0,76.3,5.3,5.7,No,Biotechnology,0
+A0065,Government,Female,67.0,84.9,5.3,7.4,No,Business,0
+A0066,Private,Female,81.0,79.1,7.2,6.2,No,Biotechnology,0
+A0067,Government,Female,71.0,85.8,6.7,5.0,No,Computer Science,0
+A0068,Government,Female,48.0,88.6,5.9,6.4,No,Biotechnology,0
+A0069,Private,Male,67.0,82.6,7.2,5.7,No,Computer Science,0
+A0070,Private,Female,57.0,68.9,7.3,7.1,No,Biotechnology,0
+A0071,Private,Female,73.0,72.6,6.1,4.9,No,Computer Science,0
+A0072,Government,Male,60.0,95.3,6.3,4.5,Yes,Computer Science,0
+A0073,Private,Male,78.0,79.1,7.3,7.8,No,Commerce,0
+A0074,Government,Male,73.0,77.8,5.7,8.5,No,Commerce,0
+A0075,Private,Male,56.0,67.4,6.2,7.5,Yes,Computer Science,0
+A0076,Government,Male,66.0,75.1,7.7,5.3,No,Commerce,0
+A0077,Government,Female,80.0,83.2,7.0,5.2,No,Commerce,0
+A0078,Private,Female,87.0,76.1,6.4,5.3,Yes,Computer Science,1
+A0079,Private,Male,60.0,70.8,5.8,8.1,No,Commerce,0
+A0080,Government,Female,58.0,73.1,5.7,5.0,Yes,Biotechnology,0
+A0081,Private,Female,97.0,87.9,6.8,8.1,No,Business,1
+A0082,Private,Male,72.0,82.7,9.6,7.6,No,Commerce,0
+A0083,Government,Male,73.0,81.3,7.7,8.7,Yes,Computer Science,0
+A0084,Government,Female,62.0,80.4,5.3,8.4,Yes,Commerce,0
+A0085,Government,Female,75.0,64.2,7.9,7.5,No,Computer Science,0
+A0086,Government,Female,94.0,78.7,6.0,3.9,No,Commerce,0
+A0087,Government,Male,75.0,86.7,7.0,7.6,No,Biotechnology,0
+A0088,Government,Male,86.0,73.4,6.2,6.7,No,Biotechnology,0
+A0089,Private,Male,72.0,85.8,9.6,5.8,Yes,Commerce,0
+A0090,Government,Male,59.0,81.5,5.5,9.0,No,Business,0
+A0091,Government,Male,63.0,84.3,7.4,6.2,No,Commerce,0
+A0092,Government,Female,57.0,76.5,6.1,5.5,No,Computer Science,0
+A0093,Government,Female,75.0,84.9,8.0,8.5,No,Biotechnology,0
+A0094,Private,Male,88.0,61.4,7.4,5.8,No,Commerce,0
+A0095,Government,Female,74.0,76.3,8.6,5.5,No,Computer Science,0
+A0096,Government,Male,68.0,83.1,7.9,4.5,No,Biotechnology,0
+A0097,Private,Female,62.0,79.0,6.1,5.0,Yes,Biotechnology,0
+A0098,Private,Male,77.0,87.0,10.0,5.2,Yes,Biotechnology,0
+A0099,Government,Female,56.0,74.4,7.7,7.6,No,Business,0
+A0100,Private,Female,57.0,70.5,6.3,4.7,No,Business,0
+A0101,Government,Female,84.0,59.6,7.3,3.2,No,Business,0
+A0102,Government,Female,68.0,73.3,7.8,7.0,Yes,Business,0
+A0103,Government,Male,68.0,81.2,7.8,5.4,Yes,Business,0
+A0104,Government,Female,70.0,83.6,7.6,6.5,No,Computer Science,0
+A0105,Private,Female,81.0,62.0,8.3,8.8,No,Biotechnology,0
+A0106,Private,Male,74.0,87.8,8.1,6.6,Yes,Computer Science,0
+A0107,Government,Female,62.0,66.3,5.9,9.2,Yes,Business,0
+A0108,Private,Female,63.0,74.8,9.7,6.4,No,Business,0
+A0109,Government,Female,69.0,70.3,9.6,8.3,Yes,Computer Science,0
+A0110,Private,Male,76.0,80.2,8.0,5.5,No,Computer Science,0
+A0111,Private,Female,72.0,76.9,7.1,6.7,No,Computer Science,0
+A0112,Government,Female,70.0,82.8,7.1,4.8,Yes,Business,0
+A0113,Government,Female,73.0,94.4,6.6,5.0,No,Business,0
+A0114,Government,Female,72.0,80.0,6.7,6.1,Yes,Biotechnology,0
+A0115,Private,Male,62.0,70.2,4.2,4.1,Yes,Computer Science,0
+A0116,Government,Female,86.0,80.6,9.0,6.8,No,Biotechnology,0
+A0117,Government,Male,66.0,95.5,8.5,6.0,No,Commerce,0
+A0118,Government,Male,74.0,82.6,4.8,6.9,Yes,Computer Science,0
+A0119,Private,Male,45.0,85.5,8.2,4.1,Yes,Biotechnology,0
+A0120,Private,Female,69.0,60.1,7.0,7.8,Yes,Commerce,0
+A0121,Government,Female,58.0,79.9,6.7,9.6,No,Business,0
+A0122,Government,Male,59.0,73.3,7.6,9.2,No,Computer Science,0
+A0123,Private,Female,100.0,69.2,4.7,9.9,No,Computer Science,0
+A0124,Private,Male,75.0,75.8,7.0,6.6,Yes,Biotechnology,0
+A0125,Government,Female,88.0,77.1,7.1,5.9,No,Biotechnology,0
+A0126,Government,Female,83.0,69.8,7.1,7.4,No,Business,0
+A0127,Government,Female,85.0,77.9,5.2,6.1,Yes,Business,0
+A0128,Government,Male,69.0,74.3,7.6,3.4,No,Biotechnology,0
+A0129,Government,Male,93.0,83.0,8.4,8.0,No,Biotechnology,0
+A0130,Government,Male,83.0,78.3,7.5,6.1,No,Commerce,0
+A0131,Government,Female,73.0,79.8,6.7,3.9,No,Business,0
+A0132,Private,Female,75.0,85.8,10.0,5.6,Yes,Computer Science,0
+A0133,Government,Male,70.0,81.5,5.8,6.1,No,Biotechnology,0
+A0134,Government,Female,73.0,75.9,8.0,6.5,No,Commerce,0
+A0135,Government,Female,71.0,55.1,7.3,6.5,No,Business,0
+A0136,Private,Female,77.0,81.1,9.6,9.0,No,Biotechnology,1
+A0137,Government,Female,95.0,66.9,7.5,4.2,Yes,Biotechnology,0
+A0138,Government,Male,56.0,75.1,7.8,6.2,No,Commerce,0
+A0139,Private,Male,87.0,79.7,7.7,4.9,No,Biotechnology,0
+A0140,Government,Female,67.0,89.3,5.6,8.8,No,Business,0
+A0141,Private,Female,89.0,94.4,5.9,5.5,No,Commerce,0
+A0142,Private,Male,68.0,66.8,6.6,5.9,No,Business,0
+A0143,Private,Female,77.0,62.8,8.2,8.4,No,Commerce,1
+A0144,Government,Female,70.0,79.3,7.3,8.9,No,Business,0
+A0145,Private,Female,50.0,78.4,6.7,9.2,Yes,Business,0
+A0146,Government,Male,95.0,64.0,8.8,3.5,No,Computer Science,0
+A0147,Government,Female,60.0,75.8,4.4,7.4,No,Business,0
+A0148,Government,Male,73.0,82.0,5.3,7.0,No,Computer Science,0
+A0149,Government,Male,58.0,63.7,3.8,6.4,No,Biotechnology,0
+A0150,Government,Female,55.0,66.1,8.6,6.6,No,Computer Science,0
+A0151,Private,Male,69.0,69.6,6.9,8.8,Yes,Computer Science,0
+A0152,Private,Male,64.0,73.9,8.3,8.4,No,Commerce,0
+A0153,Private,Female,57.0,82.9,6.9,8.1,No,Computer Science,0
+A0154,Government,Female,72.0,72.7,8.3,6.9,No,Computer Science,0
+A0155,Private,Male,53.0,76.6,6.8,10.0,No,Biotechnology,0
+A0156,Government,Male,74.0,98.0,7.5,5.8,No,Business,0
+A0157,Government,Male,70.0,66.4,7.3,3.6,No,Business,0
+A0158,Government,Male,40.0,69.5,7.4,6.0,Yes,Business,0
+A0159,Private,Female,65.0,82.8,9.2,6.6,No,Computer Science,0
+A0160,Private,Male,78.0,85.9,4.9,8.8,No,Computer Science,0
+A0161,Private,Female,58.0,80.1,6.9,5.6,No,Biotechnology,0
+A0162,Government,Male,79.0,94.1,7.3,7.4,No,Biotechnology,0
+A0163,Government,Male,78.0,79.2,7.1,3.8,No,Computer Science,0
+A0164,Government,Male,59.0,56.2,6.5,8.4,Yes,Commerce,0
+A0165,Government,Female,72.0,77.0,6.3,6.6,No,Biotechnology,0
+A0166,Government,Male,83.0,70.3,9.0,6.0,No,Biotechnology,0
+A0167,Private,Male,61.0,89.8,6.9,10.0,Yes,Computer Science,0
+A0168,Private,Male,69.0,85.6,10.0,8.4,No,Biotechnology,0
+A0169,Private,Female,87.0,60.1,7.7,4.6,Yes,Biotechnology,0
+A0170,Private,Female,61.0,89.5,6.6,6.3,No,Computer Science,0
+A0171,Private,Male,78.0,85.4,7.7,10.0,Yes,Business,0
+A0172,Government,Female,58.0,72.8,7.1,10.0,Yes,Business,0
+A0173,Private,Male,70.0,75.2,8.7,8.2,No,Business,0
+A0174,Private,Male,78.0,89.9,5.5,3.2,No,Commerce,1
+A0175,Private,Female,41.0,56.3,4.7,8.9,Yes,Commerce,0
+A0176,Private,Male,65.0,80.5,7.5,5.4,No,Computer Science,0
+A0177,Private,Female,78.0,86.9,8.1,8.9,Yes,Biotechnology,0
+A0178,Private,Male,75.0,75.1,7.4,5.2,No,Computer Science,0
+A0179,Private,Male,65.0,82.5,7.9,7.4,No,Commerce,0
+A0180,Government,Male,58.0,77.0,7.7,5.3,Yes,Business,0
+A0181,Private,Male,80.0,68.2,5.1,5.8,No,Commerce,0
+A0182,Private,Male,68.0,67.9,7.4,7.6,No,Computer Science,0
+A0183,Government,Female,79.0,83.1,8.7,4.1,Yes,Commerce,0
+A0184,Private,Male,77.0,69.6,7.2,10.0,No,Business,0
+A0185,Government,Female,66.0,60.8,5.3,4.7,No,Computer Science,0
+A0186,Private,Female,86.0,77.2,6.6,4.6,Yes,Commerce,0
+A0187,Government,Male,64.0,70.9,7.7,7.6,Yes,Biotechnology,0
+A0188,Government,Female,87.0,64.0,9.3,8.8,No,Business,0
+A0189,Government,Male,89.0,76.7,4.5,5.9,No,Commerce,0
+A0190,Private,Male,86.0,83.7,7.5,4.6,Yes,Business,0
+A0191,Private,Male,70.0,76.2,5.8,4.8,No,Commerce,0
+A0192,Private,Male,100.0,65.3,7.7,4.6,Yes,Business,0
+A0193,Government,Female,74.0,80.8,7.8,7.1,Yes,Biotechnology,0
+A0194,Private,Male,75.0,86.4,6.7,6.4,No,Commerce,0
+A0195,Government,Female,72.0,98.0,7.8,7.3,Yes,Biotechnology,0
+A0196,Private,Male,57.0,90.4,8.5,7.2,Yes,Commerce,0
+A0197,Government,Male,89.0,65.9,6.8,8.0,Yes,Commerce,0
+A0198,Private,Female,65.0,84.6,5.3,5.8,No,Computer Science,0
+A0199,Private,Male,84.0,78.6,8.9,5.2,No,Business,0
+A0200,Government,Male,87.0,64.5,8.1,6.8,No,Commerce,0
+A0201,Government,Female,80.0,78.8,7.7,6.4,No,Biotechnology,0
+A0202,Private,Male,63.0,95.2,6.1,7.0,No,Commerce,0
+A0203,Private,Female,68.0,88.0,8.3,5.2,Yes,Commerce,0
+A0204,Government,Male,37.0,65.9,9.7,7.7,Yes,Biotechnology,0
+A0205,Government,Male,70.0,76.1,6.8,4.4,Yes,Commerce,0
+A0206,Government,Female,82.0,80.9,7.1,5.7,No,Commerce,0
+A0207,Government,Male,69.0,58.7,5.6,8.5,Yes,Business,0
+A0208,Government,Male,64.0,59.0,6.1,4.5,Yes,Computer Science,0
+A0209,Government,Female,68.0,77.5,5.6,8.4,No,Computer Science,0
+A0210,Private,Female,88.0,77.7,7.2,4.0,No,Biotechnology,0
+A0211,Government,Female,71.0,57.6,6.6,3.6,No,Business,0
+A0212,Government,Male,96.0,79.9,7.5,3.8,No,Computer Science,0
+A0213,Private,Female,65.0,86.9,5.8,6.7,Yes,Business,0
+A0214,Government,Male,75.0,73.8,6.8,7.8,No,Biotechnology,0
+A0215,Private,Female,66.0,76.6,5.8,8.8,No,Computer Science,0
+A0216,Private,Male,99.0,81.7,7.2,8.7,No,Biotechnology,0
+A0217,Government,Female,74.0,80.4,4.9,8.1,No,Business,0
+A0218,Government,Female,100.0,59.3,7.2,5.0,No,Business,0
+A0219,Private,Male,67.0,66.9,6.6,5.0,Yes,Commerce,0
+A0220,Government,Male,92.0,72.0,7.2,7.9,No,Commerce,0
+A0221,Private,Male,74.0,67.4,4.9,9.1,No,Business,0
+A0222,Government,Male,83.0,90.7,7.9,4.6,Yes,Business,0
+A0223,Private,Male,56.0,82.3,6.6,8.8,No,Business,0
+A0224,Government,Male,77.0,64.9,7.3,3.0,No,Business,0
+A0225,Private,Male,58.0,73.9,4.6,7.2,Yes,Business,0
+A0226,Private,Male,75.0,87.3,5.4,6.3,No,Computer Science,0
+A0227,Government,Male,52.0,69.5,6.5,6.1,No,Computer Science,0
+A0228,Private,Male,71.0,84.5,8.8,6.6,Yes,Commerce,0
+A0229,Private,Male,86.0,89.8,7.7,5.0,No,Business,0
+A0230,Private,Female,79.0,88.2,7.2,7.3,No,Biotechnology,0
+A0231,Government,Female,56.0,77.8,5.8,6.6,Yes,Business,0
+A0232,Private,Female,47.0,88.5,5.6,8.2,No,Business,0
+A0233,Government,Female,78.0,70.8,7.4,9.4,No,Computer Science,0
+A0234,Private,Female,93.0,98.0,7.9,6.7,No,Biotechnology,0
+A0235,Government,Female,59.0,78.4,7.3,5.0,No,Computer Science,0
+A0236,Government,Female,99.0,87.5,9.2,4.5,Yes,Computer Science,0
+A0237,Private,Male,72.0,72.4,6.1,9.6,No,Commerce,0
+A0238,Government,Male,47.0,81.0,7.2,9.3,No,Computer Science,0
+A0239,Private,Female,52.0,81.4,4.8,8.1,Yes,Commerce,0
+A0240,Private,Female,82.0,66.7,7.3,6.6,No,Commerce,0
+A0241,Government,Female,74.0,66.4,8.9,8.0,Yes,Biotechnology,0
+A0242,Government,Male,91.0,74.0,5.6,8.8,Yes,Computer Science,0
+A0243,Government,Male,56.0,87.1,8.1,5.4,Yes,Computer Science,0
+A0244,Government,Male,74.0,57.7,8.9,6.6,Yes,Biotechnology,0
+A0245,Private,Female,72.0,72.4,6.1,4.5,Yes,Computer Science,0
+A0246,Government,Female,70.0,89.1,7.6,6.3,No,Business,0
+A0247,Private,Female,67.0,63.7,9.1,9.3,Yes,Computer Science,0
+A0248,Government,Male,67.0,88.5,7.3,8.4,Yes,Computer Science,0
+A0249,Government,Female,74.0,64.7,8.0,6.7,Yes,Computer Science,0
+A0250,Private,Male,76.0,66.8,4.7,1.7,No,Commerce,0
+A0251,Government,Male,75.0,74.5,7.8,5.3,Yes,Commerce,0
+A0252,Government,Female,88.0,94.7,7.7,6.7,No,Commerce,0
+A0253,Government,Male,56.0,69.6,5.3,6.1,Yes,Biotechnology,0
+A0254,Government,Male,48.0,58.7,5.7,6.6,Yes,Biotechnology,0
+A0255,Government,Female,85.0,62.0,7.8,6.9,No,Commerce,0
+A0256,Government,Male,60.0,85.3,6.6,5.5,No,Computer Science,0
+A0257,Government,Female,67.0,62.5,8.4,6.5,No,Biotechnology,0
+A0258,Government,Female,64.0,87.9,7.4,6.2,No,Computer Science,0
+A0259,Private,Male,64.0,76.7,7.1,5.2,Yes,Biotechnology,0
+A0260,Private,Male,53.0,75.7,6.8,9.8,Yes,Business,0
+A0261,Government,Female,65.0,79.0,7.4,5.6,No,Business,0
+A0262,Government,Male,80.0,68.0,8.0,2.4,Yes,Commerce,0
+A0263,Government,Male,72.0,77.4,7.7,9.7,No,Commerce,0
+A0264,Private,Male,79.0,64.1,6.5,5.0,No,Biotechnology,0
+A0265,Private,Male,66.0,89.5,8.6,8.1,Yes,Commerce,0
+A0266,Government,Female,84.0,65.7,7.9,5.3,Yes,Business,0
+A0267,Private,Male,65.0,80.4,7.5,7.5,No,Commerce,0
+A0268,Private,Female,45.0,65.7,7.1,6.4,No,Computer Science,0
+A0269,Private,Female,76.0,70.7,7.7,8.3,No,Commerce,0
+A0270,Government,Female,82.0,72.3,4.6,6.1,Yes,Computer Science,0
+A0271,Government,Female,65.0,98.0,7.3,5.3,No,Biotechnology,0
+A0272,Private,Male,88.0,75.9,9.1,7.0,Yes,Computer Science,0
+A0273,Government,Male,61.0,67.8,7.3,5.8,Yes,Computer Science,0
+A0274,Private,Male,81.0,71.6,7.1,3.0,No,Business,0
+A0275,Government,Female,95.0,61.0,6.2,5.4,No,Commerce,0
+A0276,Government,Male,72.0,74.4,7.6,10.0,No,Biotechnology,0
+A0277,Government,Male,69.0,94.5,6.7,3.2,No,Biotechnology,0
+A0278,Private,Female,71.0,79.4,8.7,6.9,No,Commerce,0
+A0279,Private,Female,93.0,85.0,5.9,6.1,No,Commerce,0
+A0280,Private,Female,77.0,66.9,6.4,9.8,No,Computer Science,0
+A0281,Government,Male,100.0,74.0,6.2,4.5,No,Biotechnology,0
+A0282,Private,Female,76.0,78.0,9.4,6.7,No,Business,0
+A0283,Government,Female,64.0,68.7,6.8,7.7,No,Commerce,0
+A0284,Private,Male,64.0,80.0,6.3,6.2,No,Business,0
+A0285,Government,Male,73.0,82.2,4.3,5.1,No,Commerce,0
+A0286,Government,Female,45.0,81.4,5.8,6.5,Yes,Biotechnology,0
+A0287,Private,Male,66.0,74.5,7.7,5.9,No,Commerce,0
+A0288,Government,Male,66.0,86.9,7.7,5.9,No,Computer Science,0
+A0289,Government,Female,75.0,73.4,6.2,8.2,No,Commerce,0
+A0290,Government,Male,97.0,72.5,6.2,7.2,No,Commerce,0
+A0291,Government,Female,73.0,90.4,9.4,7.5,Yes,Biotechnology,0
+A0292,Government,Male,47.0,64.9,10.0,7.1,No,Biotechnology,0
+A0293,Government,Female,60.0,59.0,8.5,8.2,Yes,Computer Science,0
+A0294,Government,Female,75.0,67.3,9.0,8.8,No,Computer Science,0
+A0295,Private,Male,73.0,79.9,9.3,6.0,No,Computer Science,0
+A0296,Government,Female,93.0,88.8,9.9,8.0,No,Commerce,0
+A0297,Government,Male,84.0,69.4,6.6,4.2,Yes,Computer Science,0
+A0298,Private,Male,84.0,94.1,5.9,2.4,No,Commerce,0
+A0299,Government,Female,69.0,76.3,9.4,9.8,No,Computer Science,0
+A0300,Private,Female,86.0,74.8,5.7,5.9,No,Business,0
+A0301,Private,Female,60.0,67.5,5.7,7.0,No,Commerce,0
+A0302,Government,Male,85.0,95.5,5.7,4.3,No,Biotechnology,0
+A0303,Private,Male,68.0,74.5,6.8,4.2,No,Commerce,0
+A0304,Government,Male,53.0,62.7,4.4,5.2,No,Computer Science,0
+A0305,Private,Male,80.0,98.0,5.1,7.7,Yes,Commerce,0
+A0306,Government,Male,90.0,79.9,6.2,5.6,No,Commerce,0
+A0307,Government,Male,67.0,84.0,5.4,5.9,No,Biotechnology,0
+A0308,Government,Male,92.0,92.8,8.4,5.2,No,Commerce,0
+A0309,Government,Female,50.0,82.1,7.0,8.6,No,Business,0
+A0310,Private,Female,56.0,85.7,7.8,8.1,Yes,Biotechnology,0
+A0311,Private,Male,70.0,76.5,7.6,5.6,No,Biotechnology,0
+A0312,Government,Male,67.0,83.3,6.7,7.7,No,Biotechnology,0
+A0313,Government,Male,63.0,75.7,8.3,6.1,No,Commerce,0
+A0314,Government,Male,74.0,75.8,7.6,5.9,Yes,Computer Science,0
+A0315,Government,Female,65.0,77.2,6.6,6.4,Yes,Business,0
+A0316,Private,Male,67.0,72.0,4.8,7.7,Yes,Biotechnology,0
+A0317,Private,Male,76.0,81.0,7.7,4.9,Yes,Business,0
+A0318,Government,Female,63.0,81.0,5.4,7.4,No,Business,0
+A0319,Government,Male,71.0,84.2,7.5,10.0,No,Computer Science,0
+A0320,Government,Female,64.0,82.4,7.1,6.8,Yes,Computer Science,0
+A0321,Government,Male,56.0,96.0,5.2,6.6,No,Computer Science,0
+A0322,Government,Female,82.0,86.5,7.3,6.3,No,Commerce,0
+A0323,Government,Male,94.0,73.9,7.2,7.4,No,Biotechnology,0
+A0324,Private,Male,86.0,80.5,7.3,3.6,No,Computer Science,0
+A0325,Government,Male,76.0,90.1,7.2,9.6,No,Commerce,0
+A0326,Private,Male,64.0,66.5,6.2,8.3,Yes,Biotechnology,0
+A0327,Private,Male,68.0,96.1,7.8,5.3,No,Business,0
+A0328,Government,Male,86.0,68.3,6.1,6.6,Yes,Business,0
+A0329,Private,Female,42.0,85.0,5.6,5.5,No,Business,0
+A0330,Private,Female,67.0,76.1,7.9,7.0,No,Commerce,0
+A0331,Government,Male,82.0,75.5,8.2,6.6,No,Commerce,0
+A0332,Government,Male,57.0,63.0,7.8,6.9,Yes,Computer Science,0
+A0333,Private,Male,78.0,85.1,6.7,4.6,No,Business,0
+A0334,Government,Female,77.0,63.1,4.5,5.6,No,Biotechnology,0
+A0335,Government,Female,53.0,61.6,8.9,8.6,No,Computer Science,0
+A0336,Private,Female,73.0,87.6,4.5,5.5,No,Computer Science,0
+A0337,Government,Female,64.0,93.9,7.8,1.7,Yes,Biotechnology,0
+A0338,Government,Female,77.0,69.3,9.7,6.2,No,Biotechnology,0
+A0339,Government,Female,81.0,86.0,7.2,10.0,No,Computer Science,0
+A0340,Government,Female,77.0,84.0,7.4,8.0,Yes,Business,0
+A0341,Government,Female,73.0,75.1,7.5,5.4,No,Biotechnology,0
+A0342,Government,Male,76.0,89.4,7.3,6.4,No,Biotechnology,0
+A0343,Private,Female,57.0,74.4,10.0,7.7,No,Commerce,0
+A0344,Government,Male,72.0,81.2,5.9,3.3,Yes,Biotechnology,0
+A0345,Government,Female,62.0,63.5,5.7,5.0,No,Business,0
+A0346,Private,Male,85.0,63.9,6.6,7.2,No,Commerce,0
+A0347,Government,Male,81.0,87.7,9.3,9.4,No,Commerce,0
+A0348,Government,Male,81.0,81.5,6.3,5.7,No,Business,0
+A0349,Private,Female,94.0,74.6,7.6,9.3,No,Computer Science,0
+A0350,Private,Female,68.0,95.1,8.4,5.1,Yes,Computer Science,0
+A0351,Government,Male,65.0,95.0,8.0,1.0,No,Commerce,0
+A0352,Private,Male,67.0,80.4,8.3,7.8,No,Commerce,0
+A0353,Government,Male,51.0,61.4,8.8,7.5,No,Computer Science,0
+A0354,Private,Female,52.0,74.9,7.4,7.8,Yes,Computer Science,0
+A0355,Government,Female,80.0,67.7,6.4,7.8,No,Business,0
+A0356,Government,Female,54.0,76.9,7.2,6.8,No,Computer Science,0
+A0357,Private,Male,58.0,66.6,6.6,6.0,No,Biotechnology,0
+A0358,Government,Male,71.0,64.0,10.0,6.1,Yes,Computer Science,0
+A0359,Private,Female,67.0,53.4,6.3,5.7,Yes,Biotechnology,0
+A0360,Private,Male,84.0,77.7,7.6,5.8,No,Commerce,0
+A0361,Government,Female,73.0,53.0,5.0,3.2,No,Commerce,0
+A0362,Private,Male,62.0,72.8,7.2,4.3,No,Computer Science,0
+A0363,Government,Male,85.0,82.9,6.6,6.2,No,Computer Science,0
+A0364,Government,Male,81.0,68.8,7.9,2.5,No,Business,0
+A0365,Private,Female,54.0,65.2,7.9,2.9,Yes,Biotechnology,0
+A0366,Private,Female,75.0,75.3,8.8,5.9,No,Biotechnology,0
+A0367,Government,Male,63.0,67.7,8.7,6.3,No,Business,0
+A0368,Private,Female,62.0,77.9,6.9,5.9,No,Business,0
+A0369,Government,Female,96.0,65.7,5.8,2.2,Yes,Biotechnology,0
+A0370,Private,Female,74.0,75.0,5.9,9.3,No,Computer Science,0
+A0371,Government,Female,69.0,72.5,7.4,3.9,No,Biotechnology,0
+A0372,Private,Male,73.0,75.9,7.2,5.0,No,Biotechnology,0
+A0373,Government,Male,83.0,92.4,7.3,4.2,No,Commerce,0
+A0374,Government,Female,63.0,78.0,6.3,8.8,No,Commerce,0
+A0375,Private,Female,65.0,81.0,8.9,7.3,No,Biotechnology,0
+A0376,Government,Female,81.0,69.8,5.1,5.6,No,Biotechnology,0
+A0377,Private,Female,52.0,78.2,6.2,5.5,No,Commerce,0
+A0378,Private,Female,85.0,73.3,5.6,6.8,Yes,Commerce,0
+A0379,Private,Female,51.0,76.3,6.7,4.3,No,Commerce,0
+A0380,Government,Female,69.0,82.5,8.6,7.2,No,Business,0
+A0381,Government,Male,51.0,71.0,6.6,5.5,No,Commerce,0
+A0382,Private,Female,58.0,72.0,7.1,7.4,Yes,Commerce,0
+A0383,Government,Male,89.0,71.1,7.9,7.4,Yes,Biotechnology,0
+A0384,Government,Male,86.0,70.9,6.6,5.4,Yes,Business,0
+A0385,Private,Male,87.0,77.7,7.5,2.8,No,Computer Science,0
+A0386,Private,Female,53.0,72.4,7.3,6.1,No,Computer Science,0
+A0387,Private,Female,58.0,91.0,5.5,3.9,No,Commerce,0
+A0388,Private,Male,76.0,98.0,6.4,6.6,Yes,Commerce,0
+A0389,Government,Male,81.0,70.3,7.5,6.0,Yes,Biotechnology,0
+A0390,Government,Male,62.0,78.9,8.7,5.4,No,Commerce,0
+A0391,Private,Male,64.0,86.4,8.7,4.2,Yes,Computer Science,0
+A0392,Government,Male,57.0,73.3,9.7,8.6,Yes,Commerce,0
+A0393,Private,Female,94.0,66.1,7.6,5.7,No,Biotechnology,0
+A0394,Government,Male,66.0,93.4,6.5,10.0,No,Commerce,0
+A0395,Government,Male,72.0,82.9,6.9,6.6,No,Biotechnology,0
+A0396,Private,Male,73.0,79.2,6.9,7.1,Yes,Commerce,0
+A0397,Government,Female,86.0,90.5,6.5,6.6,Yes,Computer Science,0
+A0398,Private,Male,60.0,83.7,7.5,7.1,No,Business,0
+A0399,Government,Male,87.0,75.5,7.6,8.5,No,Biotechnology,0
+A0400,Private,Female,55.0,66.2,5.5,8.5,No,Computer Science,0
+A0401,Government,Male,87.0,71.1,8.4,3.3,No,Business,0
+A0402,Government,Female,50.0,88.0,4.6,8.0,Yes,Computer Science,0
+A0403,Government,Male,71.0,82.8,6.7,7.4,No,Commerce,0
+A0404,Government,Female,93.0,74.1,8.5,6.6,Yes,Computer Science,0
+A0405,Government,Female,81.0,93.7,7.8,9.6,Yes,Business,0
+A0406,Private,Female,77.0,74.4,6.5,9.7,No,Computer Science,0
+A0407,Government,Female,58.0,85.9,9.6,8.1,Yes,Biotechnology,0
+A0408,Private,Male,62.0,78.2,6.4,5.5,Yes,Commerce,0
+A0409,Government,Female,89.0,95.3,4.4,4.4,Yes,Business,0
+A0410,Government,Female,78.0,83.5,7.6,7.9,Yes,Biotechnology,0
+A0411,Private,Male,84.0,76.5,4.7,8.9,No,Biotechnology,0
+A0412,Private,Female,73.0,74.2,5.9,2.8,No,Biotechnology,0
+A0413,Private,Female,68.0,75.8,7.8,8.5,Yes,Business,0
+A0414,Private,Male,82.0,68.7,6.4,6.0,Yes,Business,0
+A0415,Government,Male,75.0,62.3,7.8,3.2,No,Computer Science,0
+A0416,Private,Female,70.0,79.1,5.5,7.3,Yes,Business,0
+A0417,Government,Male,54.0,70.7,8.1,8.1,No,Business,0
+A0418,Private,Female,84.0,70.6,4.8,5.9,Yes,Commerce,0
+A0419,Government,Female,78.0,75.1,8.7,4.6,No,Biotechnology,0
+A0420,Private,Male,64.0,76.5,6.4,9.6,Yes,Biotechnology,0
+A0421,Private,Male,87.0,76.1,9.0,5.3,No,Business,0
+A0422,Government,Female,75.0,93.4,5.9,8.6,No,Biotechnology,0
+A0423,Private,Female,75.0,82.6,9.5,3.8,Yes,Biotechnology,0
+A0424,Government,Male,83.0,97.1,5.8,7.2,No,Biotechnology,0
+A0425,Government,Male,81.0,71.6,4.7,7.2,No,Computer Science,0
+A0426,Private,Female,76.0,83.8,7.1,8.1,No,Biotechnology,0
+A0427,Private,Male,70.0,72.2,8.6,9.2,No,Computer Science,0
+A0428,Private,Female,98.0,70.4,8.0,5.0,Yes,Computer Science,0
+A0429,Private,Female,62.0,97.5,8.5,7.4,No,Biotechnology,0
+A0430,Government,Male,82.0,68.3,8.1,4.0,Yes,Business,0
+A0431,Private,Male,71.0,53.7,5.9,4.0,No,Business,0
+A0432,Private,Female,78.0,68.9,8.0,5.5,No,Biotechnology,0
+A0433,Government,Female,88.0,55.9,7.1,7.2,Yes,Business,0
+A0434,Private,Female,68.0,66.5,6.1,9.5,No,Computer Science,0
+A0435,Government,Male,80.0,67.4,7.2,9.8,No,Commerce,0
+A0436,Government,Male,75.0,76.4,6.9,5.9,Yes,Commerce,0
+A0437,Government,Female,64.0,55.5,8.8,7.0,No,Biotechnology,0
+A0438,Government,Female,88.0,88.0,6.3,8.2,No,Biotechnology,0
+A0439,Private,Female,81.0,57.2,6.3,7.9,No,Commerce,0
+A0440,Private,Female,66.0,74.7,6.1,6.2,No,Biotechnology,0
+A0441,Government,Male,86.0,72.8,9.5,6.6,No,Commerce,0
+A0442,Private,Male,61.0,84.3,6.2,6.3,No,Computer Science,0
+A0443,Private,Male,72.0,79.5,8.7,6.1,No,Commerce,1
+A0444,Government,Female,66.0,87.9,5.7,5.9,No,Computer Science,0
+A0445,Government,Male,82.0,72.4,7.7,6.3,No,Biotechnology,0
+A0446,Government,Male,66.0,71.4,7.3,5.8,No,Commerce,0
+A0447,Private,Female,82.0,80.1,8.6,4.5,Yes,Business,0
+A0448,Government,Male,80.0,86.3,8.4,8.1,No,Biotechnology,0
+A0449,Private,Male,67.0,84.3,7.1,7.4,No,Computer Science,0
+A0450,Government,Female,96.0,79.2,6.3,9.9,Yes,Computer Science,0
+A0451,Private,Male,62.0,78.3,9.1,7.2,Yes,Commerce,0
+A0452,Government,Male,54.0,75.6,6.2,5.7,No,Business,0
+A0453,Government,Male,83.0,80.1,4.1,5.4,Yes,Business,0
+A0454,Private,Male,44.0,96.3,4.6,6.6,No,Business,0
+A0455,Government,Female,91.0,73.6,4.9,7.5,No,Biotechnology,0
+A0456,Private,Female,73.0,72.4,7.8,6.1,No,Biotechnology,0
+A0457,Private,Female,53.0,71.6,9.9,3.9,No,Business,1
+A0458,Private,Female,60.0,79.9,4.3,5.2,No,Business,0
+A0459,Government,Male,51.0,54.8,6.0,6.5,No,Biotechnology,0
+A0460,Private,Female,77.0,74.6,7.1,7.8,No,Biotechnology,0
+A0461,Government,Male,55.0,84.8,9.0,3.8,Yes,Computer Science,0
+A0462,Government,Female,79.0,70.7,6.0,7.0,Yes,Computer Science,0
+A0463,Government,Female,68.0,77.9,7.8,6.9,Yes,Commerce,0
+A0464,Private,Female,66.0,97.1,6.7,5.7,Yes,Commerce,0
+A0465,Government,Male,79.0,79.3,10.0,5.4,No,Commerce,0
+A0466,Private,Female,80.0,53.6,7.2,5.2,No,Biotechnology,0
+A0467,Private,Female,87.0,61.9,7.5,6.8,No,Computer Science,0
+A0468,Government,Male,64.0,73.5,7.1,8.5,No,Biotechnology,0
+A0469,Government,Female,72.0,68.0,6.5,8.7,No,Business,0
+A0470,Private,Male,64.0,77.0,8.2,4.5,No,Business,0
+A0471,Private,Male,74.0,73.1,5.5,6.2,Yes,Computer Science,0
+A0472,Private,Male,62.0,87.7,4.4,2.6,No,Biotechnology,0
+A0473,Private,Male,66.0,65.1,6.8,6.7,No,Commerce,0
+A0474,Private,Male,67.0,73.9,8.1,7.6,No,Computer Science,0
+A0475,Private,Male,76.0,78.2,6.2,9.3,Yes,Biotechnology,0
+A0476,Private,Male,72.0,79.4,7.2,3.3,No,Computer Science,0
+A0477,Private,Male,79.0,77.5,5.4,4.5,No,Biotechnology,0
+A0478,Government,Female,71.0,51.9,8.4,6.8,No,Business,0
+A0479,Government,Female,64.0,76.8,7.8,3.6,No,Business,0
+A0480,Government,Female,74.0,74.5,7.0,6.8,No,Computer Science,0
+A0481,Private,Male,60.0,84.6,7.2,7.6,No,Commerce,0
+A0482,Government,Female,79.0,83.2,5.2,4.2,No,Business,0
+A0483,Private,Female,68.0,78.4,5.2,6.7,No,Business,0
+A0484,Government,Male,75.0,79.1,6.8,4.3,No,Computer Science,0
+A0485,Private,Male,75.0,89.5,7.7,9.0,No,Biotechnology,0
+A0486,Government,Male,93.0,87.5,7.7,6.9,Yes,Business,0
+A0487,Private,Male,77.0,78.8,6.5,5.3,No,Business,0
+A0488,Government,Male,73.0,97.5,8.0,4.3,No,Biotechnology,0
+A0489,Private,Female,63.0,69.7,8.8,7.2,Yes,Biotechnology,0
+A0490,Government,Male,82.0,64.1,6.9,8.9,No,Computer Science,0
+A0491,Government,Female,68.0,75.9,7.4,5.1,No,Business,0
+A0492,Private,Male,52.0,72.3,6.7,5.7,No,Computer Science,0
+A0493,Government,Female,69.0,51.3,6.8,5.1,No,Biotechnology,0
+A0494,Private,Female,74.0,69.5,7.2,9.3,Yes,Computer Science,0
+A0495,Government,Male,61.0,79.4,9.2,3.1,Yes,Business,0
+A0496,Private,Male,70.0,75.4,8.2,8.8,No,Computer Science,1
+A0497,Government,Male,71.0,68.2,8.1,5.8,Yes,Commerce,0
+A0498,Government,Female,71.0,76.4,6.4,6.4,No,Computer Science,0
+A0499,Private,Male,88.0,77.2,5.8,5.9,No,Biotechnology,0
+A0500,Government,Male,55.0,83.2,7.5,6.9,Yes,Commerce,0
+A0501,Government,Female,98.0,69.6,8.6,5.2,Yes,Commerce,0
+A0502,Government,Female,72.0,84.7,9.2,8.4,No,Commerce,0
+A0503,Private,Female,80.0,65.1,3.8,8.5,No,Biotechnology,0
+A0504,Private,Female,74.0,71.0,10.0,4.7,No,Biotechnology,0
+A0505,Private,Female,50.0,93.0,7.5,7.7,No,Business,0
+A0506,Private,Female,58.0,65.8,8.2,5.9,Yes,Commerce,0
+A0507,Private,Male,65.0,69.4,4.7,6.6,No,Commerce,0
+A0508,Government,Male,85.0,63.5,6.7,9.2,No,Business,0
+A0509,Government,Male,54.0,67.7,8.1,5.3,No,Computer Science,0
+A0510,Government,Female,61.0,77.4,5.5,8.2,No,Business,0
+A0511,Private,Female,74.0,83.1,3.2,7.3,No,Business,0
+A0512,Private,Male,78.0,75.8,7.4,6.2,Yes,Biotechnology,0
+A0513,Government,Male,78.0,72.8,6.9,7.2,No,Computer Science,0
+A0514,Government,Female,59.0,63.6,8.9,6.9,No,Biotechnology,0
+A0515,Government,Female,51.0,68.7,6.8,4.4,Yes,Biotechnology,0
+A0516,Government,Male,79.0,60.5,6.9,5.4,No,Business,0
+A0517,Private,Male,91.0,83.4,7.9,4.6,No,Biotechnology,0
+A0518,Government,Female,68.0,84.1,8.3,6.0,Yes,Business,0
+A0519,Government,Male,57.0,75.6,6.1,8.9,Yes,Computer Science,0
+A0520,Private,Female,66.0,80.4,8.2,7.5,No,Business,0
+A0521,Government,Female,77.0,84.8,6.3,3.9,No,Business,0
+A0522,Private,Female,69.0,77.0,7.0,6.0,No,Commerce,0
+A0523,Private,Female,90.0,89.9,7.9,6.9,Yes,Computer Science,0
+A0524,Private,Female,84.0,65.8,8.1,7.8,Yes,Commerce,0
+A0525,Government,Male,74.0,72.5,7.4,5.3,No,Business,0
+A0526,Government,Male,47.0,71.3,5.6,4.3,No,Business,0
+A0527,Private,Male,63.0,82.5,4.6,6.4,No,Biotechnology,0
+A0528,Government,Female,65.0,61.7,6.8,7.5,No,Biotechnology,0
+A0529,Government,Female,62.0,90.5,8.3,6.9,No,Biotechnology,1
+A0530,Private,Male,74.0,81.6,7.6,4.9,No,Computer Science,0
+A0531,Private,Female,75.0,93.5,7.3,9.7,No,Commerce,0
+A0532,Private,Male,50.0,75.6,7.0,6.3,No,Business,0
+A0533,Private,Male,82.0,70.5,7.4,6.8,Yes,Biotechnology,0
+A0534,Government,Male,72.0,82.6,5.7,5.3,No,Business,0
+A0535,Government,Female,77.0,86.3,8.0,8.5,Yes,Computer Science,0
+A0536,Private,Male,82.0,68.9,8.1,7.5,No,Computer Science,0
+A0537,Government,Female,62.0,56.0,6.5,7.1,No,Business,0
+A0538,Private,Male,88.0,57.7,7.6,4.4,No,Computer Science,0
+A0539,Private,Male,70.0,78.6,4.8,8.5,No,Biotechnology,0
+A0540,Private,Female,92.0,91.4,7.2,7.9,No,Business,0
+A0541,Private,Male,60.0,63.0,6.8,8.3,Yes,Biotechnology,0
+A0542,Private,Male,91.0,73.3,8.6,6.6,No,Biotechnology,0
+A0543,Private,Male,60.0,72.5,6.7,6.4,No,Computer Science,0
+A0544,Private,Female,100.0,95.2,8.1,6.2,No,Commerce,0
+A0545,Private,Male,60.0,98.0,6.5,10.0,Yes,Biotechnology,0
+A0546,Government,Male,86.0,80.2,4.0,5.5,No,Computer Science,0
+A0547,Private,Male,67.0,85.0,6.7,4.4,No,Biotechnology,0
+A0548,Government,Female,81.0,84.7,7.3,5.8,No,Computer Science,0
+A0549,Private,Male,71.0,63.2,7.2,5.5,No,Business,0
+A0550,Government,Male,58.0,83.0,7.2,8.8,No,Commerce,0
+A0551,Private,Male,36.0,65.8,6.3,4.1,No,Business,0
+A0552,Government,Male,100.0,74.3,6.6,5.5,No,Business,0
+A0553,Private,Male,73.0,87.4,5.5,6.8,Yes,Business,0
+A0554,Private,Female,34.0,76.8,4.4,8.8,No,Commerce,0
+A0555,Government,Male,76.0,87.0,6.9,7.8,Yes,Computer Science,0
+A0556,Government,Female,81.0,89.0,6.0,9.4,Yes,Computer Science,0
+A0557,Government,Male,63.0,58.4,8.4,7.1,No,Computer Science,0
+A0558,Government,Female,63.0,54.2,4.2,6.1,No,Computer Science,0
+A0559,Private,Female,72.0,87.6,7.4,8.0,No,Business,0
+A0560,Government,Male,88.0,88.0,9.8,4.0,No,Computer Science,0
+A0561,Private,Male,73.0,78.6,6.8,3.4,Yes,Computer Science,0
+A0562,Government,Female,91.0,79.9,7.0,8.3,Yes,Business,0
+A0563,Government,Female,87.0,84.9,7.6,6.9,Yes,Biotechnology,0
+A0564,Private,Female,69.0,84.7,7.7,8.2,No,Biotechnology,0
+A0565,Government,Male,52.0,73.0,6.5,5.0,No,Biotechnology,0
+A0566,Private,Female,69.0,85.6,5.7,8.8,No,Business,0
+A0567,Private,Male,79.0,72.5,7.8,7.7,Yes,Biotechnology,0
+A0568,Government,Male,73.0,78.4,4.5,6.4,Yes,Business,0
+A0569,Private,Female,80.0,78.0,8.1,6.9,Yes,Business,0
+A0570,Private,Male,83.0,67.4,6.5,7.1,No,Biotechnology,0
+A0571,Government,Male,79.0,68.6,7.0,5.0,Yes,Commerce,0
+A0572,Private,Male,68.0,98.0,6.3,5.8,Yes,Computer Science,0
+A0573,Private,Male,79.0,67.1,8.9,7.1,No,Business,0
+A0574,Private,Female,100.0,79.7,7.3,5.7,Yes,Business,0
+A0575,Government,Male,53.0,81.8,6.6,3.9,No,Computer Science,0
+A0576,Private,Male,78.0,75.5,6.5,7.0,No,Computer Science,0
+A0577,Government,Female,96.0,82.7,6.8,8.0,Yes,Computer Science,0
+A0578,Private,Male,57.0,79.3,10.0,8.4,Yes,Business,0
+A0579,Government,Male,85.0,67.3,5.3,7.5,Yes,Computer Science,0
+A0580,Private,Female,87.0,81.4,8.4,8.0,Yes,Biotechnology,0
+A0581,Private,Male,53.0,70.6,7.7,8.3,No,Biotechnology,0
+A0582,Government,Female,81.0,93.4,9.0,6.6,No,Biotechnology,0
+A0583,Government,Male,68.0,80.3,7.8,2.7,No,Computer Science,0
+A0584,Private,Female,71.0,69.0,7.0,8.6,No,Biotechnology,0
+A0585,Private,Female,68.0,79.4,8.3,4.9,Yes,Business,0
+A0586,Government,Female,89.0,66.8,7.3,4.5,No,Biotechnology,0
+A0587,Private,Male,71.0,78.6,8.0,4.5,Yes,Business,0
+A0588,Private,Male,66.0,73.7,8.9,10.0,No,Commerce,0
+A0589,Government,Male,66.0,67.7,7.1,7.3,No,Business,0
+A0590,Government,Female,68.0,67.6,6.4,4.6,Yes,Commerce,0
+A0591,Government,Male,58.0,98.0,6.2,5.3,No,Biotechnology,0
+A0592,Government,Male,66.0,76.9,7.6,6.5,Yes,Biotechnology,0
+A0593,Government,Male,74.0,71.7,5.9,7.5,Yes,Biotechnology,0
+A0594,Private,Male,77.0,70.0,6.5,7.0,Yes,Commerce,0
+A0595,Government,Male,88.0,80.7,5.7,4.8,Yes,Biotechnology,0
+A0596,Private,Male,75.0,69.6,7.7,7.1,Yes,Biotechnology,0
+A0597,Government,Female,66.0,65.1,6.0,5.4,No,Biotechnology,0
+A0598,Government,Male,59.0,75.7,5.3,8.4,Yes,Business,0
+A0599,Private,Female,76.0,75.6,5.6,6.6,No,Commerce,0
+A0600,Government,Female,70.0,71.8,6.3,5.1,Yes,Business,0
+A0601,Government,Male,71.0,67.1,6.4,7.7,Yes,Business,0
+A0602,Private,Female,75.0,72.1,7.3,7.2,Yes,Commerce,0
+A0603,Private,Male,79.0,71.3,6.8,5.6,Yes,Computer Science,0
+A0604,Private,Male,76.0,69.9,7.5,7.8,Yes,Business,0
+A0605,Government,Male,70.0,78.8,7.6,7.6,Yes,Biotechnology,0
+A0606,Government,Male,62.0,98.0,8.0,8.7,Yes,Biotechnology,0
+A0607,Private,Female,64.0,89.3,4.5,7.8,No,Biotechnology,0
+A0608,Private,Male,83.0,95.4,5.5,6.1,No,Computer Science,0
+A0609,Government,Male,66.0,70.3,7.7,3.5,Yes,Commerce,0
+A0610,Private,Male,55.0,92.7,7.3,6.8,No,Computer Science,0
+A0611,Private,Male,87.0,78.3,8.3,7.1,No,Commerce,0
+A0612,Private,Female,60.0,85.9,5.0,6.6,No,Business,0
+A0613,Government,Male,72.0,80.6,6.4,1.1,No,Biotechnology,0
+A0614,Government,Female,78.0,72.6,6.6,7.7,No,Biotechnology,0
+A0615,Government,Male,72.0,83.2,7.2,4.9,No,Commerce,0
+A0616,Private,Male,40.0,80.8,7.0,7.7,Yes,Business,0
+A0617,Government,Male,77.0,58.3,7.6,9.6,No,Computer Science,0
+A0618,Private,Male,89.0,74.8,6.9,6.0,No,Biotechnology,0
+A0619,Government,Male,82.0,84.7,8.8,7.3,No,Biotechnology,0
+A0620,Private,Female,44.0,78.8,9.2,6.6,No,Computer Science,0
+A0621,Government,Female,100.0,80.7,5.5,7.4,No,Computer Science,0
+A0622,Government,Female,55.0,68.5,7.1,6.7,No,Commerce,0
+A0623,Government,Female,58.0,78.6,8.0,5.6,No,Business,0
+A0624,Private,Female,82.0,75.0,7.8,4.9,No,Commerce,0
+A0625,Government,Male,78.0,74.0,6.5,9.4,No,Computer Science,0
+A0626,Government,Male,73.0,69.2,7.3,7.3,No,Biotechnology,0
+A0627,Private,Male,65.0,85.1,4.9,8.0,No,Business,0
+A0628,Government,Female,89.0,79.5,7.0,7.2,Yes,Business,0
+A0629,Government,Female,71.0,78.4,5.1,8.3,No,Computer Science,0
+A0630,Government,Male,52.0,96.5,7.7,4.9,No,Commerce,0
+A0631,Government,Male,88.0,80.7,5.5,6.6,No,Commerce,0
+A0632,Private,Female,75.0,88.0,7.2,7.4,Yes,Biotechnology,0
+A0633,Government,Female,86.0,78.7,7.4,8.8,Yes,Biotechnology,0
+A0634,Private,Male,79.0,72.5,7.1,10.0,Yes,Commerce,0
+A0635,Private,Male,100.0,65.4,6.2,7.2,Yes,Business,0
+A0636,Government,Female,68.0,78.4,6.7,5.3,No,Biotechnology,0
+A0637,Government,Female,72.0,49.4,8.5,4.3,No,Business,0
+A0638,Government,Male,81.0,78.7,6.4,4.9,No,Business,0
+A0639,Government,Male,68.0,79.2,7.0,5.1,No,Computer Science,0
+A0640,Private,Female,82.0,73.8,6.3,1.3,No,Biotechnology,0
+A0641,Government,Female,34.0,75.1,8.3,5.3,No,Biotechnology,0
+A0642,Private,Male,71.0,63.5,7.1,7.8,No,Commerce,0
+A0643,Government,Female,71.0,89.9,6.0,6.6,No,Computer Science,0
+A0644,Government,Female,70.0,72.6,7.0,6.0,No,Biotechnology,0
+A0645,Government,Male,61.0,66.3,6.7,3.6,No,Computer Science,0
+A0646,Government,Male,84.0,81.4,8.8,8.4,Yes,Computer Science,0
+A0647,Government,Male,65.0,77.1,6.9,7.4,No,Biotechnology,0
+A0648,Government,Female,75.0,72.4,5.2,6.5,No,Commerce,0
+A0649,Government,Female,72.0,71.4,7.6,2.5,Yes,Biotechnology,0
+A0650,Private,Male,79.0,75.9,9.3,5.6,No,Biotechnology,0
+A0651,Government,Male,91.0,89.5,8.6,7.3,No,Biotechnology,0
+A0652,Private,Female,75.0,80.7,5.6,6.4,No,Commerce,0
+A0653,Government,Female,83.0,75.7,6.7,6.8,Yes,Commerce,0
+A0654,Government,Female,74.0,84.5,7.0,7.7,Yes,Commerce,0
+A0655,Government,Male,65.0,76.3,7.0,6.8,No,Computer Science,0
+A0656,Government,Male,70.0,80.0,7.5,7.7,No,Computer Science,0
+A0657,Government,Male,68.0,77.5,6.6,5.0,No,Biotechnology,0
+A0658,Government,Male,79.0,81.9,5.8,4.3,Yes,Computer Science,0
+A0659,Private,Female,73.0,71.6,8.2,7.4,Yes,Commerce,0
+A0660,Private,Male,62.0,64.6,5.5,7.7,Yes,Commerce,0
+A0661,Private,Female,69.0,85.1,6.0,7.4,No,Biotechnology,1
+A0662,Government,Male,52.0,91.0,5.5,6.7,No,Biotechnology,0
+A0663,Government,Female,70.0,65.1,7.8,5.9,Yes,Computer Science,0
+A0664,Government,Female,72.0,77.8,7.1,6.9,No,Biotechnology,0
+A0665,Private,Male,96.0,71.5,8.1,7.2,No,Biotechnology,0
+A0666,Private,Male,90.0,84.8,6.0,7.3,No,Computer Science,0
+A0667,Government,Male,59.0,78.5,5.4,10.0,Yes,Commerce,0
+A0668,Government,Male,75.0,98.0,6.4,4.8,No,Biotechnology,0
+A0669,Private,Male,75.0,73.0,6.8,10.0,No,Commerce,0
+A0670,Private,Male,69.0,91.4,7.3,4.2,Yes,Commerce,0
+A0671,Private,Male,70.0,92.3,4.8,7.2,Yes,Computer Science,0
+A0672,Government,Male,67.0,81.3,7.6,4.3,No,Business,0
+A0673,Government,Male,96.0,76.4,5.8,7.1,Yes,Computer Science,0
+A0674,Government,Male,67.0,76.9,6.2,8.3,No,Commerce,0
+A0675,Government,Female,76.0,76.1,8.5,6.6,No,Business,0
+A0676,Government,Female,39.0,87.3,4.2,8.3,Yes,Commerce,0
+A0677,Private,Male,83.0,67.3,7.4,5.7,No,Commerce,0
+A0678,Private,Male,87.0,74.4,7.4,2.8,No,Biotechnology,0
+A0679,Private,Male,58.0,73.2,5.9,7.6,No,Computer Science,0
+A0680,Government,Female,65.0,58.7,6.4,6.6,Yes,Commerce,0
+A0681,Government,Female,78.0,84.6,8.6,5.6,No,Business,0
+A0682,Government,Female,72.0,86.6,9.6,5.8,No,Business,0
+A0683,Government,Male,78.0,69.7,8.4,7.2,Yes,Computer Science,0
+A0684,Private,Male,68.0,86.3,9.5,5.0,No,Computer Science,1
+A0685,Private,Male,96.0,60.2,6.1,7.2,No,Business,0
+A0686,Government,Female,63.0,76.2,4.9,8.6,No,Commerce,0
+A0687,Government,Male,100.0,74.7,6.9,10.0,Yes,Biotechnology,0
+A0688,Private,Female,88.0,76.9,8.0,9.0,Yes,Computer Science,0
+A0689,Private,Male,83.0,76.8,4.6,6.8,No,Biotechnology,0
+A0690,Government,Female,58.0,75.2,5.8,7.0,No,Computer Science,0
+A0691,Government,Female,84.0,72.1,5.9,5.8,Yes,Computer Science,0
+A0692,Government,Male,80.0,74.9,7.5,5.7,Yes,Computer Science,0
+A0693,Private,Male,44.0,89.6,7.3,8.1,No,Business,0
+A0694,Private,Female,54.0,70.2,6.0,5.9,No,Computer Science,0
+A0695,Private,Female,77.0,98.0,7.2,7.2,Yes,Commerce,0
+A0696,Private,Male,70.0,69.6,5.5,4.8,No,Biotechnology,0
+A0697,Government,Male,65.0,78.4,6.4,9.0,No,Business,0
+A0698,Government,Female,86.0,81.7,5.4,5.9,Yes,Computer Science,0
+A0699,Government,Female,61.0,73.1,6.8,8.5,Yes,Business,0
+A0700,Private,Male,66.0,89.8,6.0,5.2,No,Computer Science,0
+A0701,Private,Female,64.0,81.5,7.9,5.1,No,Business,0
+A0702,Government,Male,79.0,74.0,7.0,8.9,Yes,Computer Science,0
+A0703,Private,Male,50.0,89.7,6.7,5.4,No,Computer Science,0
+A0704,Private,Female,66.0,65.8,9.3,3.7,No,Computer Science,0
+A0705,Private,Female,50.0,70.3,7.5,4.6,No,Business,0
+A0706,Private,Male,68.0,81.6,6.5,8.0,No,Biotechnology,0
+A0707,Private,Female,81.0,84.0,6.2,7.9,No,Biotechnology,0
+A0708,Private,Male,82.0,79.2,5.5,5.1,No,Business,0
+A0709,Government,Female,63.0,74.7,6.9,5.4,Yes,Biotechnology,0
+A0710,Private,Female,79.0,73.5,7.4,7.7,No,Commerce,0
+A0711,Government,Female,70.0,87.3,4.5,8.9,No,Biotechnology,0
+A0712,Government,Male,90.0,78.4,5.2,6.4,No,Computer Science,0
+A0713,Government,Male,70.0,67.3,6.3,7.5,Yes,Business,0
+A0714,Government,Male,33.0,66.7,5.6,8.1,No,Biotechnology,0
+A0715,Private,Female,84.0,91.1,7.1,10.0,No,Business,1
+A0716,Private,Male,66.0,68.8,7.2,4.4,Yes,Biotechnology,0
+A0717,Government,Female,68.0,78.7,6.8,5.3,No,Business,0
+A0718,Government,Female,76.0,89.5,7.7,5.6,No,Computer Science,0
+A0719,Private,Male,53.0,81.4,6.2,8.0,No,Commerce,0
+A0720,Private,Female,73.0,68.4,6.9,6.0,No,Biotechnology,0
+A0721,Government,Male,79.0,65.8,5.7,7.1,No,Business,0
+A0722,Government,Female,77.0,94.7,7.4,6.7,Yes,Biotechnology,0
+A0723,Government,Male,64.0,65.6,7.1,6.5,No,Business,0
+A0724,Government,Female,85.0,70.5,5.4,6.7,No,Biotechnology,0
+A0725,Government,Male,59.0,79.7,6.8,8.4,Yes,Biotechnology,0
+A0726,Government,Female,64.0,73.8,7.0,4.8,No,Commerce,0
+A0727,Government,Female,70.0,81.7,7.4,6.2,No,Commerce,0
+A0728,Government,Female,76.0,61.3,7.4,4.3,No,Biotechnology,0
+A0729,Private,Female,68.0,73.9,6.1,6.9,No,Computer Science,0
+A0730,Government,Female,88.0,82.8,8.0,6.1,No,Computer Science,0
+A0731,Government,Female,76.0,82.8,7.7,8.4,No,Commerce,0
+A0732,Government,Female,73.0,70.3,6.1,6.5,No,Computer Science,0
+A0733,Private,Male,75.0,65.8,5.5,5.7,Yes,Commerce,0
+A0734,Government,Female,82.0,78.1,6.2,6.1,No,Business,0
+A0735,Private,Male,75.0,62.9,5.1,9.6,No,Business,0
+A0736,Government,Male,48.0,88.8,7.3,3.7,No,Commerce,0
+A0737,Private,Female,86.0,77.6,8.5,5.4,No,Biotechnology,0
+A0738,Government,Male,74.0,69.0,8.8,6.6,No,Commerce,0
+A0739,Government,Male,81.0,65.5,5.6,5.4,Yes,Computer Science,0
+A0740,Private,Male,67.0,69.7,8.0,7.4,Yes,Business,0
+A0741,Government,Male,48.0,60.4,7.1,6.4,Yes,Computer Science,0
+A0742,Government,Female,42.0,80.9,3.9,7.0,No,Commerce,0
+A0743,Private,Female,60.0,68.0,6.6,6.7,Yes,Biotechnology,0
+A0744,Private,Female,79.0,80.0,6.4,6.3,No,Computer Science,0
+A0745,Private,Female,89.0,81.4,8.6,4.2,No,Computer Science,0
+A0746,Government,Female,76.0,85.7,5.9,6.8,Yes,Commerce,0
+A0747,Government,Male,58.0,78.5,7.7,3.3,No,Commerce,0
+A0748,Private,Female,62.0,87.3,6.9,5.3,Yes,Computer Science,0
+A0749,Private,Male,90.0,89.9,5.1,7.4,No,Computer Science,0
+A0750,Private,Female,55.0,78.6,6.3,8.6,Yes,Commerce,0
+A0751,Private,Male,99.0,79.2,9.0,10.0,Yes,Commerce,0
+A0752,Government,Female,96.0,70.4,6.8,5.7,Yes,Biotechnology,0
+A0753,Private,Female,100.0,66.1,8.2,4.9,No,Computer Science,0
+A0754,Government,Female,77.0,88.8,8.1,7.4,Yes,Computer Science,0
+A0755,Government,Male,68.0,82.1,6.4,9.9,No,Computer Science,0
+A0756,Government,Male,77.0,82.9,5.3,9.3,No,Computer Science,0
+A0757,Private,Female,84.0,70.1,5.5,4.6,No,Commerce,0
+A0758,Government,Male,64.0,92.2,8.9,6.2,Yes,Biotechnology,0
+A0759,Government,Female,58.0,73.7,7.2,8.0,No,Computer Science,0
+A0760,Government,Male,68.0,68.0,4.7,8.2,Yes,Commerce,0
+A0761,Private,Female,62.0,70.3,8.1,7.6,No,Commerce,0
+A0762,Private,Male,88.0,91.7,4.7,5.7,No,Computer Science,0
+A0763,Government,Male,64.0,64.9,5.9,7.5,No,Commerce,0
+A0764,Government,Male,73.0,68.5,7.1,8.2,Yes,Computer Science,0
+A0765,Government,Female,85.0,98.0,10.0,4.8,No,Commerce,0
+A0766,Government,Male,89.0,85.4,8.1,8.9,No,Biotechnology,0
+A0767,Government,Male,75.0,68.7,6.4,8.3,Yes,Computer Science,1
+A0768,Government,Male,77.0,65.2,7.0,5.2,No,Business,0
+A0769,Government,Female,59.0,59.3,8.2,8.2,Yes,Computer Science,0
+A0770,Private,Male,85.0,77.0,8.8,8.0,No,Business,0
+A0771,Private,Female,88.0,83.3,6.7,8.0,No,Biotechnology,0
+A0772,Government,Female,48.0,91.2,6.7,9.3,Yes,Commerce,0
+A0773,Private,Female,95.0,57.1,5.9,6.5,Yes,Commerce,0
+A0774,Government,Male,63.0,62.7,7.9,7.1,No,Biotechnology,0
+A0775,Private,Female,80.0,74.8,8.3,1.8,No,Commerce,0
+A0776,Private,Female,73.0,98.0,4.5,8.5,Yes,Biotechnology,1
+A0777,Government,Male,71.0,84.9,6.5,8.3,Yes,Commerce,0
+A0778,Government,Male,69.0,79.7,5.4,8.9,No,Computer Science,0
+A0779,Government,Male,59.0,63.8,7.2,4.8,Yes,Biotechnology,0
+A0780,Private,Female,79.0,54.8,5.4,8.2,Yes,Computer Science,0
+A0781,Private,Male,68.0,76.4,5.3,8.3,No,Biotechnology,0
+A0782,Government,Female,55.0,75.0,8.5,5.3,No,Computer Science,0
+A0783,Government,Female,59.0,73.3,6.8,8.4,No,Biotechnology,0
+A0784,Private,Female,55.0,72.2,6.9,7.3,Yes,Business,0
+A0785,Government,Female,65.0,68.5,7.6,3.4,No,Biotechnology,0
+A0786,Private,Female,78.0,66.2,8.3,7.6,No,Biotechnology,0
+A0787,Government,Female,63.0,89.9,6.5,5.1,No,Business,0
+A0788,Private,Female,85.0,67.1,6.5,3.5,No,Computer Science,0
+A0789,Government,Female,70.0,73.2,6.5,7.2,Yes,Commerce,0
+A0790,Private,Male,68.0,75.6,8.4,6.4,No,Commerce,0
+A0791,Government,Female,72.0,83.1,6.9,9.0,No,Biotechnology,0
+A0792,Government,Male,90.0,67.5,6.6,6.8,Yes,Biotechnology,0
+A0793,Private,Male,54.0,85.8,7.5,7.9,No,Commerce,0
+A0794,Private,Female,94.0,70.2,9.4,7.4,No,Biotechnology,1
+A0795,Government,Female,84.0,74.4,7.1,8.3,Yes,Biotechnology,0
+A0796,Government,Male,72.0,92.4,6.6,4.9,Yes,Commerce,0
+A0797,Government,Male,87.0,66.3,9.5,6.9,Yes,Biotechnology,0
+A0798,Government,Male,68.0,83.2,8.7,6.2,No,Business,0
+A0799,Private,Female,76.0,86.0,8.5,7.7,No,Biotechnology,0
+A0800,Government,Female,65.0,79.1,6.3,7.0,No,Commerce,0
+A0801,Private,Male,85.0,74.8,6.2,5.4,Yes,Commerce,0
+A0802,Government,Male,63.0,97.3,4.6,5.9,No,Business,0
+A0803,Government,Female,71.0,75.9,8.3,9.5,No,Biotechnology,0
+A0804,Government,Female,81.0,78.0,7.1,3.5,Yes,Computer Science,0
+A0805,Private,Female,86.0,72.6,4.7,7.8,Yes,Biotechnology,0
+A0806,Private,Male,61.0,77.5,8.6,8.7,No,Commerce,0
+A0807,Government,Female,82.0,85.6,6.6,7.5,No,Biotechnology,0
+A0808,Private,Male,59.0,73.2,6.7,10.0,No,Business,0
+A0809,Government,Male,44.0,54.9,5.0,8.2,No,Computer Science,0
+A0810,Government,Male,62.0,81.1,7.6,7.2,Yes,Biotechnology,0
+A0811,Private,Male,83.0,65.2,7.7,5.7,Yes,Business,0
+A0812,Private,Male,72.0,83.4,6.9,7.2,No,Business,0
+A0813,Government,Female,65.0,76.0,6.5,7.7,No,Computer Science,0
+A0814,Government,Female,73.0,85.4,10.0,6.5,Yes,Business,0
+A0815,Private,Female,72.0,66.5,5.4,5.2,No,Biotechnology,0
+A0816,Private,Female,80.0,70.6,6.1,4.3,No,Commerce,0
+A0817,Private,Female,51.0,72.6,7.9,6.8,Yes,Computer Science,0
+A0818,Government,Male,71.0,61.2,5.7,3.8,Yes,Computer Science,0
+A0819,Government,Male,74.0,87.1,5.6,5.7,No,Commerce,0
+A0820,Government,Male,54.0,59.7,8.5,2.1,No,Biotechnology,0
+A0821,Government,Female,54.0,87.0,7.8,8.0,Yes,Computer Science,0
+A0822,Government,Female,67.0,80.2,7.6,8.6,No,Commerce,0
+A0823,Government,Female,72.0,74.0,7.2,6.6,Yes,Computer Science,0
+A0824,Private,Male,72.0,79.5,6.1,9.8,No,Business,0
+A0825,Government,Female,65.0,79.2,6.7,8.9,No,Computer Science,0
+A0826,Government,Male,64.0,72.0,6.9,7.4,No,Computer Science,0
+A0827,Government,Male,67.0,79.0,8.1,6.3,No,Biotechnology,0
+A0828,Government,Male,76.0,83.3,7.6,5.9,No,Biotechnology,0
+A0829,Private,Female,88.0,66.6,5.8,7.5,Yes,Commerce,0
+A0830,Government,Female,43.0,79.5,8.0,6.2,No,Computer Science,0
+A0831,Government,Female,80.0,49.7,4.8,7.5,Yes,Business,0
+A0832,Government,Male,71.0,56.7,6.6,7.6,Yes,Biotechnology,0
+A0833,Private,Female,79.0,81.6,5.5,6.1,No,Commerce,0
+A0834,Government,Male,87.0,71.8,5.9,8.5,No,Business,0
+A0835,Government,Male,62.0,67.5,9.5,6.1,No,Business,0
+A0836,Government,Female,84.0,75.5,5.1,6.5,No,Commerce,0
+A0837,Private,Female,56.0,72.0,5.9,4.7,Yes,Computer Science,0
+A0838,Government,Female,74.0,66.1,7.7,6.0,No,Commerce,0
+A0839,Government,Male,69.0,59.6,6.4,10.0,Yes,Biotechnology,0
+A0840,Government,Female,73.0,56.3,7.2,4.9,Yes,Commerce,0
+A0841,Government,Male,59.0,83.4,8.9,7.3,No,Computer Science,0
+A0842,Private,Female,78.0,71.8,7.9,5.7,No,Commerce,0
+A0843,Government,Male,93.0,85.7,6.4,2.5,No,Business,0
+A0844,Private,Female,59.0,71.7,6.8,7.5,No,Commerce,0
+A0845,Private,Male,74.0,79.5,7.7,5.5,No,Business,0
+A0846,Private,Female,83.0,74.7,7.8,7.1,Yes,Computer Science,0
+A0847,Private,Female,68.0,76.4,7.0,8.3,Yes,Commerce,0
+A0848,Private,Female,90.0,76.9,7.5,6.9,No,Computer Science,0
+A0849,Private,Male,66.0,71.5,7.5,7.1,Yes,Computer Science,0
+A0850,Private,Male,70.0,63.7,6.9,4.9,No,Business,0
+A0851,Government,Male,59.0,83.7,6.2,7.8,No,Computer Science,0
+A0852,Private,Male,74.0,91.9,8.0,6.2,No,Biotechnology,0
+A0853,Private,Female,72.0,92.6,7.4,2.9,No,Computer Science,0
+A0854,Private,Female,80.0,70.5,4.3,8.0,No,Biotechnology,0
+A0855,Private,Male,64.0,68.7,5.9,8.5,No,Computer Science,0
+A0856,Private,Female,63.0,70.5,6.4,9.2,No,Biotechnology,0
+A0857,Government,Female,78.0,74.2,6.7,10.0,Yes,Commerce,0
+A0858,Government,Male,90.0,75.5,8.6,7.9,No,Commerce,0
+A0859,Private,Female,80.0,66.0,10.0,7.4,No,Business,0
+A0860,Government,Female,96.0,61.2,3.8,8.5,Yes,Computer Science,0
+A0861,Private,Male,79.0,76.5,7.4,4.9,No,Biotechnology,0
+A0862,Government,Female,79.0,45.0,7.1,3.5,No,Commerce,0
+A0863,Government,Female,81.0,75.0,6.8,5.6,Yes,Computer Science,0
+A0864,Private,Male,91.0,66.6,7.7,8.8,No,Computer Science,0
+A0865,Private,Male,88.0,83.8,7.2,5.3,Yes,Biotechnology,0
+A0866,Government,Female,58.0,86.5,6.5,7.3,No,Business,0
+A0867,Private,Female,82.0,86.7,7.0,7.5,No,Commerce,0
+A0868,Private,Male,75.0,72.5,7.7,6.9,Yes,Commerce,0
+A0869,Government,Male,69.0,64.6,7.6,4.2,No,Commerce,0
+A0870,Government,Female,49.0,67.9,7.2,7.1,No,Business,0
+A0871,Private,Male,52.0,78.9,6.2,5.7,Yes,Commerce,0
+A0872,Government,Female,67.0,59.5,10.0,9.6,No,Commerce,0
+A0873,Private,Male,53.0,89.9,7.5,8.5,No,Biotechnology,0
+A0874,Private,Female,68.0,72.7,8.0,5.8,No,Business,0
+A0875,Government,Male,81.0,81.0,6.3,9.7,No,Computer Science,0
+A0876,Government,Female,64.0,58.2,7.2,7.1,Yes,Biotechnology,0
+A0877,Government,Male,73.0,66.7,7.2,3.5,Yes,Biotechnology,0
+A0878,Government,Female,58.0,56.9,4.5,6.4,Yes,Computer Science,0
+A0879,Government,Male,76.0,86.2,6.1,9.4,No,Commerce,0
+A0880,Government,Male,79.0,74.4,6.0,5.0,No,Business,0
+A0881,Government,Male,54.0,81.7,6.2,6.4,No,Computer Science,0
+A0882,Private,Female,62.0,76.6,5.6,4.1,No,Business,0
+A0883,Government,Female,56.0,80.7,7.1,4.3,Yes,Business,0
+A0884,Private,Male,79.0,72.6,8.8,5.0,No,Business,0
+A0885,Government,Male,74.0,74.0,7.2,4.3,Yes,Computer Science,0
+A0886,Private,Female,71.0,75.1,5.5,5.4,Yes,Business,0
+A0887,Government,Female,70.0,80.1,5.7,9.6,No,Biotechnology,0
+A0888,Government,Female,76.0,80.3,6.5,6.4,Yes,Commerce,0
+A0889,Government,Male,76.0,98.0,5.2,7.9,Yes,Biotechnology,0
+A0890,Private,Female,66.0,92.8,7.4,8.5,No,Commerce,0
+A0891,Private,Male,64.0,58.2,8.8,4.5,No,Commerce,0
+A0892,Government,Male,71.0,74.6,6.3,5.0,No,Business,0
+A0893,Government,Male,70.0,71.9,7.1,7.9,Yes,Biotechnology,0
+A0894,Private,Male,99.0,88.8,6.4,5.4,Yes,Computer Science,0
+A0895,Private,Male,67.0,72.8,6.2,7.8,Yes,Commerce,0
+A0896,Private,Male,76.0,80.6,7.2,9.5,Yes,Business,0
+A0897,Government,Female,78.0,52.6,6.1,3.9,No,Computer Science,0
+A0898,Private,Male,90.0,60.9,5.9,5.9,Yes,Business,0
+A0899,Government,Female,61.0,96.9,4.9,6.1,No,Business,0
+A0900,Government,Male,89.0,76.5,7.1,5.6,Yes,Commerce,0
+A0901,Private,Female,70.0,66.0,8.4,5.4,No,Business,1
+A0902,Private,Male,100.0,78.4,7.9,5.6,Yes,Biotechnology,0
+A0903,Private,Male,77.0,65.5,8.9,6.5,Yes,Computer Science,0
+A0904,Government,Female,56.0,73.2,6.1,6.8,Yes,Commerce,0
+A0905,Private,Female,69.0,61.5,8.1,8.2,No,Commerce,0
+A0906,Private,Male,89.0,68.1,5.6,6.5,No,Business,1
+A0907,Government,Female,73.0,71.8,7.9,8.5,No,Computer Science,0
+A0908,Private,Female,71.0,87.2,9.1,5.4,Yes,Computer Science,0
+A0909,Government,Male,81.0,80.6,7.6,4.3,No,Commerce,0
+A0910,Government,Male,68.0,82.4,9.2,6.0,No,Biotechnology,0
+A0911,Private,Male,69.0,75.7,6.2,7.3,No,Computer Science,0
+A0912,Private,Female,60.0,84.2,6.8,8.0,No,Commerce,0
+A0913,Government,Female,94.0,67.3,5.8,9.1,No,Computer Science,0
+A0914,Private,Female,56.0,68.7,7.0,7.0,No,Business,0
+A0915,Private,Male,74.0,80.1,7.4,7.9,No,Biotechnology,0
+A0916,Government,Female,78.0,73.2,7.0,9.0,No,Commerce,0
+A0917,Government,Female,72.0,75.9,6.4,5.1,Yes,Commerce,0
+A0918,Government,Female,56.0,74.4,6.4,6.1,Yes,Commerce,0
+A0919,Private,Male,59.0,88.5,7.4,10.0,Yes,Biotechnology,0
+A0920,Private,Female,79.0,89.1,6.8,8.0,Yes,Computer Science,0
+A0921,Private,Female,62.0,69.7,5.5,7.4,No,Commerce,0
+A0922,Private,Male,45.0,58.4,4.5,8.1,No,Biotechnology,0
+A0923,Government,Female,77.0,68.9,6.2,4.1,No,Business,0
+A0924,Private,Female,61.0,67.0,5.2,5.3,No,Business,0
+A0925,Private,Female,80.0,84.3,5.9,4.7,No,Computer Science,0
+A0926,Private,Male,69.0,85.2,6.4,7.3,Yes,Biotechnology,0
+A0927,Private,Female,69.0,65.7,6.8,5.8,Yes,Biotechnology,0
+A0928,Private,Female,73.0,68.5,6.1,6.7,No,Biotechnology,0
+A0929,Government,Female,57.0,61.2,9.8,5.9,No,Commerce,0
+A0930,Private,Female,61.0,77.3,5.4,3.6,No,Biotechnology,0
+A0931,Government,Female,69.0,75.6,8.6,8.1,No,Computer Science,0
+A0932,Private,Male,57.0,83.9,6.8,3.3,Yes,Biotechnology,0
+A0933,Private,Female,81.0,81.0,6.1,5.2,No,Business,0
+A0934,Government,Female,68.0,82.1,7.8,4.1,No,Biotechnology,0
+A0935,Government,Female,53.0,60.6,6.4,4.9,No,Biotechnology,0
+A0936,Private,Male,65.0,69.7,6.0,6.9,No,Business,0
+A0937,Private,Male,73.0,85.5,9.3,8.7,Yes,Computer Science,0
+A0938,Government,Female,66.0,70.6,4.1,3.7,Yes,Biotechnology,0
+A0939,Government,Female,77.0,59.7,6.7,5.5,Yes,Computer Science,0
+A0940,Private,Female,79.0,84.1,7.2,3.4,No,Commerce,0
+A0941,Private,Female,100.0,70.2,8.8,5.4,No,Business,0
+A0942,Private,Female,87.0,86.6,6.5,6.6,No,Biotechnology,0
+A0943,Government,Male,51.0,75.8,10.0,7.9,No,Business,0
+A0944,Government,Female,67.0,73.2,8.0,2.7,Yes,Business,0
+A0945,Private,Male,69.0,89.6,3.9,7.5,No,Commerce,0
+A0946,Private,Male,79.0,63.0,5.1,4.7,Yes,Computer Science,0
+A0947,Private,Female,60.0,90.3,7.3,4.3,No,Computer Science,0
+A0948,Government,Female,65.0,69.6,5.5,6.6,Yes,Computer Science,0
+A0949,Government,Female,56.0,77.6,7.7,7.6,No,Biotechnology,0
+A0950,Government,Female,64.0,77.7,6.4,6.3,No,Biotechnology,0
+A0951,Government,Male,65.0,71.7,5.4,4.5,Yes,Computer Science,0
+A0952,Private,Male,68.0,68.4,5.7,6.3,No,Business,0
+A0953,Government,Male,57.0,72.3,8.1,5.2,No,Commerce,0
+A0954,Private,Male,85.0,65.9,4.4,7.6,Yes,Commerce,0
+A0955,Private,Male,78.0,95.6,8.4,8.4,Yes,Commerce,0
+A0956,Government,Male,53.0,71.2,8.4,8.3,No,Commerce,0
+A0957,Government,Female,72.0,87.6,6.6,6.5,Yes,Business,0
+A0958,Private,Female,52.0,86.3,5.2,8.5,Yes,Biotechnology,0
+A0959,Private,Male,89.0,79.6,7.7,4.7,No,Computer Science,0
+A0960,Government,Female,93.0,74.6,6.4,9.7,No,Biotechnology,0
+A0961,Government,Male,71.0,77.9,5.0,4.7,Yes,Computer Science,0
+A0962,Government,Male,61.0,81.7,9.5,2.8,No,Business,0
+A0963,Private,Female,63.0,77.0,5.9,9.0,No,Commerce,0
+A0964,Government,Male,66.0,60.3,5.1,5.2,No,Biotechnology,0
+A0965,Private,Male,71.0,57.8,7.4,6.7,No,Computer Science,0
+A0966,Private,Male,90.0,91.1,6.9,4.6,Yes,Commerce,0
+A0967,Private,Female,84.0,49.7,8.9,10.0,Yes,Commerce,0
+A0968,Private,Male,85.0,78.0,6.5,9.8,No,Business,0
+A0969,Government,Female,74.0,73.7,6.5,9.3,No,Computer Science,0
+A0970,Government,Male,57.0,77.6,7.4,6.7,No,Commerce,0
+A0971,Private,Female,62.0,64.6,7.3,8.3,No,Biotechnology,0
+A0972,Government,Female,73.0,79.5,7.3,6.4,No,Computer Science,0
+A0973,Government,Male,56.0,78.1,7.4,8.5,No,Computer Science,0
+A0974,Government,Male,76.0,98.0,7.2,5.8,Yes,Biotechnology,0
+A0975,Private,Male,82.0,77.3,6.5,9.4,No,Commerce,0
+A0976,Private,Female,79.0,89.5,8.1,5.7,No,Computer Science,0
+A0977,Government,Female,79.0,61.0,6.5,5.9,No,Business,0
+A0978,Government,Male,48.0,86.2,8.0,5.7,No,Business,0
+A0979,Private,Female,89.0,78.3,8.8,6.8,No,Business,0
+A0980,Government,Female,52.0,78.7,6.1,5.8,Yes,Business,0
+A0981,Private,Female,70.0,78.8,10.0,7.4,Yes,Biotechnology,0
+A0982,Private,Male,80.0,93.1,6.1,5.6,Yes,Biotechnology,0
+A0983,Private,Male,77.0,78.6,6.1,7.9,Yes,Computer Science,0
+A0984,Private,Male,55.0,68.2,7.7,9.2,Yes,Business,0
+A0985,Private,Female,58.0,69.8,7.6,6.6,No,Business,0
+A0986,Government,Male,76.0,84.2,7.1,10.0,No,Computer Science,0
+A0987,Government,Male,79.0,80.5,8.1,8.5,No,Business,0
+A0988,Private,Female,58.0,60.7,7.3,10.0,No,Computer Science,0
+A0989,Private,Female,77.0,81.1,9.7,6.4,No,Business,0
+A0990,Government,Female,52.0,65.2,6.9,3.5,Yes,Computer Science,0
+A0991,Private,Male,80.0,80.4,5.9,5.2,No,Commerce,0
+A0992,Government,Male,61.0,67.9,6.3,5.4,Yes,Business,0
+A0993,Government,Male,73.0,73.2,7.6,4.8,Yes,Business,0
+A0994,Government,Female,71.0,70.6,7.6,2.5,No,Computer Science,0
+A0995,Private,Female,87.0,91.2,7.3,8.3,No,Computer Science,0
+A0996,Government,Female,75.0,80.0,5.9,3.2,Yes,Computer Science,0
+A0997,Government,Female,64.0,88.6,8.4,8.2,No,Business,0
+A0998,Government,Male,77.0,98.0,9.5,10.0,Yes,Computer Science,1
+A0999,Government,Female,100.0,76.5,7.0,5.1,Yes,Biotechnology,0
+A1000,Private,Female,82.0,91.0,9.4,7.2,No,Biotechnology,0
+A1001,Private,Female,71.0,69.0,8.1,5.8,No,Biotechnology,0
+A1002,Government,Male,61.0,88.5,9.9,8.0,No,Biotechnology,0
+A1003,Government,Female,64.0,67.9,7.6,4.4,No,Biotechnology,0
+A1004,Government,Female,81.0,75.8,7.2,6.3,No,Computer Science,0
+A1005,Government,Male,60.0,81.4,8.1,8.5,Yes,Biotechnology,0
+A1006,Government,Female,72.0,82.9,6.4,6.4,No,Business,0
+A1007,Private,Female,91.0,63.3,7.5,3.6,No,Computer Science,0
+A1008,Private,Male,74.0,67.3,8.7,8.7,No,Business,0
+A1009,Government,Male,58.0,82.1,8.1,4.2,No,Biotechnology,0
+A1010,Private,Female,100.0,72.3,7.0,6.6,No,Biotechnology,0
+A1011,Private,Female,95.0,62.0,7.3,7.5,Yes,Biotechnology,0
+A1012,Government,Male,79.0,75.3,8.0,6.7,No,Business,0
+A1013,Government,Female,89.0,74.8,7.9,10.0,Yes,Business,0
+A1014,Government,Female,69.0,77.8,8.0,7.8,Yes,Business,0
+A1015,Private,Female,81.0,81.3,7.4,6.1,No,Computer Science,0
+A1016,Private,Female,66.0,80.7,5.9,7.6,No,Business,0
+A1017,Government,Male,54.0,68.3,6.1,6.9,No,Commerce,0
+A1018,Government,Female,100.0,71.9,7.6,6.6,No,Computer Science,0
+A1019,Private,Female,54.0,85.3,8.1,6.9,No,Biotechnology,0
+A1020,Government,Male,76.0,70.6,7.9,5.7,Yes,Business,0
+A1021,Government,Male,76.0,72.0,6.1,6.9,No,Commerce,0
+A1022,Government,Male,79.0,61.0,6.8,5.6,Yes,Commerce,0
+A1023,Government,Female,71.0,75.7,5.5,3.1,No,Biotechnology,0
+A1024,Private,Female,71.0,79.5,5.2,8.6,No,Computer Science,0
+A1025,Government,Female,74.0,56.2,7.1,5.5,Yes,Business,0
+A1026,Private,Female,78.0,65.3,8.8,6.8,No,Business,0
+A1027,Private,Female,72.0,61.8,7.1,5.1,No,Biotechnology,0
+A1028,Private,Female,71.0,83.9,9.5,5.2,No,Computer Science,0
+A1029,Private,Male,55.0,56.9,6.8,4.6,No,Commerce,0
+A1030,Government,Male,98.0,75.2,7.0,8.2,No,Business,0
+A1031,Government,Male,79.0,83.2,5.7,8.6,No,Computer Science,0
+A1032,Private,Female,75.0,77.9,6.5,6.5,Yes,Commerce,0
+A1033,Private,Female,64.0,71.6,5.5,5.5,No,Business,0
+A1034,Government,Female,59.0,79.5,5.0,3.5,No,Biotechnology,0
+A1035,Private,Male,83.0,86.4,5.5,7.9,No,Computer Science,0
+A1036,Private,Female,70.0,74.9,7.1,5.3,No,Computer Science,0
+A1037,Government,Male,80.0,53.6,6.0,4.5,Yes,Computer Science,0
+A1038,Government,Male,54.0,87.5,6.4,6.6,No,Business,0
+A1039,Government,Male,92.0,80.0,7.5,5.9,No,Biotechnology,0
+A1040,Private,Male,84.0,75.7,5.0,3.8,No,Computer Science,0
+A1041,Government,Male,71.0,56.2,7.1,4.0,Yes,Business,0
+A1042,Government,Male,78.0,73.0,8.1,7.1,No,Business,0
+A1043,Government,Male,82.0,67.2,8.2,5.3,No,Computer Science,0
+A1044,Private,Female,55.0,63.8,7.7,7.4,No,Commerce,0
+A1045,Government,Male,94.0,74.6,6.9,6.8,No,Biotechnology,0
+A1046,Government,Female,78.0,70.6,6.2,8.4,No,Computer Science,0
+A1047,Private,Male,63.0,71.3,6.9,5.0,No,Computer Science,0
+A1048,Private,Female,58.0,83.4,9.1,6.9,Yes,Commerce,0
+A1049,Private,Female,85.0,78.6,7.4,7.6,No,Business,0
+A1050,Government,Male,75.0,71.0,6.9,5.4,No,Business,0
+A1051,Private,Female,78.0,69.8,7.7,8.5,Yes,Commerce,0
+A1052,Government,Female,72.0,71.5,7.1,3.5,No,Business,0
+A1053,Private,Female,59.0,73.5,7.3,5.0,Yes,Computer Science,0
+A1054,Government,Female,79.0,81.8,6.7,3.4,No,Computer Science,0
+A1055,Government,Female,69.0,65.6,6.5,5.2,No,Computer Science,0
+A1056,Government,Male,72.0,90.6,8.3,6.2,No,Computer Science,0
+A1057,Government,Male,100.0,81.8,4.5,8.0,Yes,Business,0
+A1058,Government,Male,83.0,48.6,7.6,6.2,Yes,Computer Science,0
+A1059,Government,Male,84.0,76.9,6.4,5.4,No,Biotechnology,0
+A1060,Government,Male,100.0,86.4,4.5,3.7,No,Business,0
+A1061,Government,Female,77.0,79.9,5.7,4.3,Yes,Business,0
+A1062,Government,Female,74.0,71.9,7.0,7.1,No,Computer Science,0
+A1063,Government,Male,63.0,75.4,7.1,8.1,No,Computer Science,0
+A1064,Private,Male,66.0,77.8,8.0,5.7,No,Computer Science,0
+A1065,Government,Male,45.0,83.7,8.1,8.7,Yes,Computer Science,0
+A1066,Government,Male,82.0,61.8,5.0,4.8,Yes,Biotechnology,0
+A1067,Government,Male,56.0,69.9,7.5,5.8,No,Biotechnology,0
+A1068,Government,Female,84.0,92.4,7.9,5.9,No,Business,0
+A1069,Private,Male,71.0,76.3,7.3,9.3,No,Biotechnology,0
+A1070,Government,Female,74.0,91.3,7.7,6.7,Yes,Biotechnology,0
+A1071,Private,Female,71.0,98.0,4.5,3.3,No,Biotechnology,0
+A1072,Government,Female,90.0,71.1,5.7,8.2,No,Commerce,0
+A1073,Private,Female,88.0,64.0,8.8,9.8,Yes,Biotechnology,0
+A1074,Private,Female,72.0,73.3,6.6,6.1,No,Computer Science,0
+A1075,Government,Female,60.0,87.0,9.9,4.9,No,Biotechnology,0
+A1076,Private,Female,84.0,88.4,5.3,8.1,No,Commerce,1
+A1077,Private,Male,59.0,98.0,9.0,10.0,No,Biotechnology,1
+A1078,Private,Female,52.0,75.6,6.2,8.0,No,Commerce,0
+A1079,Government,Male,78.0,80.9,8.1,3.6,No,Biotechnology,0
+A1080,Government,Female,88.0,68.9,6.6,7.9,Yes,Business,0
+A1081,Government,Male,67.0,50.9,7.2,7.2,No,Business,0
+A1082,Private,Male,77.0,75.6,7.8,4.8,Yes,Commerce,0
+A1083,Private,Male,67.0,64.5,6.2,8.8,Yes,Business,0
+A1084,Private,Female,81.0,82.4,8.0,7.3,No,Computer Science,0
+A1085,Private,Male,86.0,57.2,6.7,8.9,No,Commerce,0
+A1086,Private,Female,69.0,68.6,7.2,4.6,No,Biotechnology,0
+A1087,Private,Male,59.0,78.7,3.6,7.2,Yes,Business,0
+A1088,Private,Female,53.0,79.7,6.6,4.9,Yes,Computer Science,0
+A1089,Government,Female,84.0,75.5,8.6,6.9,Yes,Computer Science,0
+A1090,Private,Male,57.0,94.7,7.9,9.2,Yes,Computer Science,0
+A1091,Government,Male,77.0,91.7,8.2,3.9,Yes,Commerce,0
+A1092,Private,Male,82.0,69.2,7.1,4.0,No,Business,0
+A1093,Government,Female,65.0,92.1,9.2,8.2,Yes,Business,0
+A1094,Government,Male,70.0,93.6,7.4,6.5,No,Biotechnology,0
+A1095,Government,Female,85.0,74.8,6.1,8.6,Yes,Computer Science,0
+A1096,Government,Male,61.0,76.5,8.1,5.0,No,Business,0
+A1097,Private,Male,60.0,75.5,8.2,6.6,Yes,Commerce,0
+A1098,Private,Male,69.0,69.6,7.8,7.7,Yes,Computer Science,0
+A1099,Government,Female,89.0,70.5,6.5,6.9,No,Commerce,0
+A1100,Government,Male,93.0,89.2,7.4,3.3,Yes,Business,0
+A1101,Government,Male,71.0,80.4,8.8,10.0,Yes,Business,0
+A1102,Government,Male,63.0,70.5,7.6,6.9,No,Business,0
+A1103,Government,Female,86.0,66.7,5.1,4.1,No,Business,0
+A1104,Government,Female,50.0,68.4,6.2,7.1,No,Commerce,0
+A1105,Private,Male,75.0,74.4,6.1,7.3,Yes,Commerce,0
+A1106,Private,Female,71.0,85.1,6.0,8.3,Yes,Computer Science,0
+A1107,Government,Male,89.0,67.4,4.3,8.2,No,Commerce,0
+A1108,Government,Female,90.0,85.0,9.5,6.1,No,Business,0
+A1109,Private,Female,60.0,78.0,5.9,3.4,Yes,Business,0
+A1110,Private,Male,74.0,77.4,6.0,7.3,Yes,Business,0
+A1111,Government,Female,65.0,86.3,4.5,3.5,No,Computer Science,0
+A1112,Government,Male,68.0,84.4,8.1,8.7,No,Computer Science,0
+A1113,Government,Female,80.0,62.0,6.9,5.2,Yes,Business,0
+A1114,Private,Male,68.0,65.2,6.5,7.6,No,Business,0
+A1115,Private,Female,75.0,73.7,6.6,5.3,No,Commerce,0
+A1116,Government,Female,84.0,79.6,7.8,5.6,Yes,Business,0
+A1117,Private,Female,92.0,89.6,6.4,5.1,No,Commerce,0
+A1118,Government,Male,76.0,76.7,4.4,7.8,No,Computer Science,0
+A1119,Government,Female,74.0,93.0,5.3,5.4,Yes,Commerce,0
+A1120,Private,Female,58.0,68.9,5.3,7.9,Yes,Biotechnology,0
+A1121,Government,Female,93.0,70.6,7.4,5.4,Yes,Business,0
+A1122,Private,Male,78.0,72.9,8.2,6.1,Yes,Biotechnology,0
+A1123,Government,Male,74.0,67.8,8.9,6.6,No,Computer Science,0
+A1124,Government,Male,73.0,87.6,4.9,6.8,No,Biotechnology,0
+A1125,Government,Male,77.0,48.3,7.8,4.8,No,Biotechnology,0
+A1126,Government,Male,82.0,71.0,6.2,7.8,No,Business,0
+A1127,Private,Male,84.0,87.5,10.0,6.0,No,Computer Science,0
+A1128,Government,Male,93.0,72.9,8.8,7.5,Yes,Business,0
+A1129,Private,Female,75.0,86.7,9.2,6.5,No,Computer Science,0
+A1130,Government,Male,95.0,98.0,8.0,7.6,Yes,Computer Science,0
+A1131,Private,Male,86.0,76.8,7.5,5.8,Yes,Biotechnology,0
+A1132,Government,Female,71.0,87.7,6.5,5.1,No,Commerce,0
+A1133,Private,Male,50.0,98.0,6.2,7.3,No,Business,0
+A1134,Private,Male,73.0,80.0,6.0,5.6,Yes,Commerce,0
+A1135,Private,Female,92.0,75.5,7.8,9.1,No,Computer Science,0
+A1136,Private,Male,62.0,85.0,9.0,6.6,Yes,Biotechnology,0
+A1137,Private,Male,73.0,87.8,6.5,4.0,No,Business,0
+A1138,Private,Male,74.0,75.6,6.1,5.4,No,Commerce,0
+A1139,Government,Male,84.0,71.2,5.1,4.7,No,Computer Science,0
+A1140,Private,Female,67.0,93.2,7.3,8.4,Yes,Commerce,0
+A1141,Private,Female,61.0,73.3,8.6,7.9,No,Commerce,0
+A1142,Government,Female,79.0,87.9,8.7,6.4,Yes,Biotechnology,0
+A1143,Government,Female,62.0,78.6,8.8,7.0,No,Commerce,0
+A1144,Private,Female,48.0,94.3,7.5,6.3,No,Biotechnology,0
+A1145,Private,Female,96.0,67.5,7.1,8.0,Yes,Computer Science,0
+A1146,Government,Female,84.0,67.5,8.7,7.4,No,Business,0
+A1147,Government,Male,96.0,84.5,5.6,7.8,Yes,Biotechnology,0
+A1148,Government,Female,83.0,64.7,6.4,6.2,No,Biotechnology,0
+A1149,Government,Female,81.0,77.2,9.2,5.4,No,Computer Science,0
+A1150,Government,Male,77.0,91.5,5.6,7.7,No,Biotechnology,1
+A1151,Government,Male,70.0,58.2,7.0,9.3,No,Commerce,0
+A1152,Government,Female,79.0,80.0,7.8,8.5,No,Business,0
+A1153,Government,Male,65.0,88.1,7.1,9.3,No,Business,0
+A1154,Government,Female,58.0,75.7,8.5,6.8,No,Business,0
+A1155,Government,Female,68.0,66.7,9.0,4.8,Yes,Business,0
+A1156,Government,Male,89.0,73.4,7.6,4.9,No,Commerce,0
+A1157,Private,Female,56.0,67.6,8.8,9.0,Yes,Business,0
+A1158,Private,Male,56.0,76.7,5.8,3.1,Yes,Biotechnology,0
+A1159,Private,Male,80.0,73.2,6.8,9.2,No,Commerce,0
+A1160,Private,Female,67.0,70.9,10.0,5.1,Yes,Commerce,0
+A1161,Government,Female,78.0,80.7,9.5,10.0,No,Biotechnology,0
+A1162,Government,Male,85.0,91.8,5.3,6.4,Yes,Commerce,0
+A1163,Private,Male,78.0,79.3,7.0,7.8,No,Commerce,0
+A1164,Private,Male,64.0,89.4,7.2,10.0,Yes,Biotechnology,0
+A1165,Private,Female,89.0,91.8,7.5,5.9,Yes,Business,0
+A1166,Government,Male,82.0,70.1,8.7,5.9,No,Computer Science,0
+A1167,Government,Male,72.0,78.7,9.4,5.2,No,Biotechnology,0
+A1168,Private,Male,72.0,71.8,7.0,4.7,Yes,Biotechnology,0
+A1169,Private,Female,77.0,61.2,8.5,5.9,No,Business,0
+A1170,Government,Female,68.0,79.6,7.8,5.5,No,Commerce,0
+A1171,Government,Female,51.0,65.5,7.0,4.2,No,Business,0
+A1172,Government,Male,82.0,80.8,4.8,6.1,Yes,Business,0
+A1173,Private,Female,81.0,60.4,8.3,7.3,No,Biotechnology,0
+A1174,Private,Female,42.0,77.7,7.8,4.9,No,Commerce,0
+A1175,Government,Female,79.0,60.3,7.5,6.2,Yes,Computer Science,0
+A1176,Private,Male,95.0,82.7,5.7,9.0,Yes,Computer Science,0
+A1177,Government,Female,57.0,72.1,9.5,3.9,Yes,Biotechnology,0
+A1178,Government,Male,71.0,71.1,7.2,10.0,No,Biotechnology,0
+A1179,Private,Female,70.0,87.3,5.5,5.3,No,Commerce,0
+A1180,Government,Male,94.0,72.8,5.3,6.9,No,Commerce,0
+A1181,Government,Female,87.0,77.1,7.9,8.8,No,Computer Science,0
+A1182,Government,Female,61.0,74.0,7.9,9.4,No,Biotechnology,0
+A1183,Private,Male,76.0,81.1,6.4,7.3,No,Biotechnology,0
+A1184,Government,Male,100.0,86.4,7.6,5.2,No,Computer Science,0
+A1185,Private,Female,64.0,84.4,7.9,5.1,No,Commerce,0
+A1186,Government,Female,72.0,71.3,7.2,5.5,Yes,Business,0
+A1187,Government,Male,79.0,88.1,6.1,9.9,Yes,Business,0
+A1188,Private,Female,64.0,66.8,8.2,5.8,No,Business,0
+A1189,Government,Female,95.0,68.6,8.1,7.1,No,Business,0
+A1190,Government,Female,66.0,74.7,7.7,4.6,Yes,Business,0
+A1191,Government,Female,54.0,86.5,5.9,4.4,Yes,Computer Science,0
+A1192,Private,Male,65.0,64.3,5.3,6.5,No,Biotechnology,0
+A1193,Government,Female,80.0,84.9,7.1,5.9,No,Commerce,0
+A1194,Government,Male,62.0,75.5,8.2,6.0,No,Business,0
+A1195,Private,Female,76.0,71.7,8.4,3.8,No,Biotechnology,0
+A1196,Private,Female,79.0,87.0,7.8,6.4,No,Commerce,0
+A1197,Government,Female,56.0,68.0,6.4,9.3,No,Business,0
+A1198,Government,Female,65.0,98.0,6.0,5.0,No,Commerce,0
+A1199,Private,Male,77.0,74.2,7.0,8.1,Yes,Computer Science,0
+A1200,Government,Female,81.0,77.5,7.0,1.0,No,Computer Science,0

@@ -12,6 +12,7 @@ import SHAPAnalysis from './pages/SHAPAnalysis';
 import LIMEAnalysis from './pages/LIMEAnalysis';
 import Insights from './pages/Insights';
 import Report from './pages/Report';
+import TextBiasAudit from './pages/TextBiasAudit';
 
 import { AuditProvider } from './context/AuditContext';
 import AppLayout from './components/layout/AppLayout';
@@ -26,6 +27,7 @@ function App() {
           <ErrorBoundary>
             <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/text-bias-audit" element={<TextBiasAudit />} />
             <Route path="/upload" element={<Upload />} />
             <Route path="/dataset" element={<DatasetOverview />} />
             <Route path="/health" element={<DataHealth />} />

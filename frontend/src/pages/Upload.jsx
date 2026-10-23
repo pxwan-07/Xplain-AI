@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuditContext } from '../context/AuditContext';
 import api from '../services/api';
@@ -7,10 +7,18 @@ const Upload = () => {
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
-  const { setAuditState, setDataset } = useContext(AuditContext);
+  const { setAuditState, setDataset, auditState, updateAuditName } = useContext(AuditContext);
   const navigate = useNavigate();
 
+  const [auditName, setAuditName] = useState(() => auditState?.name || '');
+  const [nameError, setNameError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (auditState?.name) {
+      setAuditName(auditState.name);
+    }
+  }, [auditState?.name]);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -50,6 +58,10 @@ const Upload = () => {
       return;
     }
 
+    const trimmedName = auditName.trim();
+    const finalName = trimmedName ? trimmedName.slice(0, 100) : "Untitled Audit";
+    updateAuditName(finalName);
+
     const formData = new FormData();
     formData.append('file', file);
 
@@ -66,6 +78,7 @@ const Upload = () => {
         } else {
           setAuditState(prev => ({
             ...prev,
+            name: finalName,
             dataset: responseData.data
           }));
         }
@@ -99,6 +112,51 @@ const Upload = () => {
       
       <div className="glass p-8 text-center mt-6">
         <form onSubmit={handleUpload} className="flex flex-col gap-6 items-center w-full">
+          {/* Audit Name Field */}
+          <div className="w-full text-left space-y-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="audit-name-input" className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                Audit Name
+              </label>
+              <span className={`text-xs ${auditName.length >= 90 ? 'text-warning font-semibold' : 'text-text-muted'}`}>
+                {auditName.length}/100
+              </span>
+            </div>
+            <input
+              id="audit-name-input"
+              type="text"
+              value={auditName}
+              onChange={(e) => {
+                const val = e.target.value;
+                setAuditName(val);
+                if (val.trim()) {
+                  setNameError('');
+                  updateAuditName(val);
+                }
+              }}
+              onBlur={() => {
+                const trimmed = auditName.trim();
+                if (!trimmed) {
+                  setAuditName('Untitled Audit');
+                  updateAuditName('Untitled Audit');
+                } else {
+                  setAuditName(trimmed.slice(0, 100));
+                  updateAuditName(trimmed.slice(0, 100));
+                }
+              }}
+              placeholder="e.g., Recruitment Policy Bias Audit"
+              maxLength={100}
+              className="glass-input text-sm sm:text-base text-text"
+              style={{ color: 'var(--text)' }}
+            />
+            {nameError ? (
+              <p className="text-xs text-danger font-medium">{nameError}</p>
+            ) : (
+              <p className="text-xs text-text-muted">
+                Give your audit a descriptive title so you can easily reference it on your dashboard.
+              </p>
+            )}
+          </div>
           {!file ? (
             <div 
               className={`group w-full border-2 rounded-2xl p-10 flex flex-col items-center justify-center transition-all duration-300 relative ${

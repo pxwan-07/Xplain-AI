@@ -186,16 +186,26 @@ export const AuditProvider = ({ children }) => {
     }));
   };
 
-  const createAudit = async () => {
-    const newState = getInitialState();
+  const createAudit = async (initialName) => {
+    const trimmed = typeof initialName === 'string' ? initialName.trim() : '';
+    const nameToUse = trimmed ? trimmed.slice(0, 100) : "Untitled Audit";
+    const newState = {
+      ...getInitialState(),
+      name: nameToUse
+    };
     try {
       const res = await api.post('/audits/', newState);
       if (res.data.status === 'success') {
-        setAuditState(newState);
+        const createdState = res.data.data.audit.audit_state || newState;
+        setAuditState(createdState);
         localStorage.setItem('xplain_active_audit_id', newState.auditId);
+        return { success: true, audit: createdState };
       }
+      return { success: false, error: res.data.message || "Failed to create audit" };
     } catch (err) {
       console.error("Failed to create new audit", err);
+      const msg = err.response?.data?.message || err.message || "Network error while creating audit";
+      return { success: false, error: msg };
     }
   };
 
@@ -205,20 +215,63 @@ export const AuditProvider = ({ children }) => {
       if (res.data.status === 'success') {
         setAuditState(res.data.data.audit.audit_state);
         localStorage.setItem('xplain_active_audit_id', auditId);
+        return { success: true };
       }
+      return { success: false, error: res.data.message || "Failed to load audit" };
     } catch (err) {
       console.error("Failed to load audit", err);
+      const msg = err.response?.data?.message || err.message || "Network error while loading audit";
+      return { success: false, error: msg };
     }
   };
 
   const deleteAudit = async (auditId) => {
     try {
-      await api.delete(`/audits/${auditId}`);
-      if (auditState.auditId === auditId) {
-        resetAudit();
+      const res = await api.delete(`/audits/${auditId}`);
+      if (res.data.status === 'success') {
+        if (auditState.auditId === auditId) {
+          localStorage.removeItem('xplain_active_audit_id');
+          setAuditState(getInitialState());
+        }
+        return { success: true };
       }
+      return { success: false, error: res.data.message || "Failed to delete audit" };
     } catch (err) {
       console.error("Failed to delete audit", err);
+      if (err.response?.status === 404 || err.response?.data?.message === "Audit not found") {
+        if (auditState.auditId === auditId) {
+          localStorage.removeItem('xplain_active_audit_id');
+          setAuditState(getInitialState());
+        }
+        return { success: true, alreadyDeleted: true };
+      }
+      const msg = err.response?.data?.message || err.response?.data?.error || err.message || "Network error while deleting audit";
+      return { success: false, error: msg };
+    }
+  };
+
+  const renameAudit = async (auditId, newName) => {
+    const trimmed = typeof newName === 'string' ? newName.trim() : '';
+    if (!trimmed) {
+      return { success: false, error: "Audit name cannot be empty" };
+    }
+    if (trimmed.length > 100) {
+      return { success: false, error: "Audit name cannot exceed 100 characters" };
+    }
+
+    try {
+      const res = await api.put(`/audits/${auditId}`, { name: trimmed });
+      if (res.data.status === 'success') {
+        if (auditState.auditId === auditId) {
+          setAuditState(prev => ({ ...prev, name: trimmed }));
+        }
+        return { success: true, name: trimmed };
+      }
+      return { success: false, error: res.data.message || "Failed to rename audit" };
+    } catch (err) {
+      console.error("Failed to rename audit", err);
+      const msg = err.response?.data?.message || err.message || "Network error while renaming audit";
+      return { success: false, error: msg };
     }
   };
 
@@ -227,7 +280,8 @@ export const AuditProvider = ({ children }) => {
   };
 
   const updateAuditName = (name) => {
-    handleSetAuditState(prev => ({ ...prev, name }));
+    const trimmed = typeof name === 'string' ? name.slice(0, 100) : name;
+    handleSetAuditState(prev => ({ ...prev, name: trimmed }));
   };
 
   const setReport = (reportMeta) => {
@@ -263,6 +317,7 @@ export const AuditProvider = ({ children }) => {
       createAudit,
       loadAudit,
       deleteAudit,
+      renameAudit,
       saveAudit: () => saveAudit(auditState),
       resetAudit,
       updateAuditName,

@@ -7,6 +7,7 @@ import { useLocation } from 'react-router-dom';
 const getPageTitle = (pathname) => {
   const routes = {
     '/': 'Dashboard',
+    '/text-bias-audit': 'Text Bias Audit',
     '/upload': 'Upload Dataset',
     '/dataset': 'Dataset Overview',
     '/data-health': 'Data Health',
@@ -37,7 +38,9 @@ const AuditHeaderInfo = () => {
       )}
       <div className="flex items-center gap-2 text-sm bg-[var(--hover-tonal)] px-3 sm:px-4 py-1.5 rounded-full border border-[var(--glass-border)] shadow-sm backdrop-blur-md">
         <span className="text-text-muted font-medium hidden sm:inline">Audit:</span>
-        <span className="text-text font-semibold hidden sm:inline mr-2 truncate max-w-[120px]">{auditState.name}</span>
+        <span className="text-text font-semibold hidden sm:inline mr-2 truncate max-w-[180px] lg:max-w-[260px]" title={auditState.name}>
+          {auditState.name}
+        </span>
         <div className={`badge ${
           auditState.status === 'completed' ? 'badge-pass' :
           auditState.status === 'in_progress' ? 'badge-warning' :

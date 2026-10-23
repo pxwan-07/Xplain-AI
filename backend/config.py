@@ -28,6 +28,10 @@ class Config:
     MAX_CATEGORICAL_CARDINALITY = int(os.environ.get('MAX_CATEGORICAL_CARDINALITY', 50))
     ARTIFACT_RETENTION_DAYS = int(os.environ.get('ARTIFACT_RETENTION_DAYS', 30))
 
+    # Text Bias Audit - Local Ollama Summarization (Phase T2)
+    OLLAMA_BASE_URL = os.environ.get('OLLAMA_BASE_URL', 'http://localhost:11434').rstrip('/')
+    OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'llama3.2:latest').strip()
+
     @classmethod
     def validate(cls):
         """

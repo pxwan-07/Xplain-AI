@@ -50,6 +50,7 @@ def delete_audit(audit_id):
     success, err = AuditService.delete_audit(audit_id)
     if not success:
         if err == "Audit not found":
-            return error_response(err, 404)
+            # Idempotent DELETE: resource is already deleted / not present
+            return success_response({"message": "Audit already deleted"}, 200)
         return error_response(err, 400)
     return success_response({"message": "Audit deleted successfully"}, 200)

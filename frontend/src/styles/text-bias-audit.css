@@ -1,0 +1,554 @@
+/* ==============================================================================
+   Text Bias Audit — Scoped Comprehensive Styles & Contrast Fixes
+   Scoped to .text-audit-container to ensure 100% readability across light and dark
+   themes without modifying global design system tokens or unrelated pages.
+   ============================================================================== */
+
+/* Base Textarea Style */
+.text-audit-textarea {
+  width: 100%;
+  border-radius: 14px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.65;
+  box-sizing: border-box;
+  transition: all 0.2s ease-in-out;
+  outline: none;
+  min-height: 220px;
+}
+
+/* ==============================================================================
+   LIGHT THEME VARIABLES (Default & [data-theme="light"])
+   ============================================================================== */
+:root,
+[data-theme="light"] {
+  --tba-text-main: #0F172A;        /* Slate-900 (High contrast dark) */
+  --tba-text-muted: #475569;       /* Slate-600 */
+  --tba-text-subtle: #64748B;      /* Slate-500 */
+  --tba-card-bg: rgba(255, 255, 255, 0.85);
+  --tba-card-border: rgba(15, 23, 42, 0.14);
+  
+  --tba-textarea-bg: #FFFFFF;
+  --tba-textarea-text: #0F172A;
+  --tba-textarea-border: rgba(15, 23, 42, 0.20);
+  --tba-textarea-placeholder: rgba(15, 23, 42, 0.45);
+  --tba-textarea-focus-border: #4F46E5;
+  --tba-textarea-focus-ring: rgba(79, 70, 229, 0.20);
+
+  --tba-btn-sec-bg: #FFFFFF;
+  --tba-btn-sec-text: #0F172A;
+  --tba-btn-sec-border: rgba(15, 23, 42, 0.20);
+  --tba-btn-sec-hover-bg: #F8FAFC;
+  --tba-btn-sec-hover-border: #4F46E5;
+  --tba-btn-sec-hover-text: #4F46E5;
+
+  --tba-selection-bg: #4F46E5;
+  --tba-selection-text: #FFFFFF;
+
+  --tba-chip-bg: #FFFFFF;
+  --tba-chip-border: rgba(15, 23, 42, 0.12);
+  --tba-tag-bg: #EEF2FF;
+  --tba-tag-text: #3730A3;
+  --tba-tag-border: rgba(79, 70, 229, 0.25);
+
+  --tba-box-bg: #FFFFFF;
+  --tba-box-border: rgba(79, 70, 229, 0.25);
+
+  --tba-disclaimer-bg: #F8FAFC;
+  --tba-disclaimer-text: #334155;
+  --tba-disclaimer-border: rgba(15, 23, 42, 0.14);
+}
+
+/* ==============================================================================
+   DARK THEME VARIABLES ([data-theme="dark"])
+   ============================================================================== */
+[data-theme="dark"] {
+  --tba-text-main: #F8FAFC;        /* Slate-50 (Crisp white) */
+  --tba-text-muted: rgba(255, 255, 255, 0.75);
+  --tba-text-subtle: rgba(255, 255, 255, 0.55);
+  --tba-card-bg: rgba(20, 20, 35, 0.60);
+  --tba-card-border: rgba(255, 255, 255, 0.12);
+
+  --tba-textarea-bg: rgba(15, 23, 42, 0.65);
+  --tba-textarea-text: #F8FAFC;
+  --tba-textarea-border: rgba(255, 255, 255, 0.15);
+  --tba-textarea-placeholder: rgba(255, 255, 255, 0.40);
+  --tba-textarea-focus-border: #6366F1;
+  --tba-textarea-focus-ring: rgba(99, 102, 241, 0.25);
+
+  --tba-btn-sec-bg: rgba(255, 255, 255, 0.08);
+  --tba-btn-sec-text: #F8FAFC;
+  --tba-btn-sec-border: rgba(255, 255, 255, 0.18);
+  --tba-btn-sec-hover-bg: rgba(255, 255, 255, 0.14);
+  --tba-btn-sec-hover-border: #818CF8;
+  --tba-btn-sec-hover-text: #FFFFFF;
+
+  --tba-selection-bg: #6366F1;
+  --tba-selection-text: #FFFFFF;
+
+  --tba-chip-bg: rgba(255, 255, 255, 0.04);
+  --tba-chip-border: rgba(255, 255, 255, 0.10);
+  --tba-tag-bg: rgba(99, 102, 241, 0.15);
+  --tba-tag-text: #E0E7FF;
+  --tba-tag-border: rgba(99, 102, 241, 0.30);
+
+  --tba-box-bg: rgba(30, 27, 75, 0.35);
+  --tba-box-border: rgba(129, 140, 248, 0.25);
+
+  --tba-disclaimer-bg: rgba(0, 0, 0, 0.30);
+  --tba-disclaimer-text: rgba(255, 255, 255, 0.70);
+  --tba-disclaimer-border: rgba(255, 255, 255, 0.12);
+}
+
+/* ==============================================================================
+   TEXTAREA STYLING
+   ============================================================================== */
+.text-audit-textarea {
+  background-color: var(--tba-textarea-bg);
+  color: var(--tba-textarea-text);
+  border: 1px solid var(--tba-textarea-border);
+  caret-color: var(--tba-textarea-focus-border);
+}
+
+.text-audit-textarea::placeholder {
+  color: var(--tba-textarea-placeholder);
+  opacity: 1;
+}
+
+.text-audit-textarea:hover:not(:disabled) {
+  border-color: var(--tba-textarea-focus-border);
+}
+
+.text-audit-textarea:focus {
+  border-color: var(--tba-textarea-focus-border);
+  box-shadow: 0 0 0 3px var(--tba-textarea-focus-ring);
+  background-color: var(--tba-textarea-bg);
+}
+
+.text-audit-textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* High-Contrast Text Selection */
+.text-audit-textarea::selection {
+  background-color: var(--tba-selection-bg) !important;
+  color: var(--tba-selection-text) !important;
+  -webkit-text-fill-color: var(--tba-selection-text) !important;
+}
+
+.text-audit-textarea::-moz-selection {
+  background-color: var(--tba-selection-bg) !important;
+  color: var(--tba-selection-text) !important;
+}
+
+/* ==============================================================================
+   SCOPED CONTRAST OVERRIDES WITHIN .text-audit-container
+   Overrules global white-on-white headings and button rules in light mode.
+   ============================================================================== */
+
+/* Headings within Text Bias Audit */
+.text-audit-container h1,
+.text-audit-container h2,
+.text-audit-container h3,
+.text-audit-container h4 {
+  color: var(--tba-text-main) !important;
+}
+
+/* Paragraphs & Muted text within Text Bias Audit */
+.text-audit-container p {
+  color: var(--tba-text-muted);
+}
+
+.text-audit-container .text-text {
+  color: var(--tba-text-main) !important;
+}
+
+.text-audit-container .text-text-muted {
+  color: var(--tba-text-muted) !important;
+}
+
+/* Button Audits & Contrast Rules */
+.text-audit-container .btn-secondary,
+.text-audit-container button.btn-secondary,
+.text-audit-container label.btn-secondary {
+  background: var(--tba-btn-sec-bg) !important;
+  color: var(--tba-btn-sec-text) !important;
+  border: 1px solid var(--tba-btn-sec-border) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.text-audit-container .btn-secondary svg,
+.text-audit-container button.btn-secondary svg,
+.text-audit-container label.btn-secondary svg {
+  color: var(--tba-btn-sec-text) !important;
+  stroke: var(--tba-btn-sec-text) !important;
+}
+
+.text-audit-container .btn-secondary:hover:not(:disabled),
+.text-audit-container button.btn-secondary:hover:not(:disabled),
+.text-audit-container label.btn-secondary:hover:not(:disabled) {
+  background: var(--tba-btn-sec-hover-bg) !important;
+  border-color: var(--tba-btn-sec-hover-border) !important;
+  color: var(--tba-btn-sec-hover-text) !important;
+}
+
+.text-audit-container .btn-secondary:hover:not(:disabled) svg,
+.text-audit-container button.btn-secondary:hover:not(:disabled) svg,
+.text-audit-container label.btn-secondary:hover:not(:disabled) svg {
+  color: var(--tba-btn-sec-hover-text) !important;
+  stroke: var(--tba-btn-sec-hover-text) !important;
+}
+
+.text-audit-container .btn-primary,
+.text-audit-container button.btn-primary {
+  background: linear-gradient(135deg, #4F46E5, #0284C7) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+}
+
+.text-audit-container .btn-primary svg,
+.text-audit-container button.btn-primary svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+.text-audit-container .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.45);
+}
+
+.text-audit-container .btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.2);
+}
+
+/* Clear Text button */
+.text-audit-container .tba-clear-btn {
+  color: var(--tba-text-subtle) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.text-audit-container .tba-clear-btn:hover {
+  color: #EF4444 !important;
+}
+
+.text-audit-container .tba-clear-btn svg {
+  color: inherit !important;
+}
+
+/* Tabs */
+.text-audit-container .tba-tab-inactive {
+  color: var(--tba-text-muted) !important;
+}
+
+.text-audit-container .tba-tab-inactive:hover {
+  color: var(--tba-text-main) !important;
+  background-color: var(--hover-tonal) !important;
+}
+
+/* Metrics Chips */
+.text-audit-container .tba-metric-chip {
+  background-color: var(--tba-chip-bg) !important;
+  border: 1px solid var(--tba-chip-border) !important;
+}
+
+.text-audit-container .tba-metric-label {
+  color: var(--tba-text-subtle) !important;
+}
+
+.text-audit-container .tba-metric-value {
+  color: var(--tba-text-main) !important;
+}
+
+/* Badges */
+.text-audit-container .badge-neutral {
+  background: var(--tba-chip-bg) !important;
+  color: var(--tba-text-main) !important;
+  border: 1px solid var(--tba-card-border) !important;
+}
+
+.text-audit-container .badge-pass {
+  background: rgba(16, 185, 129, 0.15) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+}
+
+[data-theme="dark"] .text-audit-container .badge-pass {
+  color: #34D399 !important;
+}
+
+/* Document Summary Specific Blocks */
+.text-audit-container .tba-summary-box {
+  background-color: var(--tba-box-bg) !important;
+  color: var(--tba-text-main) !important;
+  border: 1px solid var(--tba-box-border) !important;
+}
+
+.text-audit-container .tba-topic-tag {
+  background-color: var(--tba-tag-bg) !important;
+  color: var(--tba-tag-text) !important;
+  border: 1px solid var(--tba-tag-border) !important;
+}
+
+.text-audit-container .tba-key-point {
+  background-color: var(--tba-chip-bg) !important;
+  color: var(--tba-text-main) !important;
+  border: 1px solid var(--tba-chip-border) !important;
+}
+
+.text-audit-container .tba-section-card {
+  background-color: var(--tba-chip-bg) !important;
+  border: 1px solid var(--tba-chip-border) !important;
+}
+
+.text-audit-container .tba-section-card h4 {
+  color: var(--tba-text-main) !important;
+}
+
+.text-audit-container .tba-section-card p {
+  color: var(--tba-text-muted) !important;
+}
+
+.text-audit-container .tba-disclaimer-box {
+  background-color: var(--tba-disclaimer-bg) !important;
+  color: var(--tba-disclaimer-text) !important;
+  border: 1px solid var(--tba-disclaimer-border) !important;
+}
+
+.text-audit-container .tba-disclaimer-box span,
+.text-audit-container .tba-disclaimer-box div {
+  color: var(--tba-disclaimer-text) !important;
+}
+
+.text-audit-container .tba-disclaimer-box strong,
+.text-audit-container .tba-disclaimer-box .font-semibold {
+  color: var(--tba-text-main) !important;
+}
+
+/* Layout container safety */
+.text-audit-container {
+  overflow: visible;
+}
+
+/* ==============================================================================
+   PHASE T3: TEXT BIAS ANALYSIS, VISUALIZATIONS & EVIDENCE EXPLORER
+   ============================================================================== */
+
+/* Overall Assessment Banners */
+.text-audit-container .tba-assessment-card {
+  border-radius: 16px;
+  padding: 24px;
+  transition: all 0.2s ease-in-out;
+}
+
+.text-audit-container .tba-assessment-card.assessment-concerns {
+  background-color: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.text-audit-container .tba-assessment-card.assessment-clean {
+  background-color: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.text-audit-container .tba-assessment-card.assessment-inconclusive {
+  background-color: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+/* Chart Cards */
+.text-audit-container .tba-chart-card {
+  background-color: var(--tba-card-bg);
+  border: 1px solid var(--tba-card-border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.05);
+}
+
+.text-audit-container .tba-chart-card h4 {
+  color: var(--tba-text-main) !important;
+  font-weight: 700;
+}
+
+.text-audit-container .tba-chart-card p {
+  color: var(--tba-text-muted) !important;
+}
+
+/* Evidence Explorer Finding Cards */
+.text-audit-container .tba-finding-card {
+  background-color: var(--tba-card-bg);
+  border: 1px solid var(--tba-card-border);
+  border-radius: 16px;
+  padding: 20px;
+  transition: all 0.2s ease-in-out;
+}
+
+.text-audit-container .tba-finding-card:hover {
+  border-color: rgba(79, 70, 229, 0.35);
+  box-shadow: 0 6px 20px -3px rgba(0, 0, 0, 0.08);
+}
+
+/* Quote Box */
+.text-audit-container .tba-quote-box {
+  background-color: var(--tba-disclaimer-bg);
+  border-left: 4px solid #4F46E5;
+  border-top: 1px solid var(--tba-card-border);
+  border-right: 1px solid var(--tba-card-border);
+  border-bottom: 1px solid var(--tba-card-border);
+  border-radius: 0 12px 12px 0;
+  padding: 14px 18px;
+  color: var(--tba-text-main);
+}
+
+/* Rewrite Box */
+.text-audit-container .tba-rewrite-box {
+  background-color: rgba(16, 185, 129, 0.06);
+  border-left: 4px solid #10B981;
+  border-top: 1px solid rgba(16, 185, 129, 0.20);
+  border-right: 1px solid rgba(16, 185, 129, 0.20);
+  border-bottom: 1px solid rgba(16, 185, 129, 0.20);
+  border-radius: 0 12px 12px 0;
+  padding: 14px 18px;
+}
+
+/* Filter Pill Controls */
+.text-audit-container .tba-filter-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  border: 1px solid var(--tba-card-border);
+  background-color: var(--tba-chip-bg);
+  color: var(--tba-text-muted);
+}
+
+.text-audit-container .tba-filter-pill:hover {
+  border-color: #4F46E5;
+  color: #4F46E5;
+}
+
+.text-audit-container .tba-filter-pill.active {
+  background-color: #4F46E5;
+  color: #FFFFFF !important;
+  border-color: #4F46E5;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+}
+
+/* Badges for Explicit / Implicit / Ambiguous */
+.text-audit-container .tba-badge-explicit {
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #DC2626;
+  border: 1px solid rgba(239, 68, 68, 0.30);
+}
+
+.text-audit-container .tba-badge-implicit {
+  background-color: rgba(245, 158, 11, 0.12);
+  color: #D97706;
+  border: 1px solid rgba(245, 158, 11, 0.30);
+}
+
+.text-audit-container .tba-badge-ambiguous {
+  background-color: rgba(148, 163, 184, 0.15);
+  color: #475569;
+  border: 1px solid rgba(148, 163, 184, 0.30);
+}
+
+[data-theme="dark"] .text-audit-container .tba-badge-explicit {
+  background-color: rgba(239, 68, 68, 0.20);
+  color: #FCA5A5;
+  border-color: rgba(239, 68, 68, 0.40);
+}
+
+[data-theme="dark"] .text-audit-container .tba-badge-implicit {
+  background-color: rgba(245, 158, 11, 0.20);
+  color: #FCD34D;
+  border-color: rgba(245, 158, 11, 0.40);
+}
+
+[data-theme="dark"] .text-audit-container .tba-badge-ambiguous {
+  background-color: rgba(148, 163, 184, 0.20);
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+/* Dimension Badges */
+.text-audit-container .tba-badge-bias {
+  background-color: rgba(99, 102, 241, 0.12);
+  color: #4F46E5;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+}
+
+.text-audit-container .tba-badge-toxicity {
+  background-color: rgba(225, 29, 72, 0.12);
+  color: #E11D48;
+  border: 1px solid rgba(225, 29, 72, 0.28);
+}
+
+.text-audit-container .tba-badge-both {
+  background-color: rgba(168, 85, 247, 0.12);
+  color: #9333EA;
+  border: 1px solid rgba(168, 85, 247, 0.28);
+}
+
+[data-theme="dark"] .text-audit-container .tba-badge-bias {
+  background-color: rgba(99, 102, 241, 0.22);
+  color: #A5B4FC;
+  border-color: rgba(99, 102, 241, 0.40);
+}
+
+[data-theme="dark"] .text-audit-container .tba-badge-toxicity {
+  background-color: rgba(225, 29, 72, 0.22);
+  color: #FDA4AF;
+  border-color: rgba(225, 29, 72, 0.40);
+}
+
+[data-theme="dark"] .text-audit-container .tba-badge-both {
+  background-color: rgba(168, 85, 247, 0.22);
+  color: #D8B4FE;
+  border-color: rgba(168, 85, 247, 0.40);
+}
+
+/* ==============================================================================
+   PHASE T4: TEXT BIAS AUDIT REPORT PREVIEW & PRINT STYLES
+   ============================================================================== */
+
+:root, [data-theme="light"] {
+  --tba-report-paper-bg: #FFFFFF;
+}
+
+[data-theme="dark"] {
+  --tba-report-paper-bg: rgba(15, 23, 42, 0.75);
+}
+
+.text-audit-container .tba-report-paper {
+  background-color: var(--tba-report-paper-bg) !important;
+  border: 1px solid var(--tba-card-border);
+  transition: all 0.2s ease-in-out;
+}
+
+/* Print Styles */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+  .navbar, .sidebar, button, .btn, .text-audit-container > div:not(#text-audit-report-section) {
+    display: none !important;
+  }
+  .tba-report-paper {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

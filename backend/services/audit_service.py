@@ -24,6 +24,11 @@ class AuditService:
             return None, "Invalid or missing auditId"
 
         name = state.get("name", "Untitled Audit")
+        if isinstance(name, str):
+            name = name.strip()
+            name = name[:100] if name else "Untitled Audit"
+        else:
+            name = "Untitled Audit"
         status = state.get("status", "draft")
         
         if status not in cls.VALID_STATUSES:
@@ -99,9 +104,29 @@ class AuditService:
         if status not in cls.VALID_STATUSES:
             return None, f"Invalid status: {status}"
 
-        audit.name = state.get("name", audit.name)
+        # Clean/trim name if provided
+        if "name" in state:
+            raw_name = state.get("name")
+            if isinstance(raw_name, str):
+                trimmed = raw_name.strip()
+                if trimmed:
+                    audit.name = trimmed[:100]
+            elif raw_name is not None:
+                audit.name = str(raw_name).strip()[:100]
+
         audit.status = status
-        audit.audit_state = state
+
+        # Merge state into existing audit_state to preserve all previous analysis,
+        # dataset info, model artifacts, verdicts, etc.
+        if isinstance(audit.audit_state, dict):
+            updated_state = dict(audit.audit_state)
+            updated_state.update(state)
+            updated_state["name"] = audit.name
+            updated_state["status"] = audit.status
+            audit.audit_state = updated_state
+        else:
+            audit.audit_state = state
+
         audit.updated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
         try:

@@ -280,6 +280,9 @@ def create_app(config_class=Config):
     app.register_blueprint(insights_bp, url_prefix='/api/insights')
     app.register_blueprint(report_bp, url_prefix='/api/report')
 
+    from routes.text_audit_routes import text_audit_bp
+    app.register_blueprint(text_audit_bp, url_prefix='/api/text-audit')
+
     return app
 
 if __name__ == '__main__':
